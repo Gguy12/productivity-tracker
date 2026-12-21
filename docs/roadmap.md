@@ -2,7 +2,7 @@
 
 One item per session where possible. Each ends tested and usable.
 
-1. [ ] **Foundation:** app skeleton, theme, demo data, commands, and tests on every PR
+1. [x] **Foundation:** app skeleton, theme, demo data, commands, and tests on every PR
 2. [ ] **Connection check:** prove where the Garmin sync can run, and whether the app can connect to LiftTrack
 3. [ ] **Login and database:** owner-only access, export and delete; tables for daily check-ins, lift sets, cardio sessions, week plans and week reviews
 4. [ ] **Overview check-in:** feel-first readiness, keystone check-ins, and the 4 lead-versus-lag cards
@@ -14,3 +14,7 @@ One item per session where possible. Each ends tested and usable.
 10. [ ] **Install and polish:** Android and iOS install, keyboard shortcuts, week-over-week history, setup guide
 
 Later: full calorie logging, AI summaries, Strava, Garmin watch app.
+
+## Notes from finished milestones
+
+- **1 Foundation (2026-12-21):** app shell with the 5-tab navigation (bottom bar on phones, sidebar on desktop) in the PRD look. Overview shows today's session, last night's recovery and data age on demo data; the other tabs say which milestone builds them. API at `/api/v1`; `/health` is the only public route (`src/server/public-routes.ts`). Every other route answers 401 unless `DEMO_MODE` is `"true"`, which it is for now; milestone 3 must turn it off once login exists. Not deployed yet.
