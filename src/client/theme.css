@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* The only colors, fonts, sizes and corners components may use. Defaults are cleared so one-off values fail. */
+@theme {
+  --color-*: initial;
+  --color-bg: #0b0f14;
+  --color-surface: #161d26;
+  --color-text: #f2f5f8;
+  --color-muted: #9aa6b2;
+  --color-accent: #c6ff3d;
+  --color-on-accent: #0b0f14;
+  --color-good: #4ade80;
+  --color-warning: #fbbf24;
+  --color-bad: #f87171;
+
+  --font-*: initial;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-display: 2.5rem;
+
+  --radius-*: initial;
+  --radius-md: 0.75rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    color-scheme: dark;
+  }
+}

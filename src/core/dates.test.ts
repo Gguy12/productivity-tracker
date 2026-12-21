@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { isValidTimeZone, localDateKey, weekdayOf } from "./dates";
+
+describe("localDateKey", () => {
+  it("gives the owner's local day, not the UTC day", () => {
+    const instant = new Date("2026-12-21T23:30:00Z");
+    expect(localDateKey(instant, "Asia/Jerusalem")).toBe("2026-12-22");
+  });
+
+  it("gives the previous local day west of UTC", () => {
+    const instant = new Date("2026-12-21T03:00:00Z");
+    expect(localDateKey(instant, "America/New_York")).toBe("2026-12-20");
+  });
+
+  it("stays on the right day across a daylight saving change", () => {
+    // Clocks in New York jump from 02:00 to 03:00 on 2026-03-08.
+    const justAfterChange = new Date("2026-03-08T07:30:00Z");
+    expect(localDateKey(justAfterChange, "America/New_York")).toBe("2026-03-08");
+  });
+
+  it("rejects an unknown time zone", () => {
+    expect(() => localDateKey(new Date("2026-12-21T12:00:00Z"), "Mars/Base")).toThrow(RangeError);
+  });
+});
+
+describe("weekdayOf", () => {
+  it("names the weekday of a date key", () => {
+    expect(weekdayOf("2026-12-21")).toBe("monday");
+    expect(weekdayOf("2026-12-27")).toBe("sunday");
+  });
+
+  it("rejects a malformed date key", () => {
+    expect(() => weekdayOf("21/12/2026")).toThrow(RangeError);
+  });
+});
+
+describe("isValidTimeZone", () => {
+  it("accepts IANA names and UTC", () => {
+    expect(isValidTimeZone("Asia/Jerusalem")).toBe(true);
+    expect(isValidTimeZone("UTC")).toBe(true);
+  });
+
+  it("rejects unknown and empty names", () => {
+    expect(isValidTimeZone("Mars/Base")).toBe(false);
+    expect(isValidTimeZone("")).toBe(false);
+  });
+});

@@ -1,6 +1,6 @@
 # Contributing
 
-The project is still being planned, so please open an issue before writing code.
+The project is young, so please open an issue before writing code. See the README to run it.
 
 1. Fork the repo and create a branch.
 2. Keep the change small and focused.

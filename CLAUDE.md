@@ -2,7 +2,7 @@
 
 A personal training and bulk coach. It combines Garmin, Google Calendar and lifting data, shows progress, and says what to do next. One owner per install; others can clone it and run their own.
 
-**Status:** no code yet. Commands below are created in milestone 1 of `docs/roadmap.md`.
+**Status:** milestone 1 (foundation) done: Today screen on demo data. See `docs/roadmap.md`.
 
 ## Working with the owner
 
@@ -15,6 +15,7 @@ A personal training and bulk coach. It combines Garmin, Google Calendar and lift
 - One installable web app (PWA) for Android, iOS and desktop. No native app.
 - TypeScript (strict), React, Vite, Tailwind CSS.
 - Hono API on Cloudflare Workers, D1 (SQLite) database. The website and API deploy together, on the free plan.
+- Cloudflare setup lives in `cloudflare.config.ts` (Vite plugin v2 and the `cf` CLI; Wrangler is not used).
 - Zod checks all outside data. Vitest for unit and API tests, Playwright for browser tests.
 - `garmin-sync/`: small Python job that fetches Garmin data and sends it to the API.
 
@@ -34,6 +35,7 @@ A personal training and bulk coach. It combines Garmin, Google Calendar and lift
 - `npm test -- <file>`: run one test file
 - `npm run check`: types, lint and all unit and API tests
 - `npm run e2e`: browser tests
+- `npm run deploy`: build and deploy to Cloudflare (needs `cf` login)
 
 ## Test first
 

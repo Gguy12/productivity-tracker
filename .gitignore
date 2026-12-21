@@ -36,6 +36,8 @@ build/
 .gradle/
 .dart_tool/
 coverage/
+playwright-report/
+test-results/
 *.log
 
 # Editors and OS
@@ -48,4 +50,6 @@ Thumbs.db
 .claude/settings.local.json
 CLAUDE.local.md
 .wrangler/
-.dev.vars
+.cloudflare/
+.dev.vars*
+!.dev.vars.example
