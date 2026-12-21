@@ -19,6 +19,7 @@ export const OWNER_DATA_TABLES = [
   "schedule_settings",
   "work_sessions",
   "calendar_workout_events",
+  "workout_templates",
 ] as const;
 
 export type OwnerDataExport = {

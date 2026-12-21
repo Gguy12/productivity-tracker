@@ -1,13 +1,15 @@
+import { useState } from "react";
 import { z } from "zod";
 import { addDays, isoWeekOf, WEEKDAYS, type DateKey } from "../../core/dates";
 import { MISS_REASON_LABELS, planCoachSchema, type PlanCoach } from "../../core/week-coach";
 import {
   CONSTRAINT_TAGS,
   emptyPlan,
-  isReadyToLock,
+  missingToLock,
   MAX_RULES,
   weekPlanSchema,
   withRock,
+  type LockGap,
   type RockIndex,
   type WeekPlan,
   type WeekTargets,
@@ -64,7 +66,7 @@ export function WeekStartScreen() {
 
   if (plan.lockedAtUtc !== null) return <LockedWeek plan={plan} onUnlock={() => { update({ ...plan, lockedAtUtc: null }, { now: true }); }} />;
 
-  const ready = isReadyToLock(plan);
+  const gaps = missingToLock(plan);
   const { lastUpgrade, coach } = state.answer;
   return (
     <Wizard
@@ -148,20 +150,42 @@ export function WeekStartScreen() {
           ),
         },
       ]}
-      finish={
-        <button
-          type="button"
-          className={`${PRIMARY_BUTTON} disabled:opacity-40`}
-          disabled={!ready}
-          title={ready ? undefined : "Write all 3 big rocks and finish every rule first"}
-          onClick={() => {
-            update({ ...plan, lockedAtUtc: new Date().toISOString() }, { now: true });
-          }}
-        >
-          Lock week
-        </button>
-      }
+      finish={(goTo) => <LockButton gaps={gaps} goTo={goTo} onLock={() => { update({ ...plan, lockedAtUtc: new Date().toISOString() }, { now: true }); }} />}
     />
+  );
+}
+
+const GAP_STEP = { "big-rocks": "3 big rocks", rules: "If-then rules" } as const;
+
+/** Always pressable, so a phone shows why the week can't be locked yet instead of a button that does nothing. */
+function LockButton({ gaps, goTo, onLock }: { gaps: LockGap[]; goTo: (title: string) => void; onLock: () => void }) {
+  const [shown, setShown] = useState(false);
+  const first = gaps[0];
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <button
+        type="button"
+        className={PRIMARY_BUTTON}
+        aria-describedby={shown && first ? "lock-gaps" : undefined}
+        onClick={() => {
+          if (first) setShown(true);
+          else onLock();
+        }}
+      >
+        Lock week
+      </button>
+      {shown && first && (
+        <div id="lock-gaps" role="alert" className="flex flex-col items-end gap-1 text-right text-sm">
+          <p className="font-semibold">Can't lock yet:</p>
+          <ul>
+            {gaps.map((gap) => <li key={gap.text}>{gap.text}</li>)}
+          </ul>
+          <button type="button" className={SECONDARY_BUTTON} onClick={() => { goTo(GAP_STEP[first.part]); }}>
+            Go to {GAP_STEP[first.part]}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

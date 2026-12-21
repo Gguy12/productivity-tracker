@@ -246,13 +246,13 @@ describe("adding LiftTrack workouts to the calendar automatically", () => {
     const { app, calls } = await linkedApp(fakeGoogle({ events: [meeting] }));
     await turnOn(app);
     await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-21", workoutName: "Push" }, { date: "2026-12-23", workoutName: "Easy run" }]);
-    expect(await sync(app)).toEqual({ status: "done", added: 2, removed: 0, noRoom: 0 });
+    expect(await sync(app)).toEqual({ status: "done", added: 2, moved: 0, removed: 0, noRoom: 0 });
     const [today, run] = inserts(calls).map((call) => JSON.parse(call.body) as { summary: string; description: string; start: { dateTime: string }; end: { dateTime: string } });
     // Today's meeting runs 08:00 to 17:00, so Push goes after it and its 15-minute buffer.
     expect(today).toMatchObject({ summary: "Push", start: { dateTime: "2026-12-21T17:30:00.000Z" } });
     expect(run).toMatchObject({ summary: "Easy run", start: { dateTime: "2026-12-23T06:00:00.000Z" }, end: { dateTime: "2026-12-23T06:45:00.000Z" } });
     expect(today?.description).toMatch(/LiftTrack/);
-    expect(await sync(app)).toEqual({ status: "done", added: 0, removed: 0, noRoom: 0 });
+    expect(await sync(app)).toEqual({ status: "done", added: 0, moved: 0, removed: 0, noRoom: 0 });
   });
 
   it("removes the app's event when LiftTrack drops the workout", async () => {
@@ -261,8 +261,22 @@ describe("adding LiftTrack workouts to the calendar automatically", () => {
     await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-22", workoutName: "Push" }]);
     await sync(app);
     await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-24", workoutName: "Push" }]);
-    expect(await sync(app)).toEqual({ status: "done", added: 1, removed: 1, noRoom: 0 });
+    expect(await sync(app)).toEqual({ status: "done", added: 1, moved: 0, removed: 1, noRoom: 0 });
     expect(calls.some((call) => call.method === "DELETE" && call.url.endsWith("/events/evt-1"))).toBe(true);
+  });
+
+  it("uses the owner's usual time and moves the event when that time changes", async () => {
+    const { app, calls } = await linkedApp(fakeGoogle({ events: [meeting], stored: { "evt-1": ours } }));
+    await app.put("/api/v1/schedule", { ...DEFAULT_SCHEDULE, calendarAutoAdd: true, workoutTimes: { Push: 9 * 60 } });
+    await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-22", workoutName: "Push" }]);
+    await sync(app);
+    expect(JSON.parse(inserts(calls)[0]?.body ?? "{}")).toMatchObject({ start: { dateTime: "2026-12-22T09:00:00.000Z" } });
+
+    await app.put("/api/v1/schedule", { ...DEFAULT_SCHEDULE, calendarAutoAdd: true, workoutTimes: { Push: 18 * 60 } });
+    expect(await sync(app)).toEqual({ status: "done", added: 0, moved: 1, removed: 0, noRoom: 0 });
+    expect(calls.some((call) => call.method === "DELETE" && call.url.endsWith("/events/evt-1"))).toBe(true);
+    expect(JSON.parse(inserts(calls)[1]?.body ?? "{}")).toMatchObject({ start: { dateTime: "2026-12-22T18:00:00.000Z" } });
+    expect(await sync(app)).toEqual({ status: "done", added: 0, moved: 0, removed: 0, noRoom: 0 });
   });
 
   it("says when the calendar isn't connected", async () => {

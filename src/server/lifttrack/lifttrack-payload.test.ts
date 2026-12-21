@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readActivityList, readSchedule, readSession, readWeekGoal, readWeightUnit } from "./lifttrack-payload";
+import { readActivityList, readSchedule, readScheduledTemplates, readSession, readWeekGoal, readWeightUnit, readWorkoutTemplate } from "./lifttrack-payload";
 
 // Made-up answers in the shape LiftTrack's MCP tools returned on 2026-12-21.
 const activities = {
@@ -79,6 +79,42 @@ describe("LiftTrack payload", () => {
       { date: "2026-12-22", workoutName: "Legs" },
       { date: "2026-12-22", workoutName: "Core" },
     ]);
+  });
+
+  it("lists each saved workout behind the schedule once", () => {
+    const schedule = {
+      scheduled: [
+        { date: "2026-12-21", workout_names: ["Pull"], workout_ids: ["w-pull"], type: "routine" },
+        { date: "2026-12-28", workout_names: ["Pull"], workout_ids: ["w-pull"], type: "routine" },
+        { date: "2026-12-23", workout_names: ["Easy run"], workout_ids: [], type: "endurance" },
+        { date: "2026-12-24", workout_names: [], type: "trainer" },
+      ],
+    };
+    expect(readScheduledTemplates(schedule)).toEqual([{ workoutId: "w-pull", workoutName: "Pull" }]);
+  });
+
+  it("reads a workout's planned sets, with a 0-rep target as no target and pounds as kg", () => {
+    const detail = {
+      workouts: [
+        {
+          workout_id: "w-pull",
+          name: "Pull",
+          exercises: [
+            { name: "Pull-up", target: "reps", load: "weight", working_rest_seconds: 120, working_sets: [{ reps: 8, weight: 10 }, { reps: 0, weight: 10 }] },
+            { name: "Plank", target: "time", load: "bodyweight" },
+          ],
+        },
+      ],
+    };
+    expect(readWorkoutTemplate(detail, "kg")).toEqual({
+      workoutName: "Pull",
+      exercises: [
+        { name: "Pull-up", sets: [{ reps: 8, weightKg: 10 }, { reps: null, weightKg: 10 }] },
+        { name: "Plank", sets: [] },
+      ],
+    });
+    expect(readWorkoutTemplate(detail, "lb")?.exercises[0]?.sets[0]?.weightKg).toBe(4.5);
+    expect(readWorkoutTemplate({ workouts: [] }, "kg")).toBeNull();
   });
 
   it("reads the weekly workout goal", () => {

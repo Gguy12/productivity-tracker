@@ -5,10 +5,10 @@ import { signInSettings } from "../auth/settings";
 import { seal, unseal } from "../auth/token-box";
 import { recordSync, lastSyncedAt } from "../db/heart";
 import { upsertSets } from "../db/lifts";
-import { knownSessionIds, loadLiftTrackLink, saveSchedule, saveSession, saveWorkoutGoal, updateLiftTrackRefreshToken } from "../db/lifttrack";
+import { knownSessionIds, loadLiftTrackLink, saveSchedule, saveSession, saveWorkoutGoal, saveWorkoutTemplate, updateLiftTrackRefreshToken } from "../db/lifttrack";
 import { discover, LiftTrackError, openMcp, refreshTokens } from "./lifttrack-client";
 import { LIFTTRACK } from "../routes/heart";
-import { readActivityList, readSchedule, readSession, readWeekGoal, readWeightUnit } from "./lifttrack-payload";
+import { readActivityList, readSchedule, readScheduledTemplates, readSession, readWeekGoal, readWeightUnit, readWorkoutTemplate } from "./lifttrack-payload";
 
 // On the first sync, bring in enough history for 12-week trends.
 const FIRST_SYNC_DAYS = 120;
@@ -47,8 +47,13 @@ export async function syncLiftTrack(env: Bindings, fetcher: typeof fetch, now: D
       newSessions += 1;
     }
 
-    const scheduled = readSchedule(await mcp.call("get_schedule", { days_ahead: SCHEDULE_DAYS }));
+    const scheduleAnswer = await mcp.call("get_schedule", { days_ahead: SCHEDULE_DAYS });
+    const scheduled = readSchedule(scheduleAnswer);
     await saveSchedule(env.DB, today, scheduled);
+    for (const { workoutId } of readScheduledTemplates(scheduleAnswer)) {
+      const template = readWorkoutTemplate(await mcp.call("get_workout_detail", { workout_id: workoutId }), unit);
+      if (template) await saveWorkoutTemplate(env.DB, template.workoutName, template.exercises);
+    }
     const goal = readWeekGoal(await mcp.call("get_weekly_training_status", { week_start: weekStartOf(today), timezone: timeZone }));
     await saveWorkoutGoal(env.DB, goal.weekStart, goal.goal);
     await recordSync(env.DB, LIFTTRACK, now);

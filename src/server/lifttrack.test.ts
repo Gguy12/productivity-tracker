@@ -35,7 +35,15 @@ function liftTrackWith(sessions: ReturnType<typeof pull>[], tokens: "ok" | "expi
         ],
       },
       get_activity_detail: (args: Record<string, unknown>) => sessions.find((s) => s.activity_id === args.activity_id),
-      get_schedule: { scheduled: [{ date: "2026-12-21", workout_names: ["Pull"], type: "routine" }, { date: "2026-12-22", workout_names: ["Legs"], type: "routine" }] },
+      get_schedule: {
+        scheduled: [
+          { date: "2026-12-21", workout_names: ["Pull"], workout_ids: ["w-pull"], type: "routine" },
+          { date: "2026-12-22", workout_names: ["Legs"], type: "routine" },
+        ],
+      },
+      get_workout_detail: (args: Record<string, unknown>) => ({
+        workouts: args.workout_id === "w-pull" ? [{ workout_id: "w-pull", name: "Pull", exercises: [{ name: "Pull-up", working_sets: [{ reps: 8, weight: 10 }] }] }] : [],
+      }),
       get_weekly_training_status: { week: { start: "2026-12-21", end: "2026-12-27" }, workouts: { completed: 0, goal: 5 } },
     },
   });
@@ -104,6 +112,14 @@ describe("syncing LiftTrack", () => {
       { date: "2026-12-22", workout_name: "Legs" },
     ]);
     expect(await rows(app, "SELECT week_start, goal FROM workout_goals")).toEqual([{ week_start: "2026-12-21", goal: 5 }]);
+  });
+
+  it("stores what each scheduled workout plans, for the Plan tab", async () => {
+    const app = await linkedApp(liftTrackWith([]));
+    await app.post("/api/v1/lifttrack/sync", "", "application/json");
+    expect(await rows(app, "SELECT workout_name, exercises_json FROM workout_templates")).toEqual([
+      { workout_name: "Pull", exercises_json: JSON.stringify([{ name: "Pull-up", sets: [{ reps: 8, weightKg: 10 }] }]) },
+    ]);
   });
 
   it("adds nothing twice when it runs again", async () => {

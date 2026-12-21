@@ -268,7 +268,7 @@ export async function searchPlaces(query: string): Promise<FoundPlace[] | { erro
 }
 
 const calendarSyncSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("done"), added: z.number(), removed: z.number(), noRoom: z.number() }),
+  z.object({ status: z.literal("done"), added: z.number(), moved: z.number(), removed: z.number(), noRoom: z.number() }),
   z.object({ status: z.enum(["off", "not-connected", "expired", "failed"]) }),
 ]);
 export type CalendarSync = z.infer<typeof calendarSyncSchema>;

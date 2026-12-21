@@ -67,15 +67,19 @@ describe("WeekStartScreen", () => {
     expect(chip).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("can't lock the week until all 3 big rocks are written, then locks it", async () => {
+  it("says what's missing when Lock week is pressed too early, goes there, then locks the week", async () => {
     const { puts } = serve();
     render(<WeekStartScreen />);
     await screen.findByRole("heading", { name: /Reality check/ });
     await goToStep("Targets");
-    expect(screen.getByRole("button", { name: "Lock week" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Lock week" }));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Big rock 1 is empty");
+    expect(alert).toHaveTextContent("Big rock 3 is empty");
+    expect(puts.some((p) => (p.body as { lockedAtUtc?: unknown }).lockedAtUtc != null)).toBe(false);
 
-    // Back past Deep and shallow work and If-then rules to the rocks.
-    for (let i = 0; i < 3; i++) await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await userEvent.click(screen.getByRole("button", { name: "Go to 3 big rocks" }));
+    expect(screen.getByRole("heading", { name: /3 big rocks/ })).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Work or study rock"), "Ship the week planner");
     await userEvent.type(screen.getByLabelText("Training rock"), "All lifts");
     await userEvent.type(screen.getByLabelText("Personal rock"), "Read 2 chapters");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeSlot, suggestWorkouts, zonedTimeToUtc, type ScheduleInput } from "./calendar";
+import { clashingEvents, describeSlot, suggestWorkouts, workoutSlot, zonedTimeToUtc, type ScheduleInput } from "./calendar";
 
 describe("zonedTimeToUtc", () => {
   it("turns a local time into UTC", () => {
@@ -75,5 +75,24 @@ describe("suggestWorkouts", () => {
 describe("describeSlot", () => {
   it("names the day and times in the owner's time zone", () => {
     expect(describeSlot({ startUtc: "2026-12-22T05:00:00.000Z", endUtc: "2026-12-22T06:15:00.000Z" }, "Asia/Jerusalem")).toBe("Tue, Dec 22, 07:00–08:15");
+  });
+});
+
+describe("workoutSlot", () => {
+  const dentist = { title: "Dentist", startUtc: "2026-12-22T16:00:00Z", endUtc: "2026-12-22T17:00:00Z" };
+  const input = { now: new Date("2026-12-22T04:00:00Z"), timeZone: "Asia/Jerusalem", busy: [dentist] };
+
+  it("uses the usual time when one is set, even over another event, and names the clash", () => {
+    const slot = workoutSlot("2026-12-22", "lift", "Pull", 18 * 60 + 30, input);
+    expect(slot).toEqual({ kind: "lift", title: "Pull", date: "2026-12-22", startUtc: "2026-12-22T16:30:00.000Z", endUtc: "2026-12-22T17:45:00.000Z" });
+    expect(slot && clashingEvents(slot, [dentist]).map((e) => e.title)).toEqual(["Dentist"]);
+  });
+
+  it("takes the first free time without a usual time", () => {
+    expect(workoutSlot("2026-12-22", "cardio", "Run", undefined, input)?.startUtc).toBe("2026-12-22T04:00:00.000Z");
+  });
+
+  it("counts touching events as no clash", () => {
+    expect(clashingEvents({ startUtc: "2026-12-22T17:00:00Z", endUtc: "2026-12-22T18:00:00Z" }, input.busy)).toEqual([]);
   });
 });

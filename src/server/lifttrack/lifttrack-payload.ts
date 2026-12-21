@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { localDateKey, type DateKey } from "../../core/dates";
 import type { LiftSet } from "../../core/lifts";
+import type { PlannedExercise } from "../../core/week-board";
 
 // The only place that knows the shape of LiftTrack's MCP tool answers. Shapes checked against a live account on
 // 2026-12-21. Anything that doesn't match throws, so a changed format is reported instead of guessed.
@@ -33,7 +34,18 @@ const sessionSchema = z.object({
 });
 
 const scheduleSchema = z.object({
-  scheduled: z.array(z.object({ date: dateKey, workout_names: z.array(z.string()) })),
+  // workout_ids runs beside workout_names; runs and trainer days have none.
+  scheduled: z.array(z.object({ date: dateKey, workout_names: z.array(z.string()), workout_ids: z.array(z.string()).default([]) })),
+});
+
+// Only the parts shown on the Plan tab. Other fields (rest, supersets, % of max) are left alone, so a new one can't break the pull.
+const templateSchema = z.object({
+  workouts: z.array(
+    z.object({
+      name: z.string(),
+      exercises: z.array(z.object({ name: z.string().min(1), working_sets: z.array(z.object({ reps: maybeNumber, weight: maybeNumber })).default([]) })),
+    }),
+  ),
 });
 
 const weekStatusSchema = z.object({
@@ -84,6 +96,35 @@ export function readSession(answer: unknown, timeZone: string, unit: WeightUnit)
 /** Workouts LiftTrack has planned from today on, one entry per workout and day. */
 export function readSchedule(answer: unknown): ScheduledWorkout[] {
   return scheduleSchema.parse(answer).scheduled.flatMap((entry) => entry.workout_names.map((workoutName) => ({ date: entry.date, workoutName })));
+}
+
+/** Each saved workout behind the schedule, once, so its exercises can be fetched. */
+export function readScheduledTemplates(answer: unknown): { workoutId: string; workoutName: string }[] {
+  const seen = new Map<string, string>();
+  for (const entry of scheduleSchema.parse(answer).scheduled) {
+    entry.workout_ids.forEach((id, i) => {
+      const name = entry.workout_names[i];
+      if (name !== undefined) seen.set(id, name);
+    });
+  }
+  return [...seen].map(([workoutId, workoutName]) => ({ workoutId, workoutName }));
+}
+
+/** A saved workout's planned exercises and working sets, or null when LiftTrack no longer has it. */
+export function readWorkoutTemplate(answer: unknown, unit: WeightUnit): { workoutName: string; exercises: PlannedExercise[] } | null {
+  const workout = templateSchema.parse(answer).workouts[0];
+  if (!workout) return null;
+  return {
+    workoutName: workout.name,
+    exercises: workout.exercises.map((exercise) => ({
+      name: exercise.name,
+      sets: exercise.working_sets.map((set) => ({
+        // A planned 0 means no rep target was set, not a set of nothing.
+        reps: set.reps === 0 ? null : set.reps,
+        weightKg: set.weight === null ? null : unit === "lb" ? Math.round(set.weight * KG_PER_LB * 10) / 10 : set.weight,
+      })),
+    })),
+  };
 }
 
 export function readWeekGoal(answer: unknown): { weekStart: DateKey; goal: number } {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SCHEDULE } from "../../core/schedule";
@@ -15,19 +15,28 @@ const VIEW: WeekBoardView = {
   calendar: "connected",
   days: [
     blank("2026-12-20"),
-    { ...blank("2026-12-21"), planned: [{ workoutName: "Push", status: "done" }] },
-    { ...blank("2026-12-22"), planned: [{ workoutName: "Legs", status: "missed" }] },
+    { ...blank("2026-12-21"), planned: [{ workoutName: "Push", status: "done", exercises: [] }] },
+    { ...blank("2026-12-22"), planned: [{ workoutName: "Legs", status: "missed", exercises: [] }] },
     { ...blank("2026-12-23"), cardio: [{ sport: "RUN", durationMin: 30 }] },
     {
       ...blank("2026-12-24", true),
-      planned: [{ workoutName: "Pull", status: "planned" }],
+      planned: [
+        {
+          workoutName: "Pull",
+          status: "planned",
+          exercises: [
+            { name: "Pull-up", sets: [{ reps: 8, weightKg: 10 }, { reps: 8, weightKg: 10 }, { reps: 7, weightKg: 10 }] },
+            { name: "Chest Supported Row", sets: [{ reps: 10, weightKg: 44 }, { reps: null, weightKg: 44 }] },
+          ],
+        },
+      ],
       events: [{ id: "e1", title: "Standup", startUtc: "2026-12-24T09:00:00.000Z", endUtc: "2026-12-24T10:00:00.000Z", fromApp: false }],
       slots: [{ kind: "lift", title: "Pull", date: "2026-12-24", startUtc: "2026-12-24T17:00:00.000Z", endUtc: "2026-12-24T18:15:00.000Z" }],
     },
     blank("2026-12-25"),
     {
       ...blank("2026-12-26"),
-      planned: [{ workoutName: "Legs", status: "planned" }],
+      planned: [{ workoutName: "Legs", status: "planned", exercises: [] }],
       events: [{ id: "app-1", title: "Legs", startUtc: "2026-12-26T07:00:00.000Z", endUtc: "2026-12-26T08:15:00.000Z", fromApp: true }],
     },
   ],
@@ -44,7 +53,7 @@ function serve(view: WeekBoardView | "fail" = VIEW) {
     if (url.startsWith("/api/v1/calendar/events/") && init?.method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
     if (url === "/api/v1/schedule") return Promise.resolve(new Response(init?.method === "PUT" ? (init.body as string) : JSON.stringify(DEFAULT_SCHEDULE)));
     if (url === "/api/v1/calendar/auto-sync" && init?.method === "POST") {
-      return Promise.resolve(new Response(JSON.stringify({ status: "done", added: 3, removed: 0, noRoom: 0 })));
+      return Promise.resolve(new Response(JSON.stringify({ status: "done", added: 3, moved: 0, removed: 0, noRoom: 0 })));
     }
     return Promise.resolve(new Response("{}", { status: 500 }));
   });
@@ -98,6 +107,36 @@ describe("WeekBoard", () => {
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     const body = post?.[1]?.body;
     expect(JSON.parse(typeof body === "string" ? body : "null")).toEqual({ title: "Pull", startUtc: "2026-12-24T17:00:00.000Z", endUtc: "2026-12-24T18:15:00.000Z", confirmed: true });
+  });
+
+  it("lists what LiftTrack plans for each workout", async () => {
+    serve();
+    render(<WeekBoard />);
+    const list = await screen.findByRole("list", { name: "Pull exercises" });
+    expect(list).toHaveTextContent("Pull-up 3 sets · 8, 8, 7 reps · 10 kg");
+    expect(list).toHaveTextContent("Chest Supported Row 2 sets · 10, – reps · 44 kg");
+  });
+
+  it("lets the owner pick another time before adding, and names an event it clashes with", async () => {
+    const fetchMock = serve();
+    render(<WeekBoard />);
+    const time = await screen.findByLabelText("Time for Pull");
+    fireEvent.change(time, { target: { value: "09:30" } });
+    expect(screen.getByText("Clashes with Standup.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add Pull to calendar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add this event" }));
+    const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/v1/calendar/events" && init?.method === "POST");
+    expect(JSON.parse(post?.[1]?.body as string)).toMatchObject({ startUtc: "2026-12-24T09:30:00.000Z", endUtc: "2026-12-24T10:45:00.000Z" });
+  });
+
+  it("saves a usual time for a workout", async () => {
+    const fetchMock = serve();
+    render(<WeekBoard />);
+    const usual = await screen.findByLabelText("Usual time for Pull");
+    await userEvent.type(usual, "18:00");
+    await userEvent.tab();
+    const put = fetchMock.mock.calls.find(([url, init]) => url === "/api/v1/schedule" && init?.method === "PUT");
+    expect(JSON.parse(put?.[1]?.body as string)).toMatchObject({ workoutTimes: { Pull: 18 * 60 } });
   });
 
   it("removes an event the app added only after confirming, and offers no removal for the owner's own events", async () => {

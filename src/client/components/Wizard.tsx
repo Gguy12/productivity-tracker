@@ -48,7 +48,8 @@ export function Wizard({
   targetMin: number;
   sync: SyncState;
   notice?: ReactNode;
-  finish: ReactNode;
+  /** The last step's button. As a function it can send the owner back to a step by its title. */
+  finish: ReactNode | ((goTo: (title: string) => void) => ReactNode);
 }) {
   const [index, setIndex] = useState(0);
   const step = steps[index];
@@ -99,7 +100,7 @@ export function Wizard({
         </button>
         <SyncNote state={sync} />
         {last ? (
-          finish
+          typeof finish === "function" ? finish((title) => { setIndex(Math.max(0, steps.findIndex((s) => s.title === title))); }) : finish
         ) : (
           <button
             type="button"

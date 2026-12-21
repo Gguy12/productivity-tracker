@@ -30,6 +30,8 @@ export const scheduleSchema = z.object({
     .default({}),
   // Put LiftTrack's scheduled workouts in Google Calendar without asking each time. Turning it on is the owner's yes.
   calendarAutoAdd: z.boolean().default(false),
+  // The owner's usual start time per LiftTrack workout, in minutes after local midnight. Unset means first free time.
+  workoutTimes: z.record(z.string().min(1).max(100), z.number().int().min(0).max(1439)).default({}),
 });
 export type Schedule = z.infer<typeof scheduleSchema>;
 export type ReminderTimes = Schedule["reminderTimes"];
@@ -50,6 +52,7 @@ export const DEFAULT_SCHEDULE: Schedule = {
   },
   reminderPlaces: {},
   calendarAutoAdd: false,
+  workoutTimes: {},
 };
 
 // A clock a few minutes off, or a job that starts late, shouldn't skip a whole gap.

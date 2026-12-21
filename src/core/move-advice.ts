@@ -1,4 +1,5 @@
 import { addDays, weekdayOf, weekStartOf, type DateKey } from "./dates";
+import type { WorkoutKind } from "./calendar";
 import type { ScheduledWorkout } from "./signals";
 
 /**
@@ -19,6 +20,11 @@ const GROUP_PATTERNS: [WorkoutGroup, RegExp][] = [
 
 export function workoutGroup(workoutName: string): WorkoutGroup {
   return GROUP_PATTERNS.find(([, pattern]) => pattern.test(workoutName))?.[0] ?? "other";
+}
+
+/** How long a workout's calendar slot is: cardio days are shorter than lifting days. */
+export function workoutKind(workoutName: string): WorkoutKind {
+  return workoutGroup(workoutName) === "cardio" ? "cardio" : "lift";
 }
 
 export type MoveAdvice =

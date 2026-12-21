@@ -1,4 +1,6 @@
 import type { DateKey } from "../../core/dates";
+import { z } from "zod";
+import { plannedExerciseSchema, type PlannedExercise } from "../../core/week-board";
 import type { LiftSession, LiftTarget, ScheduledWorkout } from "../lifttrack/lifttrack-payload";
 import type { SqlDatabase } from "./sql";
 
@@ -62,4 +64,16 @@ export async function loadSchedule(db: SqlDatabase, from: DateKey): Promise<{ da
 export async function loadWorkoutGoals(db: SqlDatabase, from: DateKey): Promise<{ weekStart: DateKey; goal: number }[]> {
   const { results } = await db.prepare("SELECT week_start, goal FROM workout_goals WHERE week_start >= ? ORDER BY week_start").bind(from).all();
   return results.map((row) => ({ weekStart: String(row.week_start), goal: Number(row.goal) }));
+}
+
+const templateRowSchema = z.array(plannedExerciseSchema);
+
+export async function saveWorkoutTemplate(db: SqlDatabase, workoutName: string, exercises: PlannedExercise[]): Promise<void> {
+  await db.prepare("INSERT OR REPLACE INTO workout_templates (workout_name, exercises_json) VALUES (?, ?)").bind(workoutName, JSON.stringify(exercises)).run();
+}
+
+/** Planned exercises by workout name. */
+export async function loadWorkoutTemplates(db: SqlDatabase): Promise<Map<string, PlannedExercise[]>> {
+  const { results } = await db.prepare("SELECT workout_name, exercises_json FROM workout_templates").all();
+  return new Map(results.map((row) => [String(row.workout_name), templateRowSchema.parse(JSON.parse(String(row.exercises_json)) as unknown)]));
 }
