@@ -6,8 +6,8 @@ const now = new Date("2026-12-21T09:00:00Z");
 const SYNC_TOKEN = "sync-token-for-tests-at-least-32-chars";
 
 const PAYLOAD = {
-  dailySummaries: [{ calendarDate: "2026-12-20", restingHeartRate: 49 }],
-  sleep: [{ dailySleepDTO: { calendarDate: "2026-12-20", sleepTimeSeconds: 27000 } }],
+  dailySummaries: [{ calendarDate: "2026-12-20", heartRate: { restingValue: 49 } }],
+  sleep: [{ calendarDate: "2026-12-20", sleepTimeSeconds: 27000 }],
   hrv: [{ calendarDate: "2026-12-20", lastNightAvg: 61 }, { date: "wrong shape" }],
   activities: [
     {

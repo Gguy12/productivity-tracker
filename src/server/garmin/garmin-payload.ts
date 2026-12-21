@@ -3,14 +3,15 @@ import { localDateKey, type DateKey } from "../../core/dates";
 import { decouplingPct, efficiencyFactor, type CardioSession, type Lap, type Sport } from "../../core/heart";
 
 // The sync job on the owner's PC sends Garmin's own JSON untouched, so all knowledge of Garmin's format lives here.
-// Field names follow Garmin Connect's JSON as returned by the Personal API. They are checked on the first live sync;
-// anything that doesn't match is reported back as skipped, never guessed.
+// Field names were checked against the Personal API on the first live test (2026-12-21). Laps are not in Garmin's JSON:
+// the job reads them from each activity's FIT file and sends the lap messages as Garmin's FIT SDK names them.
+// Anything that doesn't match is reported back as skipped, never guessed.
 
 const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const maybeNumber = z.number().nullish().transform((v) => v ?? null);
 
-const dailySummarySchema = z.object({ calendarDate, restingHeartRate: maybeNumber });
-const sleepSchema = z.object({ dailySleepDTO: z.object({ calendarDate, sleepTimeSeconds: maybeNumber }) });
+const dailySummarySchema = z.object({ calendarDate, heartRate: z.object({ restingValue: maybeNumber }).nullish() });
+const sleepSchema = z.object({ calendarDate, sleepTimeSeconds: maybeNumber });
 const hrvSchema = z.object({ calendarDate, lastNightAvg: maybeNumber });
 
 const activitySchema = z.object({
@@ -27,7 +28,12 @@ const activitySchema = z.object({
   hrTimeInZone_4: maybeNumber,
   hrTimeInZone_5: maybeNumber,
 });
-const lapSchema = z.object({ duration: z.number().nonnegative(), distance: maybeNumber, averageHR: maybeNumber, swimStroke: z.string().nullish() });
+const lapSchema = z.object({
+  totalTimerTime: z.number().nonnegative(),
+  totalDistance: maybeNumber,
+  avgHeartRate: maybeNumber,
+  swimStroke: z.string().nullish(),
+});
 
 export const garminPayloadSchema = z.object({
   dailySummaries: z.array(z.unknown()).default([]),
@@ -55,7 +61,11 @@ function reasonOf(error: z.ZodError): string {
 
 function sessionFrom(summary: z.infer<typeof activitySchema>, sport: Sport, rawLaps: unknown[], timeZone: string): SyncedSession {
   const laps = rawLaps.map((lap) => lapSchema.safeParse(lap)).flatMap((r) => (r.success ? [r.data] : []));
-  const lapsForDrift: Lap[] = laps.map((lap) => ({ durationSec: lap.duration, distanceM: lap.distance, avgHrBpm: lap.averageHR }));
+  const lapsForDrift: Lap[] = laps.map((lap) => ({
+    durationSec: lap.totalTimerTime,
+    distanceM: lap.totalDistance,
+    avgHrBpm: lap.avgHeartRate,
+  }));
   const zoneSec = [summary.hrTimeInZone_1, summary.hrTimeInZone_2, summary.hrTimeInZone_3, summary.hrTimeInZone_4, summary.hrTimeInZone_5];
   // No zone at all means the watch had no heart rate; otherwise a missing zone is time not spent there.
   const hasZones = zoneSec.some((sec) => sec !== null);
@@ -74,7 +84,7 @@ function sessionFrom(summary: z.infer<typeof activitySchema>, sport: Sport, rawL
     zone45Sec: zone(3, 4),
     efficiencyFactor: sport === "RUN" ? efficiencyFactor(summary.distance, summary.duration, summary.averageHR) : null,
     decouplingPct: sport === "RUN" ? decouplingPct(lapsForDrift) : null,
-    tags: sport === "SWIM" && laps.some((lap) => lap.swimStroke === "DRILL") ? ["drill"] : [],
+    tags: sport === "SWIM" && laps.some((lap) => lap.swimStroke === "drill") ? ["drill"] : [],
   };
 }
 
@@ -94,10 +104,10 @@ export function readGarminPayload(payload: GarminPayload, timeZone: string): Gar
   };
 
   each("daily summary", payload.dailySummaries, dailySummarySchema, (d) => {
-    addDay(d.calendarDate, { restingHrBpm: d.restingHeartRate });
+    addDay(d.calendarDate, { restingHrBpm: d.heartRate?.restingValue ?? null });
   });
   each("sleep", payload.sleep, sleepSchema, (s) => {
-    addDay(s.dailySleepDTO.calendarDate, { sleepDurationSec: s.dailySleepDTO.sleepTimeSeconds });
+    addDay(s.calendarDate, { sleepDurationSec: s.sleepTimeSeconds });
   });
   each("hrv", payload.hrv, hrvSchema, (h) => {
     addDay(h.calendarDate, { hrvMs: h.lastNightAvg });

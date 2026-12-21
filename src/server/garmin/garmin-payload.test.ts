@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { garminPayloadSchema, readGarminPayload } from "./garmin-payload";
 
-// Made-up responses in the shape Garmin returns.
+// Made-up responses in the shape Garmin's Personal API returned on the first live test (2026-12-21).
+// Laps are lap messages from the activity's FIT file, as Garmin's FIT SDK names them.
 const steadyRun = {
   summary: {
     activityId: 9001,
@@ -17,8 +18,8 @@ const steadyRun = {
     hrTimeInZone_5: null,
   },
   laps: [
-    { duration: 1200, distance: 4000, averageHR: 138 },
-    { duration: 1200, distance: 4000, averageHR: 142 },
+    { totalTimerTime: 1200, totalDistance: 4000, avgHeartRate: 138 },
+    { totalTimerTime: 1200, totalDistance: 4000, avgHeartRate: 142 },
   ],
 };
 
@@ -29,8 +30,8 @@ function read(payload: unknown, timeZone = "UTC") {
 describe("readGarminPayload", () => {
   it("joins resting HR, sleep and HRV into one day each", () => {
     const result = read({
-      dailySummaries: [{ calendarDate: "2026-12-01", restingHeartRate: 48 }],
-      sleep: [{ dailySleepDTO: { calendarDate: "2026-12-01", sleepTimeSeconds: 27000 } }],
+      dailySummaries: [{ calendarDate: "2026-12-01", heartRate: { minValue: 45, maxValue: 160, restingValue: 48 } }],
+      sleep: [{ calendarDate: "2026-12-01", sleepTimeSeconds: 27000, deepSleepSeconds: 5400 }],
       hrv: [{ calendarDate: "2026-12-01", lastNightAvg: 62 }],
     });
     expect(result.days).toEqual([{ date: "2026-12-01", restingHrBpm: 48, sleepDurationSec: 27000, hrvMs: 62 }]);
@@ -65,7 +66,7 @@ describe("readGarminPayload", () => {
   it("tags a swim with drill lengths and gives it no running numbers", () => {
     const swim = {
       summary: { activityId: "77", activityType: { typeKey: "lap_swimming" }, startTimeGMT: "2026-12-03 06:00:00", duration: 1800, distance: 1500 },
-      laps: [{ duration: 600, distance: 500, swimStroke: "FREESTYLE" }, { duration: 300, distance: 100, swimStroke: "DRILL" }],
+      laps: [{ totalTimerTime: 600, totalDistance: 500, swimStroke: "freestyle" }, { totalTimerTime: 300, totalDistance: 100, swimStroke: "drill" }],
     };
     const [session] = read({ activities: [swim] }).sessions;
     expect(session).toMatchObject({ sport: "SWIM", tags: ["drill"], efficiencyFactor: null, decouplingPct: null, zone12Sec: null });
@@ -80,7 +81,7 @@ describe("readGarminPayload", () => {
 
   it("reports items in a changed format instead of guessing", () => {
     const result = read({
-      dailySummaries: [{ date: "2026-12-01", restingHeartRate: 48 }],
+      dailySummaries: [{ date: "2026-12-01", heartRate: { restingValue: 48 } }],
       activities: [{ summary: { ...steadyRun.summary, duration: "40 min" }, laps: [] }],
     });
     expect(result.days).toEqual([]);
@@ -89,5 +90,16 @@ describe("readGarminPayload", () => {
       { kind: "daily summary", reason: expect.stringContaining("calendarDate") as string },
       { kind: "activity", reason: expect.stringContaining("duration") as string },
     ]);
+  });
+
+  it("keeps a day whose summary has no heart rate block, with resting HR missing", () => {
+    const result = read({ dailySummaries: [{ calendarDate: "2026-12-04", movement: { steps: { value: 9000 } } }] });
+    expect(result.days).toEqual([{ date: "2026-12-04", restingHrBpm: null }]);
+  });
+
+  it("reports a sleep entry with no date instead of guessing its day", () => {
+    const result = read({ sleep: [{ napTimeSeconds: 0 }] });
+    expect(result.days).toEqual([]);
+    expect(result.skipped).toEqual([{ kind: "sleep", reason: expect.stringContaining("calendarDate") as string }]);
   });
 });

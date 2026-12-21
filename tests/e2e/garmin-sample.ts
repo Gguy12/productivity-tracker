@@ -12,7 +12,7 @@ function run(daysAgo: number, index: number) {
   const durationSec = 2400 + (index % 3) * 600;
   const speedMps = 3.2 + index * 0.01;
   const hr = 142 - Math.round(index / 4);
-  const lap = (hrBpm: number) => ({ duration: 600, distance: speedMps * 600, averageHR: hrBpm });
+  const lap = (hrBpm: number) => ({ totalTimerTime: 600, totalDistance: speedMps * 600, avgHeartRate: hrBpm });
   const laps = Array.from({ length: durationSec / 600 }, (_, i) => lap(hr + (i >= durationSec / 1200 ? 3 + (index % 4) : 0)));
   return {
     summary: {
@@ -43,8 +43,8 @@ function swim(daysAgo: number, index: number) {
       averageHR: 128,
     },
     laps: [
-      { duration: 1500, distance: 900 + index * 50, swimStroke: "FREESTYLE" },
-      { duration: 300, distance: 100, swimStroke: index % 2 === 0 ? "DRILL" : "FREESTYLE" },
+      { totalTimerTime: 1500, totalDistance: 900 + index * 50, swimStroke: "freestyle" },
+      { totalTimerTime: 300, totalDistance: 100, swimStroke: index % 2 === 0 ? "drill" : "freestyle" },
     ],
   };
 }
@@ -57,8 +57,8 @@ export function garminSample() {
     activities.push(run(base - 1, week * 3), run(base - 3, week * 3 + 1), run(base - 5, week * 3 + 2), swim(base - 4, week));
   }
   return {
-    dailySummaries: days.map((d) => ({ calendarDate: dateKey(d), restingHeartRate: 48 + (d % 4 === 0 ? 2 : 0) })),
-    sleep: days.map((d) => ({ dailySleepDTO: { calendarDate: dateKey(d), sleepTimeSeconds: 26000 + (d % 3) * 1200 } })),
+    dailySummaries: days.map((d) => ({ calendarDate: dateKey(d), heartRate: { restingValue: 48 + (d % 4 === 0 ? 2 : 0) } })),
+    sleep: days.map((d) => ({ calendarDate: dateKey(d), sleepTimeSeconds: 26000 + (d % 3) * 1200 })),
     // HRV dips under the band for the last few days, so the warning shows.
     hrv: days.map((d) => ({ calendarDate: dateKey(d), lastNightAvg: d < 4 ? 50 : 62 + (d % 5) })),
     activities,
