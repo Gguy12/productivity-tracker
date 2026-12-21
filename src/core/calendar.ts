@@ -56,14 +56,21 @@ function overlapsBusy(startMs: number, endMs: number, busy: BusyBlock[]): boolea
   return busy.some((b) => startMs < Date.parse(b.endUtc) + pad && endMs > Date.parse(b.startUtc) - pad);
 }
 
-function firstFreeSlot(date: DateKey, kind: WorkoutKind, input: ScheduleInput, taken: BusyBlock[]): Suggestion | null {
+/** The first free slot for a workout on a day, from now on, between 06:00 and 21:00 local time. Null when the day is full. */
+export function freeSlot(
+  date: DateKey,
+  kind: WorkoutKind,
+  title: string,
+  input: Pick<ScheduleInput, "now" | "timeZone" | "busy">,
+  taken: BusyBlock[] = [],
+): Suggestion | null {
   const lengthMs = DURATION_MIN[kind] * MINUTE_MS;
   for (let minute = DAY_START_MIN; minute + DURATION_MIN[kind] <= DAY_END_MIN; minute += STEP_MIN) {
     const start = zonedTimeToUtc(date, minute, input.timeZone);
     const startMs = start.getTime();
     if (startMs < input.now.getTime()) continue;
     if (overlapsBusy(startMs, startMs + lengthMs, [...input.busy, ...taken])) continue;
-    return { kind, title: TITLES[kind], date, startUtc: start.toISOString(), endUtc: new Date(startMs + lengthMs).toISOString() };
+    return { kind, title, date, startUtc: start.toISOString(), endUtc: new Date(startMs + lengthMs).toISOString() };
   }
   return null;
 }
@@ -87,7 +94,7 @@ export function suggestWorkouts(input: ScheduleInput): Suggestion[] {
   for (const date of days) {
     if (liftsLeft === 0) break;
     if (liftDays.has(date) || liftDays.has(addDays(date, -1)) || liftDays.has(addDays(date, 1))) continue;
-    const slot = firstFreeSlot(date, "lift", input, suggestions);
+    const slot = freeSlot(date, "lift", TITLES.lift, input, suggestions);
     if (!slot) continue;
     suggestions.push(slot);
     liftDays.add(date);
@@ -98,7 +105,7 @@ export function suggestWorkouts(input: ScheduleInput): Suggestion[] {
   for (const date of cardioOrder) {
     if (cardioLeft === 0) break;
     if (cardioDays.has(date)) continue;
-    const slot = firstFreeSlot(date, "cardio", input, suggestions);
+    const slot = freeSlot(date, "cardio", TITLES.cardio, input, suggestions);
     if (!slot) continue;
     suggestions.push(slot);
     cardioDays.add(date);

@@ -38,7 +38,7 @@ The goal is consistency, not a dashboard of everything. Home shows readiness, wh
 
 ## Week
 
-Kickoff and Wrap-Up, described below, switched at the top of the tab. Weeks run Sunday to Saturday. Wrap-Up asks one reason for each missed workout and one change for next week; Kickoff shows last week's numbers, reasons that keep coming back, a realistic lifting target and a backup for the hardest day.
+Days, Kickoff and Wrap-Up, switched at the top of the tab. Weeks run Sunday to Saturday. Days shows this week or next as seven day buttons; a day opens its planned workouts (done, missed or planned), lifts and cardio logged, and its Google Calendar events. A planned workout not yet in the calendar gets a suggested free time to add, and only events the app added can be removed, each after confirming that exact change. Wrap-Up asks one reason for each missed workout and one change for next week; Kickoff shows last week's numbers, reasons that keep coming back, a realistic lifting target and a backup for the hardest day.
 
 ### Lifts
 

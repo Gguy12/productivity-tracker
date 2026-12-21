@@ -46,3 +46,12 @@ test("Wrap-Up: walk the 5 steps and save the debrief", async ({ page }) => {
   await page.getByRole("button", { name: /Save debrief|Save again/ }).click();
   await expect(page.getByText(/^Saved\. Next week/)).toBeVisible();
 });
+
+test("the Week tab opens on the 7 days, Sunday first, with today open", async ({ page }) => {
+  await page.goto("/#week");
+  const days = page.getByRole("group", { name: "Days" }).getByRole("button");
+  await expect(days).toHaveCount(7);
+  await expect(days.first()).toContainText("Sun");
+  await expect(page.getByRole("button", { pressed: true }).filter({ hasText: /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)/ })).toHaveCount(1);
+  await expectNoAxeViolations(page);
+});

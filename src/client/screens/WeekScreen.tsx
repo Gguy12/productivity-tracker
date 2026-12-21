@@ -1,11 +1,20 @@
 import { WEEK_END_HASH, WEEK_START_HASH } from "../tabs";
+import { WeekBoard } from "./WeekBoard";
 import { WeekEndScreen } from "./WeekEndScreen";
 import { WeekStartScreen } from "./WeekStartScreen";
 
-/** The two weekly questionnaires, one at a time. Wrap-Up opens from its own address, Kickoff otherwise. */
+type Section = "days" | "kickoff" | "wrapup";
+
+// "#start" and "#end" are the addresses from before the rename.
+function sectionOf(hash: string): Section {
+  if (hash === WEEK_END_HASH || hash === "#end") return "wrapup";
+  if (hash === WEEK_START_HASH || hash === "#start") return "kickoff";
+  return "days";
+}
+
+/** The Week tab: the 7 days with the plan and calendar, then the two weekly questionnaires, one at a time. */
 export function WeekScreen({ hash }: { hash: string }) {
-  // "#end" is the address from before the rename.
-  const showEnd = hash === WEEK_END_HASH || hash === "#end";
+  const section = sectionOf(hash);
   const link = (href: string, label: string, current: boolean) => (
     <a
       href={href}
@@ -20,10 +29,18 @@ export function WeekScreen({ hash }: { hash: string }) {
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Week" className="flex gap-1 rounded-md border border-line bg-surface p-1">
-        {link(WEEK_START_HASH, "Kickoff", !showEnd)}
-        {link(WEEK_END_HASH, "Wrap-Up", showEnd)}
+        {link("#week", "Days", section === "days")}
+        {link(WEEK_START_HASH, "Kickoff", section === "kickoff")}
+        {link(WEEK_END_HASH, "Wrap-Up", section === "wrapup")}
       </nav>
-      {showEnd ? <WeekEndScreen /> : <WeekStartScreen />}
+      {section === "days" && (
+        <>
+          <h1 className="sr-only">This week</h1>
+          <WeekBoard />
+        </>
+      )}
+      {section === "kickoff" && <WeekStartScreen />}
+      {section === "wrapup" && <WeekEndScreen />}
     </div>
   );
 }

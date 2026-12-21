@@ -16,7 +16,9 @@ type Credentials = { fetch: typeof fetch; clientId: string; clientSecret: string
 const tokenSchema = z.object({ access_token: z.string() });
 const timeSchema = z.object({ dateTime: z.string().optional(), date: z.string().optional() });
 const eventSchema = z.object({
+  id: z.string().default(""),
   summary: z.string().optional(),
+  extendedProperties: z.object({ private: z.record(z.string(), z.string()).optional() }).optional(),
   status: z.string().optional(),
   transparency: z.string().optional(),
   start: timeSchema,
@@ -25,7 +27,9 @@ const eventSchema = z.object({
 const eventsSchema = z.object({ items: z.array(z.unknown()).default([]) });
 const createdSchema = z.object({ id: z.string(), htmlLink: z.string().optional() });
 
-export type CalendarEvent = BusyBlock & { title: string };
+export type CalendarEvent = BusyBlock & { id: string; title: string; fromApp: boolean };
+
+const isFromApp = (event: z.infer<typeof eventSchema>) => event.extendedProperties?.private?.app === APP_TAG;
 
 /** A short-lived access token. Google answers invalid_grant when the owner revoked access or the link expired. */
 export async function accessToken(credentials: Credentials, refreshToken: string): Promise<CalendarResult<string>> {
@@ -64,9 +68,9 @@ export async function listEvents(fetcher: typeof fetch, token: string, fromUtc: 
       unreadable += 1;
       continue;
     }
-    const { start, end, status, transparency, summary } = event.data;
+    const { start, end, status, transparency, summary, id } = event.data;
     if (status === "cancelled" || transparency === "transparent" || !start.dateTime || !end.dateTime) continue;
-    events.push({ title: summary ?? "Busy", startUtc: new Date(start.dateTime).toISOString(), endUtc: new Date(end.dateTime).toISOString() });
+    events.push({ id, title: summary ?? "Busy", startUtc: new Date(start.dateTime).toISOString(), endUtc: new Date(end.dateTime).toISOString(), fromApp: isFromApp(event.data) });
   }
   return { ok: true, value: { events, unreadable } };
 }
@@ -91,6 +95,26 @@ export async function insertEvent(
   if (!response.ok) return { ok: false, problem: "failed", detail: `insert answered ${response.status}` };
   const created = createdSchema.safeParse(await response.json());
   return created.success ? { ok: true, value: { id: created.data.id, link: created.data.htmlLink ?? null } } : { ok: false, problem: "failed", detail: "unexpected insert answer" };
+}
+
+/**
+ * Removes an event, but only one this app added: the owner's own events are never touched. Answers "not-ours" for
+ * an event the app didn't add, and "gone" when there is no such event.
+ */
+export async function deleteAppEvent(fetcher: typeof fetch, token: string, eventId: string): Promise<CalendarResult<"deleted" | "not-ours" | "gone">> {
+  const url = `${EVENTS_URL}/${encodeURIComponent(eventId)}`;
+  const headers = { Authorization: `Bearer ${token}` };
+  const found = await fetcher(url, { headers });
+  if (found.status === 401) return { ok: false, problem: "expired", detail: "event answered 401" };
+  if (found.status === 404 || found.status === 410) return { ok: true, value: "gone" };
+  if (!found.ok) return { ok: false, problem: "failed", detail: `event answered ${found.status}` };
+  const event = eventSchema.safeParse(await found.json());
+  if (!event.success) return { ok: false, problem: "failed", detail: "unexpected event answer" };
+  if (!isFromApp(event.data)) return { ok: true, value: "not-ours" };
+  const deleted = await fetcher(url, { method: "DELETE", headers });
+  if (deleted.status === 401) return { ok: false, problem: "expired", detail: "delete answered 401" };
+  if (deleted.status === 404 || deleted.status === 410) return { ok: true, value: "gone" };
+  return deleted.ok ? { ok: true, value: "deleted" } : { ok: false, problem: "failed", detail: `delete answered ${deleted.status}` };
 }
 
 /** Tells Google to drop the app's access. A failure is reported; the stored link is removed either way. */
