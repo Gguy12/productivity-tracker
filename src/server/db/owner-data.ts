@@ -14,6 +14,8 @@ export const OWNER_DATA_TABLES = [
   "lift_targets",
   "scheduled_workouts",
   "workout_goals",
+  "reminder_settings",
+  "reminders_sent",
 ] as const;
 
 export type OwnerDataExport = {
@@ -30,7 +32,7 @@ export async function exportOwnerData(db: SqlDatabase, now: Date): Promise<Owner
 }
 
 // Credentials are deleted with everything else but never exported, so an export file holds no key to the owner's accounts.
-const CREDENTIAL_TABLES = ["calendar_link", "lifttrack_link"] as const;
+const CREDENTIAL_TABLES = ["calendar_link", "lifttrack_link", "push_subscriptions"] as const;
 
 export async function deleteOwnerData(db: SqlDatabase): Promise<void> {
   await db.batch([...OWNER_DATA_TABLES, ...CREDENTIAL_TABLES].map((table) => db.prepare(`DELETE FROM ${table}`)));

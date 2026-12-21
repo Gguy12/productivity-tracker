@@ -27,6 +27,7 @@ export function testApp(now: Date, overrides: Partial<Bindings> = {}, fetcher: t
     get: async (path: string) => app.request(path, await signedIn(), env),
     put: async (path: string, body: unknown) =>
       app.request(path, await signedIn({ method: "PUT", body: JSON.stringify(body) }), env),
+    postJson: async (path: string, body: unknown) => app.request(path, await signedIn({ method: "POST", body: JSON.stringify(body) }), env),
     post: async (path: string, body: string, contentType: string) =>
       app.request(path, await signedIn({ method: "POST", body }, contentType), env),
     delete: async (path: string, body?: unknown) =>

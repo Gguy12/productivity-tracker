@@ -13,6 +13,11 @@ export function localDateKey(instant: Date, timeZone: string): DateKey {
   );
 }
 
+/** The hour (0 to 23) an instant falls on in the given IANA time zone. */
+export function localHour(instant: Date, timeZone: string): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(instant));
+}
+
 export function weekdayOf(dateKey: DateKey): Weekday {
   const weekday = WEEKDAYS[utcMidnight(dateKey).getUTCDay()];
   if (weekday === undefined) {

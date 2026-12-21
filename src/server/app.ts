@@ -19,6 +19,7 @@ import { heartRoutes } from "./routes/heart";
 import { liftRoutes } from "./routes/lifts";
 import { liftTrackRoutes } from "./routes/lifttrack";
 import { homeRoutes } from "./routes/home";
+import { reminderRoutes } from "./routes/reminders";
 import { weekRoutes } from "./routes/weeks";
 
 export type Bindings = {
@@ -32,6 +33,9 @@ export type Bindings = {
   SESSION_SECRET?: string | undefined;
   // Shared with the Garmin sync job on the owner's PC.
   SYNC_TOKEN?: string | undefined;
+  // Web Push keys for reminders (base64url): the public P-256 point and the private scalar.
+  VAPID_PUBLIC_KEY?: string | undefined;
+  VAPID_PRIVATE_KEY?: string | undefined;
 };
 
 type AppOptions = {
@@ -170,6 +174,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/home", homeRoutes(now));
   app.route("/", calendarRoutes({ now, fetch }));
   app.route("/", liftTrackRoutes({ now, fetch }));
+  app.route("/", reminderRoutes(now));
 
   app.get("/export", async (c) => {
     const instant = now();

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { deleteAllData, signOut } from "../api";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { browserPushDevice } from "../push-device";
 import { LiftTrackCard } from "./LiftTrackCard";
+import { RemindersCard } from "./RemindersCard";
 import { CARD, DANGER_BUTTON, SECONDARY_BUTTON } from "../styles";
 
 const CONFIRM_WORD = "DELETE";
@@ -14,6 +16,7 @@ export function AccountScreen({ reload }: { reload: () => void }) {
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-bold">Account</h1>
       <LiftTrackCard nowMs={nowMs} />
+      <RemindersCard device={browserPushDevice} />
       <section aria-labelledby="export-heading" className={CARD}>
         <h2 id="export-heading" className="text-sm font-bold tracking-wide uppercase">
           Your data
