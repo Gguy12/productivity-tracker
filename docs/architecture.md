@@ -1,0 +1,43 @@
+# Architecture
+
+```
+Phone or browser -> Web app + API (Cloudflare) -> Database
+                          |            ^
+                   Google Calendar     |
+                                garmin-sync (Python) <- Garmin
+```
+
+## Decisions (2026-12-21)
+
+- **One web app instead of native apps:** one codebase for Android and iOS.
+- **Website and API in one project:** one language, one deploy.
+- **Cloudflare:** free plan covers site, API, database and scheduled jobs for one user. Check current limits in milestone 1.
+- **Python for Garmin only:** the best-known unofficial library is in Python.
+
+## Integrations
+
+Each service has an adapter that turns its data into our own types. Nothing else knows the service's format, so a broken or replaced service affects one folder.
+
+- **Garmin:** unofficial, so it can break. The app must keep working with the last synced data and show its age. Where the job runs is open: Garmin may block cloud servers, so test that first. The fallback is the owner's PC.
+- **Google Calendar:** ask for the smallest permission that works. While a Google project is in "Testing", logins can expire after 7 days, so plan for that.
+- **LiftTrack:** import a file if it can export. Otherwise log sets in this app.
+
+## Data
+
+- Imports are safe to repeat: the same record never appears twice.
+- Database changes are numbered migrations, never manual edits.
+- The owner can export and delete all their data.
+
+## Future Garmin watch app
+
+Garmin watch apps are written in Monkey C with Connect IQ, separately from this code. To keep that possible:
+
+- Logic stays in `core` and the API, never only in the screens.
+- The API is versioned (`/api/v1`) and returns plain JSON.
+- Watch endpoints will need small responses and their own revocable login.
+
+It will live in `watch/`. Do not build any of it yet.
+
+## For people who clone it
+
+Setup comes from `.env.example` and the README. Nothing about the owner is hard-coded, and a demo mode runs on fake data without any accounts.

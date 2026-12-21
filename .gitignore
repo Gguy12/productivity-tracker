@@ -43,3 +43,9 @@ coverage/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local Claude Code and Cloudflare files
+.claude/settings.local.json
+CLAUDE.local.md
+.wrangler/
+.dev.vars

@@ -1,26 +1,16 @@
 # Productivity Tracker
 
-A personal dashboard, on the web and as an app, that brings Garmin health data and Google Calendar together in one place.
+A personal training and bulk coach that brings Garmin, Google Calendar and lifting data together. It is one web app that installs on Android and iOS.
 
-> **Status: planning.** Nothing to run yet. The tech stack has not been chosen.
+> **Status: planning.** Nothing to run yet.
 
-## Idea
+- [What it does](docs/product.md)
+- [How it is built](docs/architecture.md)
+- [Roadmap](docs/roadmap.md)
 
-- Connect to Garmin: sleep, activity, recovery
-- Connect to Google Calendar: events and free time
-- Show useful information and menus based on both
+It is made for one person per install. Once it works, you will be able to clone it and run your own.
 
-## Layout
-
-| Folder | Purpose |
-|---|---|
-| `apps/web` | Website |
-| `apps/mobile` | App |
-| `services/api` | Backend: Garmin and Google connections, logins, data |
-| `packages/shared` | Code used by more than one part |
-| `docs` | Plans and decisions |
-
-Open questions are in [docs/planning.md](docs/planning.md).
+Not affiliated with Garmin or Google. Not medical advice.
 
 ## License
 
