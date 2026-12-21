@@ -1,3 +1,5 @@
+import type { Suggestion } from "../core/calendar";
+import { calendarWeekSchema, createdEventSchema, type CalendarWeek } from "../core/calendar-view";
 import type { WeekPlan } from "../core/week";
 import { overviewViewSchema, type OverviewView } from "../core/overview-view";
 import { heartViewSchema, type HeartView } from "../core/heart-view";
@@ -105,4 +107,27 @@ export async function fetchOverview(): Promise<OverviewView> {
 
 export function saveWeekPlan(plan: WeekPlan): Promise<void> {
   return putJson(`/api/v1/weeks/${plan.weekStart}/plan`, plan);
+}
+
+export async function fetchCalendarWeek(): Promise<CalendarWeek> {
+  const response = await fetch("/api/v1/calendar/week");
+  if (!response.ok) throw new Error(`Calendar request failed with status ${response.status}`);
+  return calendarWeekSchema.parse(await response.json());
+}
+
+/** Adds one event the owner confirmed. A refusal comes back as its reason, not as an exception. */
+export async function addCalendarEvent(event: Pick<Suggestion, "title" | "startUtc" | "endUtc">): Promise<{ link: string | null } | { error: string }> {
+  const response = await fetch("/api/v1/calendar/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: event.title, startUtc: event.startUtc, endUtc: event.endUtc, confirmed: true }),
+  });
+  const body: unknown = await response.json();
+  if (response.ok) return createdEventSchema.parse(body);
+  return { error: z.object({ error: z.string() }).catch({ error: "Adding the event failed" }).parse(body).error };
+}
+
+export async function disconnectCalendar(): Promise<void> {
+  const response = await fetch("/api/v1/calendar/link", { method: "DELETE" });
+  if (!response.ok) throw new Error(`Disconnecting the calendar failed with status ${response.status}`);
 }

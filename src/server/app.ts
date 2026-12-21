@@ -8,6 +8,7 @@ import { recoveryBaselineFor } from "../core/readiness";
 import type { TodayView } from "../core/today";
 import { toBase64Url } from "./auth/encoding";
 import { createSessionToken, isValidSessionToken } from "./auth/session";
+import { signInSettings } from "./auth/settings";
 import { loadCheckIn, loadRecoveryHistory, saveCheckIn } from "./db/checkins";
 import { deleteOwnerData, exportOwnerData } from "./db/owner-data";
 import type { SqlDatabase } from "./db/sql";
@@ -15,6 +16,7 @@ import { DEMO_PLAN, DEMO_RECOVERY, DEMO_RECOVERY_BASELINE, DEMO_SYNC_AGE_SEC } f
 import { googleSignInUrl, signedInEmailFromCode } from "./google/google-sign-in";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "./owner-day";
 import { isPublicRoute } from "./public-routes";
+import { calendarRoutes, forgetCalendar } from "./routes/calendar";
 import { heartRoutes } from "./routes/heart";
 import { liftRoutes } from "./routes/lifts";
 import { overviewRoutes } from "./routes/overview";
@@ -44,17 +46,7 @@ const SESSION_COOKIE = "session";
 const STATE_COOKIE = "oauth_state";
 const SESSION_LENGTH_SEC = 30 * 24 * 3600;
 const SIGN_IN_WINDOW_SEC = 10 * 60;
-const MIN_SESSION_SECRET_LENGTH = 32;
 const DELETE_CONFIRMATION = "DELETE";
-
-type SignInSettings = { ownerEmail: string; clientId: string; clientSecret: string; sessionSecret: string };
-
-function signInSettings(env: Bindings): SignInSettings | null {
-  const { OWNER_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET } = env;
-  if (!OWNER_EMAIL || !GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !SESSION_SECRET) return null;
-  if (SESSION_SECRET.length < MIN_SESSION_SECRET_LENGTH) return null;
-  return { ownerEmail: OWNER_EMAIL, clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET, sessionSecret: SESSION_SECRET };
-}
 
 function notSetUp(c: AppContext) {
   return c.json(
@@ -190,6 +182,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/lifts", liftRoutes(now));
   app.route("/", heartRoutes(now));
   app.route("/overview", overviewRoutes(now));
+  app.route("/", calendarRoutes({ now, fetch }));
 
   app.get("/export", async (c) => {
     const instant = now();
@@ -204,6 +197,7 @@ export function createApp({ now, fetch }: AppOptions) {
     if (!deleteRequestSchema.safeParse(body).success) {
       return c.json({ error: `Send {"confirm": "${DELETE_CONFIRMATION}"} to delete all data` }, 400);
     }
+    await forgetCalendar(c.env, fetch);
     await deleteOwnerData(c.env.DB);
     return c.body(null, 204);
   });

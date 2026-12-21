@@ -4,6 +4,8 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "GET /api/v1/auth/google",
   "GET /api/v1/auth/google/callback",
   "POST /api/v1/auth/sign-out",
+  // Google redirects here without the session cookie; the handler checks its own state cookie.
+  "GET /api/v1/auth/google/calendar/callback",
   // Not open: the sync job has no cookie, so this route checks SYNC_TOKEN itself.
   "POST /api/v1/sync/garmin",
 ]);

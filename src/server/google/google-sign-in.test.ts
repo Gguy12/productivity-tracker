@@ -22,7 +22,7 @@ describe("googleSignInUrl", () => {
 describe("signedInEmailFromCode", () => {
   it("returns the verified email from Google's answer", async () => {
     const result = await exchange(fakeTokenEndpoint({ id_token: fakeIdToken(ownerClaims(nowSec)) }));
-    expect(result).toEqual({ ok: true, email: "owner@example.com" });
+    expect(result).toEqual({ ok: true, email: "owner@example.com", refreshToken: null });
   });
 
   it("sends the code and app credentials to Google's token endpoint", async () => {
