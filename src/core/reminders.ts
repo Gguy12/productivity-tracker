@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { weekdayOf, type DateKey, type Weekday } from "./dates";
+import { inWindow } from "./places";
 import { DEFAULT_SCHEDULE, type ReminderPlaces, type ReminderTimes } from "./schedule";
 
 export const REMINDER_KINDS = ["weigh-in", "missed-workout", "week-start", "week-end"] as const;
@@ -37,7 +38,8 @@ function isDue(kind: ReminderKind, now: LocalNow, times: ReminderTimes, trigger:
   const time: { hour: number; weekday?: Weekday } = times[kind];
   const onDay = time.weekday === undefined || weekdayOf(now.date) === time.weekday;
   // A reminder with a place ignores the hour and waits for the owner to get there.
-  if (trigger.places[kind] !== undefined) return onDay && trigger.arrivedFor === kind;
+  const place = trigger.places[kind];
+  if (place !== undefined) return onDay && trigger.arrivedFor === kind && inWindow(now.hour, place);
   return onDay && now.hour >= time.hour;
 }
 

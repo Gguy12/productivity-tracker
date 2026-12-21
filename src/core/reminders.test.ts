@@ -55,7 +55,7 @@ describe("dueReminders", () => {
   });
 
   describe("with a place instead of an hour", () => {
-    const HOME = { label: "Home", lat: 32.08, lng: 34.78 };
+    const HOME = { label: "Home", lat: 32.08, lng: 34.78, fromHour: 0, toHour: 24 };
     const times = DEFAULT_SCHEDULE.reminderTimes;
 
     it("waits for arrival, whatever the hour", () => {
@@ -79,6 +79,12 @@ describe("dueReminders", () => {
       const trigger = { places: { "week-end": HOME }, arrivedFor: "week-end" as const };
       expect(kinds(dueReminders({ date: "2026-12-25", hour: 9 }, DEFAULT_REMINDER_SETTINGS, [], state, times, trigger))).toEqual(["week-end"]);
       expect(dueReminders({ date: "2026-12-24", hour: 9 }, DEFAULT_REMINDER_SETTINGS, [], state, times, trigger)).toEqual([]);
+    });
+
+    it("comes only within the place's hours", () => {
+      const trigger = { places: { "weigh-in": { ...HOME, fromHour: 6, toHour: 10 } }, arrivedFor: "weigh-in" as const };
+      expect(kinds(dueReminders({ date: "2026-12-24", hour: 7 }, DEFAULT_REMINDER_SETTINGS, [], NOTHING_DONE, times, trigger))).toEqual(["weigh-in"]);
+      expect(dueReminders({ date: "2026-12-24", hour: 18 }, DEFAULT_REMINDER_SETTINGS, [], NOTHING_DONE, times, trigger)).toEqual([]);
     });
 
     it("leaves the other reminders on their hours", () => {

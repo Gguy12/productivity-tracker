@@ -59,7 +59,7 @@ Days, Kickoff and Wrap-Up, switched at the top of the tab. Weeks run Sunday to S
 
 ## Reminders by place
 
-Any reminder can come on arriving within 1 km of a place picked on Google Maps (or where the phone is now) instead of at its hour. It works while the app is open on the phone; the position stays on the phone.
+Any reminder can come on arriving within 1 km of a place, only between hours the owner picks, instead of at its hour. The place is picked on a pop-up map: tap it, search by name, or use where the phone is now. It works while the app is open on the phone; the position stays on the phone.
 
 ## Productivity
 

@@ -3,8 +3,15 @@ import { z } from "zod";
 export const coordinatesSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 export type Coordinates = z.infer<typeof coordinatesSchema>;
 
-/** A place picked on Google Maps, for reminders that come on arriving there instead of at an hour. */
-export const placeSchema = coordinatesSchema.extend({ label: z.string().max(80) });
+/**
+ * A place picked on the map, for reminders that come on arriving there instead of at an hour. The reminder only comes
+ * between fromHour and toHour (local, toHour not included); a window that passes midnight, like 22 to 6, works too.
+ */
+export const placeSchema = coordinatesSchema.extend({
+  label: z.string().max(80),
+  fromHour: z.number().int().min(0).max(23).default(0),
+  toHour: z.number().int().min(1).max(24).default(24),
+});
 export type Place = z.infer<typeof placeSchema>;
 
 /** Reminders come within this distance of their place. */
@@ -43,6 +50,11 @@ export function distanceKm(a: Coordinates, b: Coordinates): number {
 
 export function isNear(here: Coordinates, place: Coordinates): boolean {
   return distanceKm(here, place) <= NEAR_KM;
+}
+
+/** Whether a local hour falls in a place's window. */
+export function inWindow(hour: number, { fromHour, toHour }: Pick<Place, "fromHour" | "toHour">): boolean {
+  return fromHour < toHour ? hour >= fromHour && hour < toHour : hour >= fromHour || hour < toHour;
 }
 
 /** The keys of the places within reach of here. */
