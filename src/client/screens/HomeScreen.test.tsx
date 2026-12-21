@@ -53,7 +53,7 @@ describe("HomeScreen", () => {
     render(<HomeScreen />);
     const back = await screen.findByRole("region", { name: /Get back on track/ });
     expect(within(back).getByText("Missed Legs")).toBeInTheDocument();
-    expect(back).toHaveTextContent("Fri, Dec 25 is free: move it there, or do a shorter version.");
+    expect(back).toHaveTextContent("Move it to Friday: you still keep 2 rest days.");
   });
 
   it("lists the goals this week is behind on, with the numbers", async () => {

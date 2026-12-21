@@ -268,13 +268,6 @@ export function thisWeek(input: SignalInputs, goals: WorkoutGoal[]): ThisWeek {
   };
 }
 
-/** The first day from today to Saturday, the week's last day, with nothing scheduled, to move a missed workout to. Null when the week is full. */
-export function freeDayThisWeek(scheduled: ScheduledWorkout[], today: DateKey): DateKey | null {
-  const weekEnd = addDays(weekStartOf(today), 6);
-  for (let day = today; day <= weekEnd; day = addDays(day, 1)) if (!scheduled.some((w) => w.date === day)) return day;
-  return null;
-}
-
 export type ConsistencyWeek = { weekStart: DateKey; done: number | null; goal: number | null };
 
 /** Planned against done for each of the last 12 finished weeks. */

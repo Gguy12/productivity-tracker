@@ -266,3 +266,16 @@ export async function searchPlaces(query: string): Promise<FoundPlace[] | { erro
   if (response.ok) return foundPlacesSchema.parse(body).places;
   return { error: z.object({ error: z.string() }).catch({ error: "Place search failed" }).parse(body).error };
 }
+
+const calendarSyncSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("done"), added: z.number(), removed: z.number(), noRoom: z.number() }),
+  z.object({ status: z.enum(["off", "not-connected", "expired", "failed"]) }),
+]);
+export type CalendarSync = z.infer<typeof calendarSyncSchema>;
+
+/** Puts LiftTrack's scheduled workouts in Google Calendar now, if automatic adding is on. */
+export async function syncCalendarWorkouts(): Promise<CalendarSync> {
+  const response = await fetch("/api/v1/calendar/auto-sync", { method: "POST" });
+  if (!response.ok) throw new Error(`Calendar sync failed with status ${response.status}`);
+  return calendarSyncSchema.parse(await response.json());
+}

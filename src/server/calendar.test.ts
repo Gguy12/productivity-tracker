@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calendarWeekSchema } from "../core/calendar-view";
+import { DEFAULT_SCHEDULE } from "../core/schedule";
 import { weekBoardViewSchema } from "../core/week-board";
 import { saveSchedule } from "./db/lifttrack";
 import { seal } from "./auth/token-box";
@@ -225,5 +226,52 @@ describe("DELETE /api/v1/calendar/events/:id", () => {
 
   it("needs login", async () => {
     expect((await testApp(now).anonymous("/api/v1/calendar/events/app-1", { method: "DELETE" })).status).toBe(401);
+  });
+});
+
+describe("adding LiftTrack workouts to the calendar automatically", () => {
+  const ours = { id: "evt-1", summary: "Push", start: { dateTime: "2026-12-22T06:00:00Z" }, end: { dateTime: "2026-12-22T07:15:00Z" }, extendedProperties: { private: { app: "productivity-tracker" } } };
+  const turnOn = (app: ReturnType<typeof testApp>) => app.put("/api/v1/schedule", { ...DEFAULT_SCHEDULE, calendarAutoAdd: true });
+  const sync = async (app: ReturnType<typeof testApp>) => (await app.postJson("/api/v1/calendar/auto-sync", {})).json();
+  const inserts = (calls: Call[]) => calls.filter((call) => call.method === "POST" && call.url.endsWith("/events"));
+
+  it("adds nothing until the owner turns it on", async () => {
+    const { app, calls } = await linkedApp();
+    await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-22", workoutName: "Push" }]);
+    expect(await sync(app)).toEqual({ status: "off" });
+    expect(inserts(calls)).toEqual([]);
+  });
+
+  it("adds each scheduled workout once, at a free time that day, saying where it came from", async () => {
+    const { app, calls } = await linkedApp(fakeGoogle({ events: [meeting] }));
+    await turnOn(app);
+    await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-21", workoutName: "Push" }, { date: "2026-12-23", workoutName: "Easy run" }]);
+    expect(await sync(app)).toEqual({ status: "done", added: 2, removed: 0, noRoom: 0 });
+    const [today, run] = inserts(calls).map((call) => JSON.parse(call.body) as { summary: string; description: string; start: { dateTime: string }; end: { dateTime: string } });
+    // Today's meeting runs 08:00 to 17:00, so Push goes after it and its 15-minute buffer.
+    expect(today).toMatchObject({ summary: "Push", start: { dateTime: "2026-12-21T17:30:00.000Z" } });
+    expect(run).toMatchObject({ summary: "Easy run", start: { dateTime: "2026-12-23T06:00:00.000Z" }, end: { dateTime: "2026-12-23T06:45:00.000Z" } });
+    expect(today?.description).toMatch(/LiftTrack/);
+    expect(await sync(app)).toEqual({ status: "done", added: 0, removed: 0, noRoom: 0 });
+  });
+
+  it("removes the app's event when LiftTrack drops the workout", async () => {
+    const { app, calls } = await linkedApp(fakeGoogle({ stored: { "evt-1": ours } }));
+    await turnOn(app);
+    await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-22", workoutName: "Push" }]);
+    await sync(app);
+    await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-24", workoutName: "Push" }]);
+    expect(await sync(app)).toEqual({ status: "done", added: 1, removed: 1, noRoom: 0 });
+    expect(calls.some((call) => call.method === "DELETE" && call.url.endsWith("/events/evt-1"))).toBe(true);
+  });
+
+  it("says when the calendar isn't connected", async () => {
+    const app = testApp(now);
+    await turnOn(app);
+    expect(await sync(app)).toEqual({ status: "not-connected" });
+  });
+
+  it("needs login", async () => {
+    expect((await testApp(now).anonymous("/api/v1/calendar/auto-sync", { method: "POST" })).status).toBe(401);
   });
 });

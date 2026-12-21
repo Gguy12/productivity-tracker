@@ -5,7 +5,6 @@ import type { LiftSet } from "./lifts";
 import {
   consistencyWeeks,
   dataToCheck,
-  freeDayThisWeek,
   groupSignals,
   judge,
   missedWorkouts,
@@ -254,11 +253,6 @@ describe("this week", () => {
 
   it("leaves the goal missing when LiftTrack gave none", () => {
     expect(thisWeek(inputs(), []).goal).toBeNull();
-  });
-
-  it("finds the first free day from today to Saturday, the last day of the week", () => {
-    expect(freeDayThisWeek(scheduled, TODAY)).toBe("2026-12-25");
-    expect(freeDayThisWeek([...scheduled, { date: "2026-12-25", workoutName: "X" }, { date: "2026-12-27", workoutName: "Y" }], TODAY)).toBeNull();
   });
 
   it("missedWorkouts ignores today, which isn't over", () => {

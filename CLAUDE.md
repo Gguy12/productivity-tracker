@@ -63,7 +63,7 @@ A personal telemetry dashboard (working title APEX-OS) for training, bulking, re
 - The repo is public. Never commit keys, tokens, or real health, training or calendar data. Personal files go in `/data/`, which Git ignores.
 - Secrets stay on the server and are never sent to the browser or logged.
 - Every API route requires login unless it is listed as public in one place.
-- Calendar changes happen only after the owner confirms that exact change.
+- Calendar changes happen only after the owner confirms that exact change. The one exception is the owner's own switch for adding LiftTrack workouts automatically, which only adds, moves and removes the app's own events.
 - Advice shows the numbers behind it. Missing data is shown as missing, never guessed.
 
 ## Git

@@ -4,6 +4,7 @@ import { addDays } from "../../core/dates";
 import type { BoardDay, BoardEvent, WeekBoardView } from "../../core/week-board";
 import { addCalendarEvent, fetchWeekBoard, removeCalendarEvent } from "../api";
 import { Card } from "../components/Card";
+import { AutoCalendar } from "./AutoCalendar";
 import { RemoteStatus, useRemote } from "../components/useRemote";
 import { formatWeekday } from "../format";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
@@ -32,7 +33,7 @@ export function WeekBoard() {
   };
 
   return (
-    <Card id="board-heading" domain="Week" title={`${formatWeekday(view.weekStart)} to ${formatWeekday(addDays(view.weekStart, 6))}`} domainClass="text-protocol">
+    <Card id="board-heading" domain="Plan" title={`${formatWeekday(view.weekStart)} to ${formatWeekday(addDays(view.weekStart, 6))}`} domainClass="text-protocol">
       <div className="flex gap-2">
         <button type="button" aria-pressed={thisWeek} className={SECONDARY_BUTTON} onClick={() => { switchWeek(null); }}>
           This week
@@ -52,7 +53,7 @@ export function WeekBoard() {
         ))}
       </div>
       {open && <DayDetail key={open.date} day={open} view={view} onChanged={reload} />}
-      {view.calendar !== "connected" && <CalendarNote status={view.calendar} />}
+      {view.calendar === "connected" ? <AutoCalendar onChanged={reload} /> : <CalendarNote status={view.calendar} />}
     </Card>
   );
 }

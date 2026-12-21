@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_SCHEDULE } from "../../core/schedule";
 import type { BoardDay, WeekBoardView } from "../../core/week-board";
 import { WeekBoard } from "./WeekBoard";
 
@@ -41,6 +42,10 @@ function serve(view: WeekBoardView | "fail" = VIEW) {
     }
     if (url === "/api/v1/calendar/events" && init?.method === "POST") return Promise.resolve(new Response(JSON.stringify({ id: "new", link: null }), { status: 201 }));
     if (url.startsWith("/api/v1/calendar/events/") && init?.method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
+    if (url === "/api/v1/schedule") return Promise.resolve(new Response(init?.method === "PUT" ? (init.body as string) : JSON.stringify(DEFAULT_SCHEDULE)));
+    if (url === "/api/v1/calendar/auto-sync" && init?.method === "POST") {
+      return Promise.resolve(new Response(JSON.stringify({ status: "done", added: 3, removed: 0, noRoom: 0 })));
+    }
     return Promise.resolve(new Response("{}", { status: 500 }));
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -117,5 +122,14 @@ describe("WeekBoard", () => {
     serve({ ...VIEW, calendar: "not-connected" });
     render(<WeekBoard />);
     expect(await screen.findByRole("link", { name: "Connect Google Calendar" })).toHaveAttribute("href", "/api/v1/auth/google/calendar");
+  });
+
+  it("adds LiftTrack workouts to the calendar once switched on", async () => {
+    const fetchMock = serve();
+    render(<WeekBoard />);
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Add my LiftTrack workouts to Google Calendar automatically" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Calendar updated: 3 added.");
+    const put = fetchMock.mock.calls.find(([url, init]) => url === "/api/v1/schedule" && init?.method === "PUT");
+    expect(JSON.parse(put?.[1]?.body as string)).toMatchObject({ calendarAutoAdd: true });
   });
 });

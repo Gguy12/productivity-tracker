@@ -79,13 +79,14 @@ export async function insertEvent(
   fetcher: typeof fetch,
   token: string,
   event: { title: string; startUtc: string; endUtc: string },
+  description = "Added by Productivity Tracker after you confirmed it.",
 ): Promise<CalendarResult<{ id: string; link: string | null }>> {
   const response = await fetcher(EVENTS_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       summary: event.title,
-      description: "Added by Productivity Tracker after you confirmed it.",
+      description,
       start: { dateTime: event.startUtc },
       end: { dateTime: event.endUtc },
       extendedProperties: { private: { app: APP_TAG } },

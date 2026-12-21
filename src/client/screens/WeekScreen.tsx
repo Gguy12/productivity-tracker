@@ -29,13 +29,13 @@ export function WeekScreen({ hash }: { hash: string }) {
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Week" className="flex gap-1 rounded-md border border-line bg-surface p-1">
-        {link("#week", "Days", section === "days")}
+        {link("#week", "Plan", section === "days")}
         {link(WEEK_START_HASH, "Kickoff", section === "kickoff")}
         {link(WEEK_END_HASH, "Wrap-Up", section === "wrapup")}
       </nav>
       {section === "days" && (
         <>
-          <h1 className="sr-only">This week</h1>
+          <h1 className="sr-only">Plan</h1>
           <WeekBoard />
         </>
       )}

@@ -8,6 +8,7 @@ import { seal } from "../auth/token-box";
 import { lastSyncedAt } from "../db/heart";
 import { deleteLiftTrackLink, loadLiftTrackLink, saveLiftTrackLink } from "../db/lifttrack";
 import { authorizeUrl, discover, exchangeCode, LiftTrackError, pkcePair, registerClient } from "../lifttrack/lifttrack-client";
+import { logCalendarSync, syncWorkoutsToCalendar } from "../calendar-sync";
 import { syncLiftTrack } from "../lifttrack/lifttrack-sync";
 import type { AppContext } from "../owner-day";
 import { GARMIN, LIFTTRACK } from "./heart";
@@ -108,6 +109,7 @@ export function liftTrackRoutes({ now, fetch: fetcher }: { now: () => Date; fetc
       const result = await syncLiftTrack(c.env, fetcher, at);
       if (result.status === "failed" || result.status === "expired") console.warn(`LiftTrack refresh ${result.status}: ${result.detail}`);
       liftTrack = result.status;
+      if (result.status === "synced") logCalendarSync(await syncWorkoutsToCalendar(c.env, fetcher, at));
     }
     const [liftTrackSyncedAtUtc, garminSyncedAtUtc] = await Promise.all([lastSyncedAt(c.env.DB, LIFTTRACK), lastSyncedAt(c.env.DB, GARMIN)]);
     const body: RefreshResult = { liftTrack, liftTrackSyncedAtUtc, garminSyncedAtUtc };

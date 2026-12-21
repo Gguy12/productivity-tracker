@@ -106,6 +106,15 @@ describe("runReminders", () => {
     expect(sentRemindersSchema.parse(await (await app.get("/api/v1/reminders/sent")).json())[0]?.title).toBe("Missed Legs yesterday");
   });
 
+  it("says where to move the missed workout, keeping 2 rest days", async () => {
+    const app = await appWithDevice();
+    await app.put("/api/v1/checkin/2026-12-24", { bodyweightKg: 72 });
+    await saveSchedule(app.env.DB, "2026-12-23", [{ date: "2026-12-23", workoutName: "Push" }]);
+    await runReminders(app.env, pushService().fetcher, new Date("2026-12-24T07:00:00Z"));
+    const [sent] = sentRemindersSchema.parse(await (await app.get("/api/v1/reminders/sent")).json());
+    expect(sent?.body).toBe("Move it to today: you still keep 2 rest days.");
+  });
+
   it("forgets a device the push service says is gone", async () => {
     const app = await appWithDevice();
     await runReminders(app.env, pushService(410).fetcher, MORNING);

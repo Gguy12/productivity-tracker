@@ -3,7 +3,7 @@ import { DEFAULT_REMINDER_SETTINGS, dueReminders, type ReminderState } from "./r
 import { DEFAULT_SCHEDULE } from "./schedule";
 
 // 2026-12-24 is a Thursday, 2026-12-25 a Friday, 2026-12-27 a Sunday.
-const NOTHING_DONE: ReminderState = { weighedInToday: false, missedYesterday: [], nextWeekLocked: false, weekReviewed: false };
+const NOTHING_DONE: ReminderState = { weighedInToday: false, missedYesterday: [], moveAdvice: null, nextWeekLocked: false, weekReviewed: false };
 const kinds = (list: { kind: string }[]) => list.map((r) => r.kind);
 
 describe("dueReminders", () => {
@@ -26,6 +26,12 @@ describe("dueReminders", () => {
 
   it("leaves out a reminder that is switched off", () => {
     expect(dueReminders({ date: "2026-12-24", hour: 8 }, { ...DEFAULT_REMINDER_SETTINGS, "weigh-in": false }, [], NOTHING_DONE)).toEqual([]);
+  });
+
+  it("says where to move yesterday's missed workout", () => {
+    const state = { ...NOTHING_DONE, weighedInToday: true, missedYesterday: ["Push"], moveAdvice: { kind: "swap" as const, workoutName: "Push", to: "2026-12-26", replaces: "Easy run" } };
+    const [reminder] = dueReminders({ date: "2026-12-24", hour: 9 }, DEFAULT_REMINDER_SETTINGS, [], state);
+    expect(reminder?.body).toBe("Do it Saturday instead of Easy run, so you keep 2 rest days.");
   });
 
   it("names yesterday's missed workout from 9:00, and links to Home to move it", () => {
