@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { freeSlot, suggestionSchema, type Suggestion } from "./calendar";
+import { suggestionSchema, workoutSlot, type Suggestion } from "./calendar";
 import { addDays, localDateKey, type DateKey } from "./dates";
+import { workoutKind } from "./move-advice";
 import type { CardioSession } from "./heart";
 import type { ScheduledWorkout } from "./signals";
 
@@ -14,10 +15,23 @@ export const boardEventSchema = z.object({
 });
 export type BoardEvent = z.infer<typeof boardEventSchema>;
 
+export const plannedExerciseSchema = z.object({
+  name: z.string(),
+  sets: z.array(z.object({ reps: z.number().nullable(), weightKg: z.number().nullable() })),
+});
+export type PlannedExercise = z.infer<typeof plannedExerciseSchema>;
+
 export const boardDaySchema = z.object({
   date: z.string(),
   isToday: z.boolean(),
-  planned: z.array(z.object({ workoutName: z.string(), status: z.enum(["done", "missed", "planned"]) })),
+  planned: z.array(
+    z.object({
+      workoutName: z.string(),
+      status: z.enum(["done", "missed", "planned"]),
+      /** What LiftTrack plans for it; empty when LiftTrack hasn't shared the workout's contents. */
+      exercises: z.array(plannedExerciseSchema).default([]),
+    }),
+  ),
   unplannedLifts: z.array(z.string()),
   cardio: z.array(z.object({ sport: z.string(), durationMin: z.number() })),
   events: z.array(boardEventSchema),
@@ -32,6 +46,10 @@ export type BoardInput = {
   now: Date;
   timeZone: string;
   scheduled: ScheduledWorkout[];
+  /** Planned exercises by workout name. */
+  templates: ReadonlyMap<string, PlannedExercise[]>;
+  /** The owner's usual start time per workout, in minutes after local midnight. */
+  workoutTimes: Readonly<Record<string, number>>;
   liftSessions: { date: DateKey; workoutName: string }[];
   cardio: Pick<CardioSession, "date" | "sport" | "durationSec">[];
   /** Empty when the calendar isn't connected. */
@@ -59,7 +77,8 @@ export function weekBoard(input: BoardInput): BoardDay[] {
     if (input.calendarConnected && date >= input.today) {
       for (const w of planned) {
         if (liftsToday.length > 0 || inCalendar(w.workoutName, events)) continue;
-        const slot = freeSlot(date, "lift", w.workoutName, { now: input.now, timeZone: input.timeZone, busy: input.events }, taken);
+        const busy = { now: input.now, timeZone: input.timeZone, busy: input.events };
+        const slot = workoutSlot(date, workoutKind(w.workoutName), w.workoutName, input.workoutTimes[w.workoutName], busy, taken);
         if (slot) {
           slots.push(slot);
           taken.push(slot);
@@ -71,6 +90,7 @@ export function weekBoard(input: BoardInput): BoardDay[] {
       isToday: date === input.today,
       planned: planned.map((w) => ({
         workoutName: w.workoutName,
+        exercises: input.templates.get(w.workoutName) ?? [],
         status: liftsToday.length > 0 ? ("done" as const) : date < input.today ? ("missed" as const) : ("planned" as const),
       })),
       unplannedLifts: liftsToday.filter((s) => !planned.some((w) => w.workoutName === s.workoutName)).map((s) => s.workoutName),

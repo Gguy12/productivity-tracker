@@ -14,7 +14,8 @@ import { seal, unseal } from "../auth/token-box";
 import { deleteCalendarLink, loadCalendarLink, saveCalendarLink } from "../db/calendar-link";
 import { loadCardioSessions } from "../db/heart";
 import { loadSets } from "../db/lifts";
-import { loadSchedule } from "../db/lifttrack";
+import { loadSchedule, loadWorkoutTemplates } from "../db/lifttrack";
+import { loadUpdateSchedule } from "../db/update-schedule";
 import { loadPlan } from "../db/weeks";
 import { CALENDAR_SCOPES, deleteAppEvent, insertEvent, listEvents, revoke } from "../google/google-calendar";
 import { googleConsentUrl, signedInEmailFromCode } from "../google/google-sign-in";
@@ -159,11 +160,13 @@ export function calendarRoutes({ now, fetch: fetcher }: { now: () => Date; fetch
     const weekStart = asked ?? weekStartOf(today);
     const weekEnd = addDays(weekStart, 6);
     const timeZone = c.env.OWNER_TIME_ZONE;
-    const [scheduled, sets, sessions, token] = await Promise.all([
+    const [scheduled, sets, sessions, token, templates, updateSchedule] = await Promise.all([
       loadSchedule(c.env.DB, weekStart),
       loadSets(c.env.DB, weekStart),
       loadCardioSessions(c.env.DB),
       linkedToken(c.env, fetcher),
+      loadWorkoutTemplates(c.env.DB),
+      loadUpdateSchedule(c.env.DB),
     ]);
     let calendar: WeekBoardView["calendar"] = "not-connected";
     let events: BoardEvent[] = [];
@@ -194,6 +197,8 @@ export function calendarRoutes({ now, fetch: fetcher }: { now: () => Date; fetch
         cardio: inWeek(sessions),
         events,
         calendarConnected: calendar === "connected",
+        templates,
+        workoutTimes: updateSchedule.workoutTimes,
       }),
     };
     return c.json(view);

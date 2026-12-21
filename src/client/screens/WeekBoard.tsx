@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
-import { describeSlot, type Suggestion } from "../../core/calendar";
+import { clashingEvents, describeSlot, zonedTimeToUtc, type Suggestion } from "../../core/calendar";
 import { addDays } from "../../core/dates";
-import type { BoardDay, BoardEvent, WeekBoardView } from "../../core/week-board";
+import type { BoardDay, BoardEvent, PlannedExercise, WeekBoardView } from "../../core/week-board";
 import { addCalendarEvent, fetchWeekBoard, removeCalendarEvent } from "../api";
 import { Card } from "../components/Card";
 import { AutoCalendar } from "./AutoCalendar";
@@ -13,6 +13,16 @@ const CONNECT_URL = "/api/v1/auth/google/calendar";
 const STATUS_TEXT = { done: "done", missed: "missed", planned: "planned" } as const;
 const STATUS_MARK = { done: "✓", missed: "✗", planned: "○" } as const;
 const SPORT_NAMES: Record<string, string> = { RUN: "Run", SWIM: "Swim" };
+
+/** "3 sets · 8, 8, 7 reps · 10 kg": what LiftTrack plans, with a set that has no rep target shown as "–". */
+function setsText(sets: PlannedExercise["sets"]): string {
+  const parts = [`${String(sets.length)} ${sets.length === 1 ? "set" : "sets"}`];
+  if (sets.some((s) => s.reps !== null)) parts.push(`${sets.map((s) => (s.reps === null ? "–" : String(s.reps))).join(", ")} reps`);
+  const weights = [...new Set(sets.flatMap((s) => (s.weightKg === null || s.weightKg === 0 ? [] : [s.weightKg])))].sort((a, b) => a - b);
+  if (weights.length === 1) parts.push(`${String(weights[0])} kg`);
+  if (weights.length > 1) parts.push(`${String(weights[0])}–${String(weights.at(-1))} kg`);
+  return parts.join(" · ");
+}
 
 const time = (iso: string, timeZone: string) => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
@@ -53,10 +63,12 @@ export function WeekBoard() {
         ))}
       </div>
       {open && <DayDetail key={open.date} day={open} view={view} onChanged={reload} />}
-      {view.calendar === "connected" ? <AutoCalendar onChanged={reload} /> : <CalendarNote status={view.calendar} />}
+      {view.calendar === "connected" ? <AutoCalendar workoutNames={workoutNames(view)} onChanged={reload} /> : <CalendarNote status={view.calendar} />}
     </Card>
   );
 }
+
+const workoutNames = (view: WeekBoardView) => [...new Set(view.days.flatMap((d) => d.planned.map((w) => w.workoutName)))].sort();
 
 function DayButton({ day, open, onOpen }: { day: BoardDay; open: boolean; onOpen: () => void }) {
   const [weekday = "", rest = ""] = formatWeekday(day.date).split(", ");
@@ -94,6 +106,15 @@ function DayDetail({ day, view, onChanged }: { day: BoardDay; view: WeekBoardVie
             <li key={w.workoutName}>
               <span aria-hidden="true" className="mr-2 font-mono">{STATUS_MARK[w.status]}</span>
               {w.workoutName}: {STATUS_TEXT[w.status]}
+              {w.exercises.length > 0 && (
+                <ul aria-label={`${w.workoutName} exercises`} className="mt-1 ml-6 flex flex-col gap-0.5 text-xs">
+                  {w.exercises.map((exercise, i) => (
+                    <li key={`${exercise.name}-${String(i)}`}>
+                      {exercise.name} <span className="text-muted">{setsText(exercise.sets)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
           {day.unplannedLifts.map((name) => <li key={name}>✓ {name}: done, not planned</li>)}
@@ -105,7 +126,7 @@ function DayDetail({ day, view, onChanged }: { day: BoardDay; view: WeekBoardVie
           {day.events.map((event) => <EventRow key={event.id || event.startUtc} event={event} timeZone={view.timeZone} onRemoved={onChanged} />)}
         </ul>
       )}
-      {day.slots.map((slot) => <AddSlot key={slot.startUtc} slot={slot} timeZone={view.timeZone} onAdded={onChanged} />)}
+      {day.slots.map((slot) => <AddSlot key={slot.startUtc} suggested={slot} events={day.events} timeZone={view.timeZone} onAdded={onChanged} />)}
     </section>
   );
 }
@@ -144,8 +165,18 @@ function EventRow({ event, timeZone, onRemoved }: { event: BoardEvent; timeZone:
   );
 }
 
-function AddSlot({ slot, timeZone, onAdded }: { slot: Suggestion; timeZone: string; onAdded: () => void }) {
+/** A suggested time the owner can change before confirming; a time that clashes with an event says so. */
+function AddSlot({ suggested, events, timeZone, onAdded }: { suggested: Suggestion; events: BoardEvent[]; timeZone: string; onAdded: () => void }) {
   const [action, setAction] = useState<Action>({ kind: "idle" });
+  const [slot, setSlot] = useState(suggested);
+  const clashes = clashingEvents(slot, events);
+  const pickTime = (value: string) => {
+    const [hour, minute] = value.split(":").map(Number);
+    if (hour === undefined || minute === undefined || Number.isNaN(hour) || Number.isNaN(minute)) return;
+    const start = zonedTimeToUtc(slot.date, hour * 60 + minute, timeZone);
+    const lengthMs = Date.parse(suggested.endUtc) - Date.parse(suggested.startUtc);
+    setSlot({ ...slot, startUtc: start.toISOString(), endUtc: new Date(start.getTime() + lengthMs).toISOString() });
+  };
   const add = async () => {
     setAction({ kind: "working" });
     const result = await addCalendarEvent(slot);
@@ -155,9 +186,22 @@ function AddSlot({ slot, timeZone, onAdded }: { slot: Suggestion; timeZone: stri
   return (
     <div className="flex flex-col gap-2">
       {action.kind === "idle" && (
-        <button type="button" className={`self-start ${SECONDARY_BUTTON}`} aria-label={`Add ${slot.title} to calendar`} onClick={() => { setAction({ kind: "confirming" }); }}>
-          Add {slot.title} to calendar, {time(slot.startUtc, timeZone)}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="time"
+            step={900}
+            aria-label={`Time for ${slot.title}`}
+            className="min-h-11 rounded-md border border-line bg-surface px-2 font-mono"
+            value={time(slot.startUtc, timeZone)}
+            onChange={(e) => { pickTime(e.target.value); }}
+          />
+          <button type="button" className={SECONDARY_BUTTON} aria-label={`Add ${slot.title} to calendar`} onClick={() => { setAction({ kind: "confirming" }); }}>
+            Add {slot.title} to calendar
+          </button>
+        </div>
+      )}
+      {clashes.length > 0 && action.kind !== "error" && (
+        <p className="text-sm text-warning">Clashes with {clashes.map((e) => e.title).join(", ")}.</p>
       )}
       {(action.kind === "confirming" || action.kind === "working") && (
         <Confirm

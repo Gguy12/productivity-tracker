@@ -26,6 +26,8 @@ const input: BoardInput = {
     { id: "e3", title: "Late call", startUtc: "2026-12-26T21:30:00Z", endUtc: "2026-12-26T22:00:00Z", fromApp: false },
   ],
   calendarConnected: true,
+  templates: new Map([["Pull", [{ name: "Pull-up", sets: [{ reps: 8, weightKg: 10 }] }]]]),
+  workoutTimes: {},
 };
 
 const day = (date: string) => {
@@ -42,9 +44,14 @@ describe("weekBoard", () => {
   });
 
   it("marks each planned workout done, missed or still planned", () => {
-    expect(day("2026-12-21").planned).toEqual([{ workoutName: "Push", status: "done" }]);
-    expect(day("2026-12-22").planned).toEqual([{ workoutName: "Legs", status: "missed" }]);
-    expect(day("2026-12-24").planned).toEqual([{ workoutName: "Pull", status: "planned" }]);
+    expect(day("2026-12-21").planned).toEqual([{ workoutName: "Push", status: "done", exercises: [] }]);
+    expect(day("2026-12-22").planned).toEqual([{ workoutName: "Legs", status: "missed", exercises: [] }]);
+    expect(day("2026-12-24").planned).toEqual([{ workoutName: "Pull", status: "planned", exercises: [{ name: "Pull-up", sets: [{ reps: 8, weightKg: 10 }] }] }]);
+  });
+
+  it("lists what LiftTrack plans for each workout, and nothing when it hasn't shared it", () => {
+    expect(day("2026-12-24").planned[0]?.exercises).toEqual([{ name: "Pull-up", sets: [{ reps: 8, weightKg: 10 }] }]);
+    expect(day("2026-12-22").planned[0]?.exercises).toEqual([]);
   });
 
   it("shows what was done without a plan", () => {
@@ -62,6 +69,10 @@ describe("weekBoard", () => {
     expect(day("2026-12-24").slots).toEqual([
       { kind: "lift", title: "Pull", date: "2026-12-24", startUtc: "2026-12-24T08:30:00.000Z", endUtc: "2026-12-24T09:45:00.000Z" },
     ]);
+  });
+
+  it("offers the owner's usual time for a workout instead of the first free one", () => {
+    expect(weekBoard({ ...input, workoutTimes: { Pull: 18 * 60 } }).find((d) => d.date === "2026-12-24")?.slots[0]?.startUtc).toBe("2026-12-24T16:00:00.000Z");
   });
 
   it("offers no slot without a connected calendar to add it to", () => {

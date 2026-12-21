@@ -75,6 +75,31 @@ export function freeSlot(
   return null;
 }
 
+/** A workout at the owner's chosen local time (minutes after midnight), even if something else is on then. */
+export function slotAt(date: DateKey, kind: WorkoutKind, title: string, minuteOfDay: number, timeZone: string): Suggestion {
+  const start = zonedTimeToUtc(date, minuteOfDay, timeZone);
+  return { kind, title, date, startUtc: start.toISOString(), endUtc: new Date(start.getTime() + DURATION_MIN[kind] * MINUTE_MS).toISOString() };
+}
+
+/** The owner's usual time for this workout when one is set, otherwise the first free slot that day. */
+export function workoutSlot(
+  date: DateKey,
+  kind: WorkoutKind,
+  title: string,
+  usualMinute: number | undefined,
+  input: Pick<ScheduleInput, "now" | "timeZone" | "busy">,
+  taken: BusyBlock[] = [],
+): Suggestion | null {
+  return usualMinute === undefined ? freeSlot(date, kind, title, input, taken) : slotAt(date, kind, title, usualMinute, input.timeZone);
+}
+
+/** The events a slot really overlaps, so a chosen time that clashes is named instead of silently moved. */
+export function clashingEvents<T extends BusyBlock>(slot: BusyBlock, events: T[]): T[] {
+  const start = Date.parse(slot.startUtc);
+  const end = Date.parse(slot.endUtc);
+  return events.filter((e) => start < Date.parse(e.endUtc) && end > Date.parse(e.startUtc));
+}
+
 /**
  * Workouts for the rest of this week (to Saturday) that fill what is left of the targets: lifts never on back-to-back
  * days, cardio on days without a lift where possible. Only suggestions: nothing is added without the owner's yes.

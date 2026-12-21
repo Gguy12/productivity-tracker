@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   emptyPlan,
   isReadyToLock,
+  missingToLock,
   scorecardFor,
   weekToPlan,
   weekToReview,
@@ -56,6 +57,20 @@ describe("isReadyToLock", () => {
   it("needs every if-then rule filled in", () => {
     expect(isReadyToLock({ ...plan, ifThenRules: [{ obstacle: "x", ifCue: "", thenAction: "y" }] })).toBe(false);
     expect(isReadyToLock({ ...plan, ifThenRules: [] })).toBe(true);
+  });
+});
+
+describe("missingToLock", () => {
+  it("names nothing when the week can be locked", () => {
+    expect(missingToLock(plan)).toEqual([]);
+  });
+
+  it("names each empty big rock and each blank part of a rule", () => {
+    const gaps = missingToLock({ ...withRock(plan, 2, { text: "" }), ifThenRules: [{ obstacle: "x", ifCue: "", thenAction: " " }] });
+    expect(gaps).toEqual([
+      { part: "big-rocks", text: "Big rock 3 is empty" },
+      { part: "rules", text: "Rule 1 needs its if, then" },
+    ]);
   });
 });
 

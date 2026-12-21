@@ -192,6 +192,7 @@ describe("export and delete", () => {
         "week_reviews",
         "work_sessions",
         "workout_goals",
+        "workout_templates",
       ],
     );
     expect(body.tables.daily_logs).toHaveLength(1);

@@ -172,12 +172,21 @@ export function weekToReview(today: DateKey): DateKey {
   return weekdayOf(today) === "sunday" ? addDays(today, -7) : weekStartOf(today);
 }
 
+export type LockGap = { part: "big-rocks" | "rules"; text: string };
+
+/** What still keeps the week from being locked, in the order the steps ask for it. */
+export function missingToLock(plan: WeekPlan): LockGap[] {
+  const empty = (text: string) => text.trim() === "";
+  const rocks: LockGap[] = plan.bigRocks.flatMap((rock, i) => (empty(rock.text) ? [{ part: "big-rocks" as const, text: `Big rock ${String(i + 1)} is empty` }] : []));
+  const rules: LockGap[] = plan.ifThenRules.flatMap((rule, i) => {
+    const blanks = [empty(rule.obstacle) && "obstacle", empty(rule.ifCue) && "if", empty(rule.thenAction) && "then"].filter((b) => b !== false);
+    return blanks.length === 0 ? [] : [{ part: "rules" as const, text: `Rule ${String(i + 1)} needs its ${blanks.join(", ")}` }];
+  });
+  return [...rocks, ...rules];
+}
+
 export function isReadyToLock(plan: WeekPlan): boolean {
-  const filled = (text: string) => text.trim() !== "";
-  return (
-    plan.bigRocks.every((rock) => filled(rock.text)) &&
-    plan.ifThenRules.every((rule) => filled(rule.obstacle) && filled(rule.ifCue) && filled(rule.thenAction))
-  );
+  return missingToLock(plan).length === 0;
 }
 
 function median(values: number[]): number | null {
