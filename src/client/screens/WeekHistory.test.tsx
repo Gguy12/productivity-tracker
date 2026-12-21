@@ -35,9 +35,7 @@ const loggedWeek: WeekHistoryEntry = {
 };
 
 function serve(weeks: WeekHistoryEntry[] | null) {
-  return fakeWeekServer(
-    weeks === null ? {} : { "/api/v1/weeks/history": { weeks } },
-  );
+  return fakeWeekServer(weeks === null ? {} : { "/api/v1/weeks/history": { weeks } });
 }
 
 afterEach(() => {
@@ -92,8 +90,6 @@ describe("WeekHistory", () => {
     serve(null);
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(<WeekHistory />);
-    expect(
-      await screen.findByRole("button", { name: /try again/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
   });
 });

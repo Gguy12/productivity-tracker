@@ -11,10 +11,7 @@ const current = { planWeekStart: "2026-12-28", reviewWeekStart: "2026-12-21" };
 function serve(lastUpgrade: string | null = null) {
   return fakeWeekServer({
     "/api/v1/weeks/current": current,
-    "/api/v1/weeks/2026-12-28/plan": {
-      plan: emptyPlan("2026-12-28"),
-      lastUpgrade,
-    },
+    "/api/v1/weeks/2026-12-28/plan": { plan: emptyPlan("2026-12-28"), lastUpgrade },
   });
 }
 
@@ -35,12 +32,8 @@ describe("WeekStartScreen", () => {
     serve("Pack the gym bag the night before");
     render(<WeekStartScreen />);
     expect(await screen.findByText(/Week 53/)).toBeInTheDocument();
-    expect(
-      screen.getByText("Pack the gym bag the night before"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /Reality check/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Pack the gym bag the night before")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Reality check/ })).toBeInTheDocument();
   });
 
   it("toggles friction chips", async () => {
@@ -60,18 +53,9 @@ describe("WeekStartScreen", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    await userEvent.type(
-      screen.getByLabelText("Work or study rock"),
-      "Ship the week planner",
-    );
-    await userEvent.type(
-      screen.getByLabelText("Training and fuel rock"),
-      "All lifts",
-    );
-    await userEvent.type(
-      screen.getByLabelText("Personal rock"),
-      "Read 2 chapters",
-    );
+    await userEvent.type(screen.getByLabelText("Work or study rock"), "Ship the week planner");
+    await userEvent.type(screen.getByLabelText("Training and fuel rock"), "All lifts");
+    await userEvent.type(screen.getByLabelText("Personal rock"), "Read 2 chapters");
     await goToStep("Targets");
     await userEvent.click(screen.getByRole("button", { name: "Lock week" }));
 
@@ -79,11 +63,7 @@ describe("WeekStartScreen", () => {
     const locked = puts.at(-1);
     expect(locked?.url).toBe("/api/v1/weeks/2026-12-28/plan");
     expect(locked?.body).toMatchObject({
-      bigRocks: [
-        { text: "Ship the week planner" },
-        { text: "All lifts" },
-        { text: "Read 2 chapters" },
-      ],
+      bigRocks: [{ text: "Ship the week planner" }, { text: "All lifts" }, { text: "Read 2 chapters" }],
       lockedAtUtc: expect.any(String) as unknown,
     });
   });
@@ -95,9 +75,7 @@ describe("WeekStartScreen", () => {
     await goToStep("If-then rules");
     await userEvent.click(screen.getByRole("button", { name: "Add a rule" }));
     await userEvent.click(screen.getByRole("button", { name: "Add a rule" }));
-    expect(
-      screen.queryByRole("button", { name: "Add a rule" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a rule" })).not.toBeInTheDocument();
     expect(screen.getAllByLabelText("IF")).toHaveLength(2);
   });
 
@@ -109,20 +87,13 @@ describe("WeekStartScreen", () => {
     const [moreLifting] = screen.getAllByRole("button", { name: "One more" });
     if (!moreLifting) throw new Error("No stepper");
     await userEvent.click(moreLifting);
-    expect(
-      screen.getByRole("group", { name: "Lifting sessions" }),
-    ).toHaveTextContent("4");
+    expect(screen.getByRole("group", { name: "Lifting sessions" })).toHaveTextContent("4");
   });
 
   it("opens offline with an empty plan for this device's week", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("offline")),
-    );
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new TypeError("offline")));
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     render(<WeekStartScreen />);
-    expect(
-      await screen.findByRole("heading", { name: /Reality check/ }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Reality check/ })).toBeInTheDocument();
   });
 });

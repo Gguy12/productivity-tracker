@@ -4,10 +4,8 @@ import { Card } from "../components/Card";
 import { RemoteStatus, useRemote } from "../components/useRemote";
 
 const dash = <span className="text-muted">–</span>;
-const value = (n: number | null | undefined, suffix = "") =>
-  n === null || n === undefined ? dash : `${n}${suffix}`;
-const signedKg = (n: number | null) =>
-  n === null ? dash : `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} kg`;
+const value = (n: number | null | undefined, suffix = "") => (n === null || n === undefined ? dash : `${n}${suffix}`);
+const signedKg = (n: number | null) => (n === null ? dash : `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} kg`);
 
 // A week with nothing logged would be a row of dashes, so it is left out.
 function hasData({ scores, scorecard: card }: WeekHistoryEntry): boolean {
@@ -28,8 +26,7 @@ function HistoryRow({ week }: { week: WeekHistoryEntry }) {
       <td className="py-2 pl-2 text-right whitespace-nowrap">
         {scores ? (
           <>
-            {value(scores.energy)} / {value(scores.training)} /{" "}
-            {value(scores.focus)}
+            {value(scores.energy)} / {value(scores.training)} / {value(scores.focus)}
           </>
         ) : (
           <span className="font-sans text-muted">No debrief</span>
@@ -38,17 +35,12 @@ function HistoryRow({ week }: { week: WeekHistoryEntry }) {
       <td className="py-2 pl-2 text-right">{value(card.keystonePct, "%")}</td>
       <td className="py-2 pl-2 text-right">
         {card.deepWorkBlocks.done}
-        {card.deepWorkBlocks.target !== null &&
-          ` / ${card.deepWorkBlocks.target}`}
+        {card.deepWorkBlocks.target !== null && ` / ${card.deepWorkBlocks.target}`}
       </td>
       <td className="py-2 pl-2 text-right">
-        {card.bigRocks
-          ? `${card.bigRocks.done} / ${card.bigRocks.total}`
-          : dash}
+        {card.bigRocks ? `${card.bigRocks.done} / ${card.bigRocks.total}` : dash}
       </td>
-      <td className="py-2 pl-2 text-right whitespace-nowrap">
-        {signedKg(card.weightChangeKg)}
-      </td>
+      <td className="py-2 pl-2 text-right whitespace-nowrap">{signedKg(card.weightChangeKg)}</td>
     </tr>
   );
 }
@@ -57,19 +49,11 @@ function HistoryRow({ week }: { week: WeekHistoryEntry }) {
 export function WeekHistory() {
   const { state, reload } = useRemote(fetchWeekHistory, "week history");
   return (
-    <Card
-      id="history-heading"
-      domain="History"
-      title="Week over week"
-      domainClass="text-protocol"
-    >
+    <Card id="history-heading" domain="History" title="Week over week" domainClass="text-protocol">
       {state.kind !== "ready" ? (
         <RemoteStatus state={state} what="week history" onRetry={reload} />
       ) : !state.data.some(hasData) ? (
-        <p className="text-sm text-muted">
-          No past weeks yet. Each finished week shows up here, so you can
-          compare.
-        </p>
+        <p className="text-sm text-muted">No past weeks yet. Each finished week shows up here, so you can compare.</p>
       ) : (
         // On a phone the table scrolls sideways, so the keyboard must reach it too.
         <div
@@ -83,10 +67,7 @@ export function WeekHistory() {
               <tr>
                 <th className="py-2 pr-3 font-normal">Week of</th>
                 <th className="py-2 pl-2 text-right font-normal">
-                  <abbr
-                    title="Energy, training and focus scores, 1 to 5"
-                    className="no-underline"
-                  >
+                  <abbr title="Energy, training and focus scores, 1 to 5" className="no-underline">
                     E / T / F
                   </abbr>
                 </th>

@@ -30,31 +30,15 @@ describe("readGarminPayload", () => {
   it("joins resting HR, sleep and HRV into one day each", () => {
     const result = read({
       dailySummaries: [{ calendarDate: "2026-12-01", restingHeartRate: 48 }],
-      sleep: [
-        {
-          dailySleepDTO: {
-            calendarDate: "2026-12-01",
-            sleepTimeSeconds: 27000,
-          },
-        },
-      ],
+      sleep: [{ dailySleepDTO: { calendarDate: "2026-12-01", sleepTimeSeconds: 27000 } }],
       hrv: [{ calendarDate: "2026-12-01", lastNightAvg: 62 }],
     });
-    expect(result.days).toEqual([
-      {
-        date: "2026-12-01",
-        restingHrBpm: 48,
-        sleepDurationSec: 27000,
-        hrvMs: 62,
-      },
-    ]);
+    expect(result.days).toEqual([{ date: "2026-12-01", restingHrBpm: 48, sleepDurationSec: 27000, hrvMs: 62 }]);
     expect(result.skipped).toEqual([]);
   });
 
   it("keeps a missing reading as missing", () => {
-    const result = read({
-      hrv: [{ calendarDate: "2026-12-02", lastNightAvg: null }],
-    });
+    const result = read({ hrv: [{ calendarDate: "2026-12-02", lastNightAvg: null }] });
     expect(result.days).toEqual([{ date: "2026-12-02", hrvMs: null }]);
   });
 
@@ -75,44 +59,20 @@ describe("readGarminPayload", () => {
   });
 
   it("dates an activity by the owner's time zone, not UTC", () => {
-    expect(
-      read({ activities: [steadyRun] }, "Asia/Jerusalem").sessions[0]?.date,
-    ).toBe("2026-12-02");
+    expect(read({ activities: [steadyRun] }, "Asia/Jerusalem").sessions[0]?.date).toBe("2026-12-02");
   });
 
   it("tags a swim with drill lengths and gives it no running numbers", () => {
     const swim = {
-      summary: {
-        activityId: "77",
-        activityType: { typeKey: "lap_swimming" },
-        startTimeGMT: "2026-12-03 06:00:00",
-        duration: 1800,
-        distance: 1500,
-      },
-      laps: [
-        { duration: 600, distance: 500, swimStroke: "FREESTYLE" },
-        { duration: 300, distance: 100, swimStroke: "DRILL" },
-      ],
+      summary: { activityId: "77", activityType: { typeKey: "lap_swimming" }, startTimeGMT: "2026-12-03 06:00:00", duration: 1800, distance: 1500 },
+      laps: [{ duration: 600, distance: 500, swimStroke: "FREESTYLE" }, { duration: 300, distance: 100, swimStroke: "DRILL" }],
     };
     const [session] = read({ activities: [swim] }).sessions;
-    expect(session).toMatchObject({
-      sport: "SWIM",
-      tags: ["drill"],
-      efficiencyFactor: null,
-      decouplingPct: null,
-      zone12Sec: null,
-    });
+    expect(session).toMatchObject({ sport: "SWIM", tags: ["drill"], efficiencyFactor: null, decouplingPct: null, zone12Sec: null });
   });
 
   it("counts other sports without storing them", () => {
-    const ride = {
-      summary: {
-        ...steadyRun.summary,
-        activityId: 5,
-        activityType: { typeKey: "road_biking" },
-      },
-      laps: [],
-    };
+    const ride = { summary: { ...steadyRun.summary, activityId: 5, activityType: { typeKey: "road_biking" } }, laps: [] };
     const result = read({ activities: [ride] });
     expect(result.sessions).toEqual([]);
     expect(result.otherSports).toBe(1);
@@ -121,21 +81,13 @@ describe("readGarminPayload", () => {
   it("reports items in a changed format instead of guessing", () => {
     const result = read({
       dailySummaries: [{ date: "2026-12-01", restingHeartRate: 48 }],
-      activities: [
-        { summary: { ...steadyRun.summary, duration: "40 min" }, laps: [] },
-      ],
+      activities: [{ summary: { ...steadyRun.summary, duration: "40 min" }, laps: [] }],
     });
     expect(result.days).toEqual([]);
     expect(result.sessions).toEqual([]);
     expect(result.skipped).toEqual([
-      {
-        kind: "daily summary",
-        reason: expect.stringContaining("calendarDate") as string,
-      },
-      {
-        kind: "activity",
-        reason: expect.stringContaining("duration") as string,
-      },
+      { kind: "daily summary", reason: expect.stringContaining("calendarDate") as string },
+      { kind: "activity", reason: expect.stringContaining("duration") as string },
     ]);
   });
 });

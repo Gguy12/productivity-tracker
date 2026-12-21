@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import { workoutForDay, type WeeklyPlan } from "./plan";
 
 const plan: WeeklyPlan = {
-  monday: {
-    name: "Upper body",
-    exercises: [{ name: "Bench press", sets: 3, reps: 8, weightKg: 60 }],
-  },
+  monday: { name: "Upper body", exercises: [{ name: "Bench press", sets: 3, reps: 8, weightKg: 60 }] },
   wednesday: { name: "Easy run", exercises: [] },
 };
 

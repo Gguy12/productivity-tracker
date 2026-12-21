@@ -11,8 +11,7 @@ function age(atUtc: string | null, nowMs: number): string {
 export function SyncStatusNote({ nowMs }: { nowMs: () => number }) {
   const { state } = useRemote(fetchSyncStatus, "sync status");
   if (state.kind === "loading") return null;
-  if (state.kind === "error")
-    return <p className="px-3 text-xs text-muted">Sync status unavailable</p>;
+  if (state.kind === "error") return <p className="px-3 text-xs text-muted">Sync status unavailable</p>;
   const now = nowMs();
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 px-3 text-xs">

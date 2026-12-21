@@ -49,12 +49,7 @@ describe("TodayScreen", () => {
   it("shows today's workout as the main answer, with sets, reps and weight", async () => {
     fetchMock.mockReturnValue(respondWith(readyView));
     render(<TodayScreen />);
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Upper body strength",
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Upper body strength" })).toBeInTheDocument();
     expect(screen.getByText("4 × 6 at 70 kg")).toBeInTheDocument();
     expect(screen.getByText("3 × 8, body weight")).toBeInTheDocument();
   });
@@ -68,10 +63,7 @@ describe("TodayScreen", () => {
 
   it("shows missing recovery numbers as missing instead of guessing", async () => {
     fetchMock.mockReturnValue(
-      respondWith({
-        ...readyView,
-        recovery: { sleepDurationSec: null, restingHeartRateBpm: null },
-      }),
+      respondWith({ ...readyView, recovery: { sleepDurationSec: null, restingHeartRateBpm: null } }),
     );
     render(<TodayScreen />);
     expect(await screen.findAllByText("Missing")).toHaveLength(2);
@@ -80,28 +72,20 @@ describe("TodayScreen", () => {
   it("says recovery data is missing when there is none at all", async () => {
     fetchMock.mockReturnValue(respondWith({ ...readyView, recovery: null }));
     render(<TodayScreen />);
-    expect(
-      await screen.findByText("No recovery data for last night."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No recovery data for last night.")).toBeInTheDocument();
   });
 
   it("calls a day with nothing planned a rest day and says what to do", async () => {
     fetchMock.mockReturnValue(respondWith({ ...readyView, workout: null }));
     render(<TodayScreen />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Rest day" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Rest day" })).toBeInTheDocument();
     expect(screen.getByText(/Nothing planned today/)).toBeInTheDocument();
   });
 
   it("warns when the data is more than a day old, and says how old", async () => {
-    fetchMock.mockReturnValue(
-      respondWith({ ...readyView, syncedAt: "2026-12-19T08:00:00.000Z" }),
-    );
+    fetchMock.mockReturnValue(respondWith({ ...readyView, syncedAt: "2026-12-19T08:00:00.000Z" }));
     render(<TodayScreen />);
-    expect(
-      await screen.findByText("Out of date: last synced 2 days ago."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Out of date: last synced 2 days ago.")).toBeInTheDocument();
   });
 
   it("does not warn when the data is fresh", async () => {
@@ -112,35 +96,22 @@ describe("TodayScreen", () => {
   });
 
   it("shows an error with a retry button when the server fails, and recovers on retry", async () => {
-    fetchMock
-      .mockReturnValueOnce(respondWith({ error: "boom" }, 500))
-      .mockReturnValueOnce(respondWith(readyView));
+    fetchMock.mockReturnValueOnce(respondWith({ error: "boom" }, 500)).mockReturnValueOnce(respondWith(readyView));
     render(<TodayScreen />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Couldn't load today",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load today");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Upper body strength",
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Upper body strength" })).toBeInTheDocument();
   });
 
   it("shows an error when the server sends data in the wrong shape", async () => {
     fetchMock.mockReturnValue(respondWith({ date: "today" }));
     render(<TodayScreen />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Couldn't load today",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load today");
   });
 
   it("shows an error when the network is down", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<TodayScreen />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Couldn't load today",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load today");
   });
 });

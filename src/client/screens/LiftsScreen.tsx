@@ -30,20 +30,16 @@ export function LiftsScreen() {
   const [timeframe, setTimeframe] = useState<Timeframe>("12W");
   const [importState, setImportState] = useState<ImportState>({ kind: "idle" });
 
-  if (state.kind !== "ready")
-    return <RemoteStatus state={state} what="lifts" onRetry={reload} />;
+  if (state.kind !== "ready") return <RemoteStatus state={state} what="lifts" onRetry={reload} />;
 
   const view = state.data;
   const days = TIMEFRAMES.find((t) => t.label === timeframe)?.days ?? null;
   const since = days === null ? null : addDays(view.today, -days);
-  const sets =
-    since === null ? view.sets : view.sets.filter((s) => s.date >= since);
+  const sets = since === null ? view.sets : view.sets.filter((s) => s.date >= since);
   const bodyweights = view.bodyweights;
   const anchors = topExercises(sets, ANCHOR_COUNT);
   const groupOf: Partial<Record<string, MuscleGroup>> = Object.fromEntries(
-    view.muscleGroups.flatMap((m) =>
-      m.muscleGroup === null ? [] : [[m.exerciseName, m.muscleGroup]],
-    ),
+    view.muscleGroups.flatMap((m) => (m.muscleGroup === null ? [] : [[m.exerciseName, m.muscleGroup]])),
   );
 
   return (
@@ -54,90 +50,36 @@ export function LiftsScreen() {
         </h1>
         <div role="group" aria-label="Timeframe" className="flex gap-2">
           {TIMEFRAMES.map((t) => (
-            <Chip
-              key={t.label}
-              label={t.label}
-              pressed={t.label === timeframe}
-              onToggle={() => {
-                setTimeframe(t.label);
-              }}
-            />
+            <Chip key={t.label} label={t.label} pressed={t.label === timeframe} onToggle={() => { setTimeframe(t.label); }} />
           ))}
         </div>
       </header>
 
       {view.sets.length === 0 ? (
-        <Card
-          id="import-heading"
-          domain="LiftTrack"
-          title="Import your training"
-        >
-          <p className="text-sm">
-            No lifts yet. Import LiftTrack's CSV export to fill this tab.
-          </p>
-          <ImportCard
-            state={importState}
-            setState={setImportState}
-            onImported={reload}
-          />
+        <Card id="import-heading" domain="LiftTrack" title="Import your training">
+          <p className="text-sm">No lifts yet. Import LiftTrack's CSV export to fill this tab.</p>
+          <ImportCard state={importState} setState={setImportState} onImported={reload} />
         </Card>
       ) : (
         <>
           <div className="grid items-start gap-4 lg:grid-cols-12">
-            <Card
-              id="anchor-heading"
-              domain="Strength"
-              title="Anchor lifts"
-              className="lg:col-span-8"
-            >
-              <AnchorLiftCard
-                sets={sets}
-                anchors={anchors}
-                bodyweights={bodyweights}
-              />
+            <Card id="anchor-heading" domain="Strength" title="Anchor lifts" className="lg:col-span-8">
+              <AnchorLiftCard sets={sets} anchors={anchors} bodyweights={bodyweights} />
             </Card>
-            <Card
-              id="bulk-heading"
-              domain="Bulk"
-              title="Is the weight turning into strength?"
-              className="lg:col-span-4"
-            >
-              <BulkEfficiencyCard
-                sets={sets}
-                anchors={anchors}
-                bodyweights={bodyweights}
-              />
+            <Card id="bulk-heading" domain="Bulk" title="Is the weight turning into strength?" className="lg:col-span-4">
+              <BulkEfficiencyCard sets={sets} anchors={anchors} bodyweights={bodyweights} />
             </Card>
           </div>
-          <Card
-            id="volume-heading"
-            domain="Volume"
-            title="Working sets per muscle, last 7 days"
-          >
-            <MuscleVolumeCard
-              sets={view.sets}
-              groupOf={groupOf}
-              targets={view.targets}
-              today={view.today}
-            />
+          <Card id="volume-heading" domain="Volume" title="Working sets per muscle, last 7 days">
+            <MuscleVolumeCard sets={view.sets} groupOf={groupOf} targets={view.targets} today={view.today} />
           </Card>
           <Card id="sessions-heading" domain="Log" title="Recent sessions">
             <SessionsTable sessions={sessionsOf(sets)} />
           </Card>
-          <Card
-            id="settings-heading"
-            domain="Setup"
-            title="Import and muscle groups"
-          >
-            <ImportCard
-              state={importState}
-              setState={setImportState}
-              onImported={reload}
-            />
+          <Card id="settings-heading" domain="Setup" title="Import and muscle groups">
+            <ImportCard state={importState} setState={setImportState} onImported={reload} />
             <details className="flex flex-col gap-3">
-              <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
-                Muscle groups and weekly targets
-              </summary>
+              <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Muscle groups and weekly targets</summary>
               <MuscleSettings view={view} onSaved={reload} />
             </details>
           </Card>

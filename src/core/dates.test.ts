@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  addDays,
-  isDateKey,
-  mondayOf,
-  isValidTimeZone,
-  isoWeekOf,
-  localDateKey,
-  weekdayOf,
-} from "./dates";
+import { addDays, isDateKey, mondayOf, isValidTimeZone, isoWeekOf, localDateKey, weekdayOf } from "./dates";
 
 describe("localDateKey", () => {
   it("gives the owner's local day, not the UTC day", () => {
@@ -23,15 +15,11 @@ describe("localDateKey", () => {
   it("stays on the right day across a daylight saving change", () => {
     // Clocks in New York jump from 02:00 to 03:00 on 2026-03-08.
     const justAfterChange = new Date("2026-03-08T07:30:00Z");
-    expect(localDateKey(justAfterChange, "America/New_York")).toBe(
-      "2026-03-08",
-    );
+    expect(localDateKey(justAfterChange, "America/New_York")).toBe("2026-03-08");
   });
 
   it("rejects an unknown time zone", () => {
-    expect(() =>
-      localDateKey(new Date("2026-12-21T12:00:00Z"), "Mars/Base"),
-    ).toThrow(RangeError);
+    expect(() => localDateKey(new Date("2026-12-21T12:00:00Z"), "Mars/Base")).toThrow(RangeError);
   });
 });
 

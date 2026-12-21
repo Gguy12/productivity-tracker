@@ -17,25 +17,13 @@ describe("session tokens", () => {
 
   it("stop working when the server secret changes, which signs out every device", async () => {
     const token = await createSessionToken(secret, nowSec + 60);
-    expect(
-      await isValidSessionToken(
-        "another-secret-that-is-long-enough-1",
-        token,
-        nowSec,
-      ),
-    ).toBe(false);
+    expect(await isValidSessionToken("another-secret-that-is-long-enough-1", token, nowSec)).toBe(false);
   });
 
   it("can't be extended by editing the expiry", async () => {
     const token = await createSessionToken(secret, nowSec + 60);
     const [, signature] = token.split(".");
-    expect(
-      await isValidSessionToken(
-        secret,
-        `${nowSec + 999_999}.${signature ?? ""}`,
-        nowSec,
-      ),
-    ).toBe(false);
+    expect(await isValidSessionToken(secret, `${nowSec + 999_999}.${signature ?? ""}`, nowSec)).toBe(false);
   });
 
   it("reject garbage", async () => {

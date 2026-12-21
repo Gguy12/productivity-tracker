@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CARD, PRIMARY_BUTTON } from "../styles";
 
-export type RemoteState<T> =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "ready"; data: T };
+export type RemoteState<T> = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: T };
 
 /** Loads data once, and again on reload(). */
 export function useRemote<T>(load: () => Promise<T>, what: string) {
@@ -32,15 +29,7 @@ export function useRemote<T>(load: () => Promise<T>, what: string) {
 }
 
 /** What to show while loading or after a failure. */
-export function RemoteStatus({
-  state,
-  what,
-  onRetry,
-}: {
-  state: { kind: "loading" | "error" };
-  what: string;
-  onRetry: () => void;
-}) {
+export function RemoteStatus({ state, what, onRetry }: { state: { kind: "loading" | "error" }; what: string; onRetry: () => void }) {
   if (state.kind === "loading") {
     return (
       <p role="status" className="text-sm text-muted">
@@ -51,14 +40,8 @@ export function RemoteStatus({
   return (
     <div role="alert" className={CARD}>
       <p className="font-semibold">Couldn't load your {what}.</p>
-      <p className="text-sm text-muted">
-        Check your connection, then try again.
-      </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className={`self-start ${PRIMARY_BUTTON}`}
-      >
+      <p className="text-sm text-muted">Check your connection, then try again.</p>
+      <button type="button" onClick={onRetry} className={`self-start ${PRIMARY_BUTTON}`}>
         Try again
       </button>
     </div>

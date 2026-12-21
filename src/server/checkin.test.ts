@@ -31,23 +31,12 @@ async function headers(): Promise<Record<string, string>> {
 }
 
 async function getToday(env: Bindings) {
-  const response = await app.request(
-    "/api/v1/checkin/today",
-    { headers: await headers() },
-    env,
-  );
-  return {
-    status: response.status,
-    view: checkInViewSchema.parse(await response.json()),
-  };
+  const response = await app.request("/api/v1/checkin/today", { headers: await headers() }, env);
+  return { status: response.status, view: checkInViewSchema.parse(await response.json()) };
 }
 
 async function put(env: Bindings, date: string, body: unknown) {
-  return app.request(
-    `/api/v1/checkin/${date}`,
-    { method: "PUT", headers: await headers(), body: JSON.stringify(body) },
-    env,
-  );
+  return app.request(`/api/v1/checkin/${date}`, { method: "PUT", headers: await headers(), body: JSON.stringify(body) }, env);
 }
 
 describe("GET /api/v1/checkin/today", () => {
@@ -55,63 +44,32 @@ describe("GET /api/v1/checkin/today", () => {
     const { status, view } = await getToday(liveEnv());
     expect(status).toBe(200);
     expect(view.date).toBe("2026-12-21");
-    expect(view.checkIn).toEqual({
-      feel: null,
-      morningProtocolDone: null,
-      fuelTargetHit: null,
-      deepWorkBlocks: null,
-      bodyweightKg: null,
-    });
-    expect(view.recovery).toEqual({
-      hrv7dMs: null,
-      hrvBaselineMs: null,
-      restingHrBpm: null,
-      restingHrBaselineBpm: null,
-    });
+    expect(view.checkIn).toEqual({ feel: null, morningProtocolDone: null, fuelTargetHit: null, deepWorkBlocks: null, bodyweightKg: null });
+    expect(view.recovery).toEqual({ hrv7dMs: null, hrvBaselineMs: null, restingHrBpm: null, restingHrBaselineBpm: null });
   });
 
   it("uses the owner's day, not the server's", async () => {
-    const { view } = await getToday(
-      liveEnv({ OWNER_TIME_ZONE: "Pacific/Kiritimati" }),
-    );
+    const { view } = await getToday(liveEnv({ OWNER_TIME_ZONE: "Pacific/Kiritimati" }));
     expect(view.date).toBe("2026-12-21");
-    const late = createApp({
-      now: () => new Date("2026-12-21T23:00:00Z"),
-      fetch: fakeTokenEndpoint({}),
-    });
-    const response = await late.request(
-      "/api/v1/checkin/today",
-      { headers: await headers() },
-      liveEnv({ OWNER_TIME_ZONE: "Asia/Jerusalem" }),
-    );
-    expect(checkInViewSchema.parse(await response.json()).date).toBe(
-      "2026-12-22",
-    );
+    const late = createApp({ now: () => new Date("2026-12-21T23:00:00Z"), fetch: fakeTokenEndpoint({}) });
+    const response = await late.request("/api/v1/checkin/today", { headers: await headers() }, liveEnv({ OWNER_TIME_ZONE: "Asia/Jerusalem" }));
+    expect(checkInViewSchema.parse(await response.json()).date).toBe("2026-12-22");
   });
 
   it("works out recovery from stored HRV and resting HR", async () => {
     const env = liveEnv();
     for (let day = 1; day <= 21; day++) {
       const date = `2026-12-${String(day).padStart(2, "0")}`;
-      await env.DB.prepare(
-        "INSERT INTO daily_logs (date, hrv_ms, resting_hr_bpm, updated_at_utc) VALUES (?, ?, ?, ?)",
-      )
+      await env.DB.prepare("INSERT INTO daily_logs (date, hrv_ms, resting_hr_bpm, updated_at_utc) VALUES (?, ?, ?, ?)")
         .bind(date, 60, 50, "2026-12-21T00:00:00Z")
         .run();
     }
     const { view } = await getToday(env);
-    expect(view.recovery).toEqual({
-      hrv7dMs: 60,
-      hrvBaselineMs: 60,
-      restingHrBpm: 50,
-      restingHrBaselineBpm: 50,
-    });
+    expect(view.recovery).toEqual({ hrv7dMs: 60, hrvBaselineMs: 60, restingHrBpm: 50, restingHrBaselineBpm: 50 });
   });
 
   it("requires login", async () => {
-    expect(
-      (await app.request("/api/v1/checkin/today", {}, liveEnv())).status,
-    ).toBe(401);
+    expect((await app.request("/api/v1/checkin/today", {}, liveEnv())).status).toBe(401);
   });
 });
 
@@ -119,30 +77,14 @@ describe("PUT /api/v1/checkin/:date", () => {
   it("saves the fields sent and leaves the others alone", async () => {
     const env = liveEnv();
     expect((await put(env, "2026-12-21", { feel: 4 })).status).toBe(200);
-    expect(
-      (
-        await put(env, "2026-12-21", {
-          bodyweightKg: 70.4,
-          morningProtocolDone: true,
-        })
-      ).status,
-    ).toBe(200);
+    expect((await put(env, "2026-12-21", { bodyweightKg: 70.4, morningProtocolDone: true })).status).toBe(200);
     const { view } = await getToday(env);
-    expect(view.checkIn).toEqual({
-      feel: 4,
-      morningProtocolDone: true,
-      fuelTargetHit: null,
-      deepWorkBlocks: null,
-      bodyweightKg: 70.4,
-    });
+    expect(view.checkIn).toEqual({ feel: 4, morningProtocolDone: true, fuelTargetHit: null, deepWorkBlocks: null, bodyweightKg: 70.4 });
   });
 
   it("returns the saved check-in", async () => {
     const response = await put(liveEnv(), "2026-12-21", { deepWorkBlocks: 2 });
-    expect(await response.json()).toMatchObject({
-      deepWorkBlocks: 2,
-      feel: null,
-    });
+    expect(await response.json()).toMatchObject({ deepWorkBlocks: 2, feel: null });
   });
 
   it("can clear a field by sending null", async () => {
@@ -154,17 +96,9 @@ describe("PUT /api/v1/checkin/:date", () => {
 
   it("keeps synced HRV when the check-in is saved", async () => {
     const env = liveEnv();
-    await env.DB.prepare(
-      "INSERT INTO daily_logs (date, hrv_ms, updated_at_utc) VALUES (?, ?, ?)",
-    )
-      .bind("2026-12-21", 61, "x")
-      .run();
+    await env.DB.prepare("INSERT INTO daily_logs (date, hrv_ms, updated_at_utc) VALUES (?, ?, ?)").bind("2026-12-21", 61, "x").run();
     await put(env, "2026-12-21", { feel: 3 });
-    expect(
-      await env.DB.prepare("SELECT hrv_ms FROM daily_logs WHERE date = ?")
-        .bind("2026-12-21")
-        .first(),
-    ).toEqual({ hrv_ms: 61 });
+    expect(await env.DB.prepare("SELECT hrv_ms FROM daily_logs WHERE date = ?").bind("2026-12-21").first()).toEqual({ hrv_ms: 61 });
   });
 
   it("accepts a late check-in for an earlier day", async () => {
@@ -183,19 +117,13 @@ describe("PUT /api/v1/checkin/:date", () => {
   it("refuses values out of range and unknown fields", async () => {
     const env = liveEnv();
     expect((await put(env, "2026-12-21", { feel: 6 })).status).toBe(400);
-    expect((await put(env, "2026-12-21", { bodyweightKg: 5 })).status).toBe(
-      400,
-    );
+    expect((await put(env, "2026-12-21", { bodyweightKg: 5 })).status).toBe(400);
     expect((await put(env, "2026-12-21", { hrvMs: 80 })).status).toBe(400);
     expect((await put(env, "2026-12-21", "not json")).status).toBe(400);
   });
 
   it("requires login", async () => {
-    const response = await app.request(
-      "/api/v1/checkin/2026-12-21",
-      { method: "PUT", body: "{}" },
-      liveEnv(),
-    );
+    const response = await app.request("/api/v1/checkin/2026-12-21", { method: "PUT", body: "{}" }, liveEnv());
     expect(response.status).toBe(401);
   });
 });

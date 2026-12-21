@@ -1,11 +1,5 @@
 import type { DateKey } from "../../core/dates";
-import {
-  weekPlanSchema,
-  weekReviewSchema,
-  type DayLog,
-  type WeekPlan,
-  type WeekReview,
-} from "../../core/week";
+import { weekPlanSchema, weekReviewSchema, type DayLog, type WeekPlan, type WeekReview } from "../../core/week";
 import { booleanOrNull, numberOrNull } from "./checkins";
 import type { SqlDatabase } from "./sql";
 
@@ -17,14 +11,8 @@ function json(value: unknown): unknown {
   return JSON.parse(text(value));
 }
 
-export async function loadPlan(
-  db: SqlDatabase,
-  weekStart: DateKey,
-): Promise<WeekPlan | null> {
-  const row = await db
-    .prepare("SELECT * FROM week_plans WHERE week_start_date = ?")
-    .bind(weekStart)
-    .first();
+export async function loadPlan(db: SqlDatabase, weekStart: DateKey): Promise<WeekPlan | null> {
+  const row = await db.prepare("SELECT * FROM week_plans WHERE week_start_date = ?").bind(weekStart).first();
   if (!row) return null;
   // Parsing again means a bad row fails loudly instead of reaching the screen.
   return weekPlanSchema.parse({
@@ -58,27 +46,16 @@ export async function savePlan(db: SqlDatabase, plan: WeekPlan): Promise<void> {
 }
 
 /** The latest plan before this week, used to pre-fill targets. */
-export async function loadPlanBefore(
-  db: SqlDatabase,
-  weekStart: DateKey,
-): Promise<WeekPlan | null> {
+export async function loadPlanBefore(db: SqlDatabase, weekStart: DateKey): Promise<WeekPlan | null> {
   const row = await db
-    .prepare(
-      "SELECT week_start_date FROM week_plans WHERE week_start_date < ? ORDER BY week_start_date DESC LIMIT 1",
-    )
+    .prepare("SELECT week_start_date FROM week_plans WHERE week_start_date < ? ORDER BY week_start_date DESC LIMIT 1")
     .bind(weekStart)
     .first();
   return row ? loadPlan(db, text(row.week_start_date)) : null;
 }
 
-export async function loadReview(
-  db: SqlDatabase,
-  weekStart: DateKey,
-): Promise<WeekReview | null> {
-  const row = await db
-    .prepare("SELECT * FROM week_reviews WHERE week_start_date = ?")
-    .bind(weekStart)
-    .first();
+export async function loadReview(db: SqlDatabase, weekStart: DateKey): Promise<WeekReview | null> {
+  const row = await db.prepare("SELECT * FROM week_reviews WHERE week_start_date = ?").bind(weekStart).first();
   if (!row) return null;
   return weekReviewSchema.parse({
     weekStart,
@@ -94,10 +71,7 @@ export async function loadReview(
   });
 }
 
-export async function saveReview(
-  db: SqlDatabase,
-  review: WeekReview,
-): Promise<void> {
+export async function saveReview(db: SqlDatabase, review: WeekReview): Promise<void> {
   await db
     .prepare(
       `INSERT OR REPLACE INTO week_reviews
@@ -120,11 +94,7 @@ export async function saveReview(
     .run();
 }
 
-export async function loadDayLogs(
-  db: SqlDatabase,
-  from: DateKey,
-  to: DateKey,
-): Promise<DayLog[]> {
+export async function loadDayLogs(db: SqlDatabase, from: DateKey, to: DateKey): Promise<DayLog[]> {
   const { results } = await db
     .prepare(
       `SELECT date, morning_protocol_done, fuel_target_hit, deep_work_blocks, bodyweight_kg, hrv_ms

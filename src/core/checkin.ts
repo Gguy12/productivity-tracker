@@ -37,21 +37,9 @@ export const EMPTY_CHECK_IN: CheckIn = {
 export function applyPatch(checkIn: CheckIn, patch: CheckInPatch): CheckIn {
   return {
     feel: patch.feel === undefined ? checkIn.feel : patch.feel,
-    morningProtocolDone:
-      patch.morningProtocolDone === undefined
-        ? checkIn.morningProtocolDone
-        : patch.morningProtocolDone,
-    fuelTargetHit:
-      patch.fuelTargetHit === undefined
-        ? checkIn.fuelTargetHit
-        : patch.fuelTargetHit,
-    deepWorkBlocks:
-      patch.deepWorkBlocks === undefined
-        ? checkIn.deepWorkBlocks
-        : patch.deepWorkBlocks,
-    bodyweightKg:
-      patch.bodyweightKg === undefined
-        ? checkIn.bodyweightKg
-        : patch.bodyweightKg,
+    morningProtocolDone: patch.morningProtocolDone === undefined ? checkIn.morningProtocolDone : patch.morningProtocolDone,
+    fuelTargetHit: patch.fuelTargetHit === undefined ? checkIn.fuelTargetHit : patch.fuelTargetHit,
+    deepWorkBlocks: patch.deepWorkBlocks === undefined ? checkIn.deepWorkBlocks : patch.deepWorkBlocks,
+    bodyweightKg: patch.bodyweightKg === undefined ? checkIn.bodyweightKg : patch.bodyweightKg,
   };
 }

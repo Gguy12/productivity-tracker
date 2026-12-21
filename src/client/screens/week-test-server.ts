@@ -10,8 +10,7 @@ export function fakeWeekServer(routes: Record<string, unknown>) {
       puts.push({ url, body });
       return Promise.resolve(new Response(JSON.stringify(body)));
     }
-    if (!(url in routes))
-      return Promise.resolve(new Response("{}", { status: 404 }));
+    if (!(url in routes)) return Promise.resolve(new Response("{}", { status: 404 }));
     return Promise.resolve(new Response(JSON.stringify(routes[url])));
   });
   vi.stubGlobal("fetch", fetchMock);

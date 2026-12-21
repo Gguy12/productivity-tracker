@@ -49,9 +49,7 @@ function useShortcuts(): void {
 const SIDEBAR_KEY = "sidebar";
 
 function useCollapsed(): [boolean, () => void] {
-  const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem(SIDEBAR_KEY) === "collapsed",
-  );
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === "collapsed");
   const toggle = () => {
     setCollapsed((was) => {
       localStorage.setItem(SIDEBAR_KEY, was ? "open" : "collapsed");
@@ -84,11 +82,7 @@ export function App() {
           </div>
         </header>
         <main className="mx-auto max-w-xl px-5 pt-6 pb-[calc(theme(spacing.24)+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pb-8">
-          {onAccount ? (
-            <AccountScreen reload={reloadPage} />
-          ) : (
-            <TabScreen tab={tab} />
-          )}
+          {onAccount ? <AccountScreen reload={reloadPage} /> : <TabScreen tab={tab} />}
         </main>
       </div>
       <BottomTabBar current={onAccount ? null : tab} />
@@ -108,13 +102,7 @@ function TabScreen({ tab }: { tab: Tab }) {
   return SCREENS[tab.id]();
 }
 
-function AccountLink({
-  active,
-  withLabel = false,
-}: {
-  active: boolean;
-  withLabel?: boolean;
-}) {
+function AccountLink({ active, withLabel = false }: { active: boolean; withLabel?: boolean }) {
   return (
     <a
       href={ACCOUNT_HASH}
@@ -130,13 +118,7 @@ function AccountLink({
   );
 }
 
-function Sidebar({
-  current,
-  onAccount,
-}: {
-  current: Tab | null;
-  onAccount: boolean;
-}) {
+function Sidebar({ current, onAccount }: { current: Tab | null; onAccount: boolean }) {
   const [collapsed, toggle] = useCollapsed();
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
@@ -146,9 +128,7 @@ function Sidebar({
         collapsed ? "w-[72px]" : "w-[220px]"
       }`}
     >
-      <div
-        className={`flex items-center gap-2 ${collapsed ? "flex-col" : "justify-between pl-2"}`}
-      >
+      <div className={`flex items-center gap-2 ${collapsed ? "flex-col" : "justify-between pl-2"}`}>
         {!collapsed && <Brand />}
         <button
           type="button"
@@ -171,15 +151,10 @@ function Sidebar({
                 aria-label={collapsed ? tab.label : undefined}
                 title={collapsed ? `${tab.label} (${index + 1})` : undefined}
                 className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-text ${
-                  active
-                    ? "bg-protocol/15 font-semibold text-text"
-                    : "text-muted hover:text-text"
+                  active ? "bg-protocol/15 font-semibold text-text" : "text-muted hover:text-text"
                 }`}
               >
-                <Icon
-                  aria-hidden="true"
-                  className={`size-5 shrink-0 ${active ? "text-protocol" : ""}`}
-                />
+                <Icon aria-hidden="true" className={`size-5 shrink-0 ${active ? "text-protocol" : ""}`} />
                 {!collapsed && tab.label}
               </a>
             </li>

@@ -8,11 +8,7 @@ import { HeartScreen } from "./HeartScreen";
 
 const NOW = new Date("2026-12-21T09:00:00Z");
 
-function session(
-  activityId: string,
-  date: string,
-  overrides: Partial<CardioSession> = {},
-): CardioSession {
+function session(activityId: string, date: string, overrides: Partial<CardioSession> = {}): CardioSession {
   return {
     activityId,
     date,
@@ -35,14 +31,7 @@ const view: HeartView = {
   sessions: [
     session("1", "2026-12-07"),
     session("2", "2026-12-14", { efficiencyFactor: 1.5, decouplingPct: 6.1 }),
-    session("3", "2026-12-16", {
-      sport: "SWIM",
-      durationSec: 1800,
-      distanceM: 1000,
-      efficiencyFactor: null,
-      decouplingPct: null,
-      tags: ["drill"],
-    }),
+    session("3", "2026-12-16", { sport: "SWIM", durationSec: 1800, distanceM: 1000, efficiencyFactor: null, decouplingPct: null, tags: ["drill"] }),
     session("4", "2026-12-18", { avgHrBpm: 250 }),
   ],
   recovery: [{ date: "2026-12-20", hrvMs: 60, restingHrBpm: 48 }],
@@ -51,12 +40,7 @@ const view: HeartView = {
 };
 
 function serve(body: unknown, status = 200) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(() =>
-      Promise.resolve(new Response(JSON.stringify(body), { status })),
-    ),
-  );
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => Promise.resolve(new Response(JSON.stringify(body), { status }))));
 }
 
 afterEach(() => {
@@ -69,26 +53,20 @@ describe("HeartScreen", () => {
   it("says how old the Garmin data is", async () => {
     serve(view);
     render(<HeartScreen now={NOW} />);
-    expect(
-      await screen.findByText("Garmin synced 3 hours ago."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Garmin synced 3 hours ago.")).toBeInTheDocument();
   });
 
   it("shows the 4-week efficiency average and how many steady runs stayed under the drift line", async () => {
     serve(view);
     render(<HeartScreen now={NOW} />);
     expect(await screen.findByRole("definition")).toHaveTextContent("1.47");
-    expect(
-      screen.getByText(/of 2 steady runs stayed under 5% drift/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/of 2 steady runs stayed under 5% drift/)).toBeInTheDocument();
   });
 
   it("leaves impossible sessions out and says why", async () => {
     serve(view);
     render(<HeartScreen now={NOW} />);
-    expect(
-      await screen.findByText(/Average heart rate 250 bpm/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Average heart rate 250 bpm/)).toBeInTheDocument();
   });
 
   it("shows swims with pace per 100 m and drill tags, and hides run charts when Swim is picked", async () => {
@@ -97,19 +75,11 @@ describe("HeartScreen", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Swim" }));
     expect(screen.getByRole("cell", { name: "3:00" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "drill" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: /Efficiency/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Efficiency/ })).not.toBeInTheDocument();
   });
 
   it("explains the setup before the first sync", async () => {
-    serve({
-      ...view,
-      sessions: [],
-      recovery: [],
-      liftDates: [],
-      garminSyncedAtUtc: null,
-    });
+    serve({ ...view, sessions: [], recovery: [], liftDates: [], garminSyncedAtUtc: null });
     render(<HeartScreen now={NOW} />);
     expect(await screen.findByText(/No Garmin data yet/)).toBeInTheDocument();
     expect(screen.getByText("Garmin has not synced yet.")).toBeInTheDocument();
@@ -119,16 +89,11 @@ describe("HeartScreen", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     serve({ error: "down" }, 500);
     render(<HeartScreen now={NOW} />);
-    expect(
-      await screen.findByRole("button", { name: "Try again" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("shows a loading message first", () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(() => new Promise(() => {})),
-    );
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(() => new Promise(() => {})));
     render(<HeartScreen now={NOW} />);
     expect(screen.getByText("Loading heart data…")).toBeInTheDocument();
   });

@@ -9,10 +9,7 @@ const TEXT: Record<SyncState, string> = {
 
 export function SyncNote({ state }: { state: SyncState }) {
   return (
-    <p
-      role="status"
-      className={`text-right text-xs ${state === "waiting" ? "text-warning" : "text-muted"}`}
-    >
+    <p role="status" className={`text-right text-xs ${state === "waiting" ? "text-warning" : "text-muted"}`}>
       {TEXT[state]}
     </p>
   );

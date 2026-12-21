@@ -1,11 +1,4 @@
-import {
-  CalendarCheck,
-  CalendarPlus,
-  Dumbbell,
-  Gauge,
-  HeartPulse,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarCheck, CalendarPlus, Dumbbell, Gauge, HeartPulse, type LucideIcon } from "lucide-react";
 
 export type TabId = "overview" | "lifts" | "heart" | "start" | "end";
 

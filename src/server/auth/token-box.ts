@@ -6,13 +6,7 @@ const INFO = new TextEncoder().encode("calendar-refresh-token");
 const IV_BYTES = 12;
 
 async function keyFrom(secret: string): Promise<CryptoKey> {
-  const base = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    "HKDF",
-    false,
-    ["deriveKey"],
-  );
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(
     { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: INFO },
     base,
@@ -24,35 +18,21 @@ async function keyFrom(secret: string): Promise<CryptoKey> {
 
 export async function seal(secret: string, text: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const sealed = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    await keyFrom(secret),
-    new TextEncoder().encode(text),
-  );
+  const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(secret), new TextEncoder().encode(text));
   return `${toBase64Url(iv)}.${toBase64Url(new Uint8Array(sealed))}`;
 }
 
 /** The original text, or null if it was sealed with another secret or changed. */
-export async function unseal(
-  secret: string,
-  sealed: string,
-): Promise<string | null> {
+export async function unseal(secret: string, sealed: string): Promise<string | null> {
   const [ivText = "", dataText = ""] = sealed.split(".");
   const iv = fromBase64Url(ivText);
   const data = fromBase64Url(dataText);
   if (iv?.length !== IV_BYTES || !data) return null;
   try {
-    const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv },
-      await keyFrom(secret),
-      data,
-    );
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await keyFrom(secret), data);
     return new TextDecoder().decode(plain);
   } catch (error) {
-    console.warn(
-      "Stored calendar token could not be opened",
-      error instanceof Error ? error.name : "unknown",
-    );
+    console.warn("Stored calendar token could not be opened", error instanceof Error ? error.name : "unknown");
     return null;
   }
 }

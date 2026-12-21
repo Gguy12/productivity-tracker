@@ -31,11 +31,7 @@ describe("SyncStatusNote", () => {
   });
 
   it("says never for a source that has not sent anything", async () => {
-    serve(
-      new Response(
-        JSON.stringify({ garminSyncedAtUtc: null, liftsImportedAtUtc: null }),
-      ),
-    );
+    serve(new Response(JSON.stringify({ garminSyncedAtUtc: null, liftsImportedAtUtc: null })));
     render(<SyncStatusNote nowMs={nowMs} />);
     expect(await screen.findAllByText("never")).toHaveLength(2);
   });
@@ -44,8 +40,6 @@ describe("SyncStatusNote", () => {
     serve(new Response("{}", { status: 500 }));
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(<SyncStatusNote nowMs={nowMs} />);
-    expect(
-      await screen.findByText("Sync status unavailable"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Sync status unavailable")).toBeInTheDocument();
   });
 });

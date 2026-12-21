@@ -25,11 +25,7 @@ function plural(count: number, unit: string): string {
 /** "Mon, Dec 21, 2026" for a YYYY-MM-DD key. */
 export function formatDayLabel(dateKey: string): string {
   // The key is already the owner's local day, so format it in UTC to avoid shifting it.
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${dateKey}T00:00:00Z`));
+  return new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${dateKey}T00:00:00Z`),
+  );
 }

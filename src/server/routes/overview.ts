@@ -26,18 +26,9 @@ export function overviewRoutes(now: () => Date) {
     ]);
     const exercises = [...new Set(sets.map((s) => s.exerciseName))];
     const muscleGroups: Record<string, MuscleGroup> = Object.fromEntries(
-      (await loadMuscleGroups(c.env.DB, exercises)).flatMap((m) =>
-        m.muscleGroup === null ? [] : [[m.exerciseName, m.muscleGroup]],
-      ),
+      (await loadMuscleGroups(c.env.DB, exercises)).flatMap((m) => (m.muscleGroup === null ? [] : [[m.exerciseName, m.muscleGroup]])),
     );
-    const view: OverviewView = {
-      today,
-      days,
-      sets,
-      sessions: sessions.filter((s) => s.date >= since && s.date <= today),
-      muscleGroups,
-      plan,
-    };
+    const view: OverviewView = { today, days, sets, sessions: sessions.filter((s) => s.date >= since && s.date <= today), muscleGroups, plan };
     return c.json(view);
   });
 

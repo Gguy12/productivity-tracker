@@ -60,9 +60,7 @@ export function Wizard({
           <h1 className="text-base font-bold tracking-wide uppercase">
             <span className="text-protocol">{domain}</span> · {title}
           </h1>
-          <p className="text-xs tracking-wide text-muted uppercase">
-            {subtitle}
-          </p>
+          <p className="text-xs tracking-wide text-muted uppercase">{subtitle}</p>
         </div>
         <ElapsedTimer targetMin={targetMin} />
       </header>
@@ -70,9 +68,7 @@ export function Wizard({
       <ol aria-label="Steps" className="grid grid-cols-4 gap-2">
         {steps.map((s, i) => (
           <li key={s.title} aria-current={i === index ? "step" : undefined}>
-            <span
-              className={`block h-1 rounded-full ${i <= index ? "bg-protocol" : "bg-line"}`}
-            />
+            <span className={`block h-1 rounded-full ${i <= index ? "bg-protocol" : "bg-line"}`} />
             <span className="sr-only">
               Step {i + 1}: {s.title}
             </span>
@@ -80,14 +76,8 @@ export function Wizard({
         ))}
       </ol>
       {step && (
-        <section
-          aria-labelledby="step-heading"
-          className="flex flex-col gap-4 rounded-md border border-line bg-surface p-5"
-        >
-          <h2
-            id="step-heading"
-            className="text-sm font-bold tracking-wide uppercase"
-          >
+        <section aria-labelledby="step-heading" className="flex flex-col gap-4 rounded-md border border-line bg-surface p-5">
+          <h2 id="step-heading" className="text-sm font-bold tracking-wide uppercase">
             <span className="font-mono text-muted tabular-nums">
               {index + 1}/{steps.length}
             </span>{" "}

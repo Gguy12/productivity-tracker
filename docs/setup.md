@@ -46,13 +46,13 @@ While the Google project is in "Testing", Google ends the calendar link after 7 
 
 Set these as Worker secrets in Cloudflare, never in a file in this repo:
 
-| Secret                 | What it is                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| `OWNER_EMAIL`          | The Google account allowed in                                                                    |
-| `GOOGLE_CLIENT_ID`     | From step 4                                                                                      |
-| `GOOGLE_CLIENT_SECRET` | From step 4                                                                                      |
-| `SESSION_SECRET`       | 32 or more random characters. Changing it signs out every device.                                |
-| `SYNC_TOKEN`           | 32 or more random characters, shared with the Garmin sync job. Without it every sync is refused. |
+| Secret | What it is |
+| --- | --- |
+| `OWNER_EMAIL` | The Google account allowed in |
+| `GOOGLE_CLIENT_ID` | From step 4 |
+| `GOOGLE_CLIENT_SECRET` | From step 4 |
+| `SESSION_SECRET` | 32 or more random characters. Changing it signs out every device. |
+| `SYNC_TOKEN` | 32 or more random characters, shared with the Garmin sync job. Without it every sync is refused. |
 
 Until the first four are set, the sign-in button answers that sign-in is not set up.
 

@@ -17,19 +17,7 @@ export type LeadLagSpec = {
   leadUnit: string;
 };
 
-function LeadBar({
-  done,
-  target,
-  label,
-  unit,
-  barClass,
-}: {
-  done: number;
-  target: number | null;
-  label: string;
-  unit: string;
-  barClass: string;
-}) {
+function LeadBar({ done, target, label, unit, barClass }: { done: number; target: number | null; label: string; unit: string; barClass: string }) {
   const pct = target ? Math.min(100, (done / target) * 100) : 0;
   return (
     <div className="flex flex-col gap-1">
@@ -49,10 +37,7 @@ function LeadBar({
           aria-valuemax={target}
           className="h-1.5 rounded-full bg-line"
         >
-          <div
-            className={`h-full rounded-full ${barClass}`}
-            style={{ width: `${pct}%` }}
-          />
+          <div className={`h-full rounded-full ${barClass}`} style={{ width: `${pct}%` }} />
         </div>
       )}
     </div>
@@ -69,23 +54,13 @@ function LeadLagCard({ spec }: { spec: LeadLagSpec }) {
         <span className={spec.textClass}>{spec.domain}</span> · {spec.title}
       </h2>
       <div>
-        <p
-          className={`font-mono text-lg font-bold tabular-nums ${card.lag.value === null ? "text-muted" : spec.textClass}`}
-        >
+        <p className={`font-mono text-lg font-bold tabular-nums ${card.lag.value === null ? "text-muted" : spec.textClass}`}>
           {card.lag.value === null ? "Missing" : spec.formatLag(card.lag.value)}
         </p>
-        {note && (
-          <p className="font-mono text-xs text-muted tabular-nums">{note}</p>
-        )}
+        {note && <p className="font-mono text-xs text-muted tabular-nums">{note}</p>}
       </div>
       <Sparkline values={card.spark} strokeClass={spec.strokeClass} />
-      <LeadBar
-        done={card.lead.done}
-        target={card.lead.target}
-        label={spec.leadLabel}
-        unit={spec.leadUnit}
-        barClass={spec.barClass}
-      />
+      <LeadBar done={card.lead.done} target={card.lead.target} label={spec.leadLabel} unit={spec.leadUnit} barClass={spec.barClass} />
     </section>
   );
 }

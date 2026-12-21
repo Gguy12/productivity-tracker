@@ -1,23 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  readinessFor,
-  recoveryBaselineFor,
-  type DailyRecovery,
-  type RecoveryBaseline,
-} from "./readiness";
+import { readinessFor, recoveryBaselineFor, type DailyRecovery, type RecoveryBaseline } from "./readiness";
 
-const steady: RecoveryBaseline = {
-  hrv7dMs: 60,
-  hrvBaselineMs: 60,
-  restingHrBpm: 50,
-  restingHrBaselineBpm: 50,
-};
-const missing: RecoveryBaseline = {
-  hrv7dMs: null,
-  hrvBaselineMs: null,
-  restingHrBpm: null,
-  restingHrBaselineBpm: null,
-};
+const steady: RecoveryBaseline = { hrv7dMs: 60, hrvBaselineMs: 60, restingHrBpm: 50, restingHrBaselineBpm: 50 };
+const missing: RecoveryBaseline = { hrv7dMs: null, hrvBaselineMs: null, restingHrBpm: null, restingHrBaselineBpm: null };
 
 describe("readinessFor", () => {
   it("says push when the owner feels fine and recovery is in its normal range", () => {
@@ -27,9 +12,7 @@ describe("readinessFor", () => {
   it("says auto-regulate when 7-day HRV is more than 7% under the 30-day baseline", () => {
     const result = readinessFor(4, { ...steady, hrv7dMs: 55 });
     expect(result.status).toBe("auto-regulate");
-    expect(result.reasons).toContain(
-      "7-day HRV 55 ms is 8% under your 30-day 60 ms",
-    );
+    expect(result.reasons).toContain("7-day HRV 55 ms is 8% under your 30-day 60 ms");
   });
 
   it("does not react to HRV exactly 7% under baseline", () => {
@@ -39,9 +22,7 @@ describe("readinessFor", () => {
   it("says auto-regulate when resting HR is 5 bpm or more over baseline", () => {
     const result = readinessFor(4, { ...steady, restingHrBpm: 55 });
     expect(result.status).toBe("auto-regulate");
-    expect(result.reasons).toContain(
-      "Resting HR 55 bpm is 5 over your 30-day 50 bpm",
-    );
+    expect(result.reasons).toContain("Resting HR 55 bpm is 5 over your 30-day 50 bpm");
   });
 
   it("says auto-regulate when the owner feels bad but the numbers look fine", () => {
@@ -55,57 +36,35 @@ describe("readinessFor", () => {
   });
 
   it("says rest when HRV and resting HR both say so, however the owner feels", () => {
-    expect(
-      readinessFor(5, { ...steady, hrv7dMs: 50, restingHrBpm: 58 }).status,
-    ).toBe("rest");
+    expect(readinessFor(5, { ...steady, hrv7dMs: 50, restingHrBpm: 58 }).status).toBe("rest");
   });
 
   it("goes by feel alone and says so when recovery data is missing", () => {
     const result = readinessFor(4, missing);
     expect(result.status).toBe("push");
-    expect(result.reasons).toContain(
-      "HRV and resting HR are missing, so this is based on feel only",
-    );
+    expect(result.reasons).toContain("HRV and resting HR are missing, so this is based on feel only");
   });
 
   it("never calls a missing number normal", () => {
     const result = readinessFor(4, { ...steady, restingHrBpm: null });
-    expect(result.reasons).toEqual([
-      "You feel 4 of 5",
-      "HRV is in your normal range",
-      "Resting HR is missing",
-    ]);
+    expect(result.reasons).toEqual(["You feel 4 of 5", "HRV is in your normal range", "Resting HR is missing"]);
   });
 
   it("explains a push with the numbers behind it", () => {
-    expect(readinessFor(4, steady).reasons).toEqual([
-      "You feel 4 of 5",
-      "HRV and resting HR are in your normal range",
-    ]);
+    expect(readinessFor(4, steady).reasons).toEqual(["You feel 4 of 5", "HRV and resting HR are in your normal range"]);
   });
 });
 
 describe("recoveryBaselineFor", () => {
-  function days(
-    count: number,
-    make: (i: number) => Partial<DailyRecovery>,
-  ): DailyRecovery[] {
+  function days(count: number, make: (i: number) => Partial<DailyRecovery>): DailyRecovery[] {
     return Array.from({ length: count }, (_, i) => {
       const day = new Date(Date.UTC(2026, 11, 21 - i));
-      return {
-        date: day.toISOString().slice(0, 10),
-        hrvMs: null,
-        restingHrBpm: null,
-        ...make(i),
-      };
+      return { date: day.toISOString().slice(0, 10), hrvMs: null, restingHrBpm: null, ...make(i) };
     });
   }
 
   it("averages the last 7 days of HRV and the last 30 days for the baseline", () => {
-    const history = days(30, (i) => ({
-      hrvMs: i < 7 ? 50 : 64,
-      restingHrBpm: 50,
-    }));
+    const history = days(30, (i) => ({ hrvMs: i < 7 ? 50 : 64, restingHrBpm: 50 }));
     const result = recoveryBaselineFor(history, "2026-12-21");
     expect(result.hrv7dMs).toBe(50);
     expect(result.hrvBaselineMs).toBeCloseTo((7 * 50 + 23 * 64) / 30);

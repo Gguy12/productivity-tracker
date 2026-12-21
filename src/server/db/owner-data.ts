@@ -17,32 +17,17 @@ export type OwnerDataExport = {
   tables: Record<(typeof OWNER_DATA_TABLES)[number], Record<string, unknown>[]>;
 };
 
-export async function exportOwnerData(
-  db: SqlDatabase,
-  now: Date,
-): Promise<OwnerDataExport> {
+export async function exportOwnerData(db: SqlDatabase, now: Date): Promise<OwnerDataExport> {
   const results = await Promise.all(
-    OWNER_DATA_TABLES.map(
-      async (table) =>
-        (await db.prepare(`SELECT * FROM ${table}`).all()).results,
-    ),
+    OWNER_DATA_TABLES.map(async (table) => (await db.prepare(`SELECT * FROM ${table}`).all()).results),
   );
-  const tables = Object.fromEntries(
-    OWNER_DATA_TABLES.map((table, i) => [table, results[i] ?? []]),
-  );
-  return {
-    exportedAtUtc: now.toISOString(),
-    tables: tables as OwnerDataExport["tables"],
-  };
+  const tables = Object.fromEntries(OWNER_DATA_TABLES.map((table, i) => [table, results[i] ?? []]));
+  return { exportedAtUtc: now.toISOString(), tables: tables as OwnerDataExport["tables"] };
 }
 
 // Credentials are deleted with everything else but never exported, so an export file holds no key to the owner's accounts.
 const CREDENTIAL_TABLES = ["calendar_link"] as const;
 
 export async function deleteOwnerData(db: SqlDatabase): Promise<void> {
-  await db.batch(
-    [...OWNER_DATA_TABLES, ...CREDENTIAL_TABLES].map((table) =>
-      db.prepare(`DELETE FROM ${table}`),
-    ),
-  );
+  await db.batch([...OWNER_DATA_TABLES, ...CREDENTIAL_TABLES].map((table) => db.prepare(`DELETE FROM ${table}`)));
 }

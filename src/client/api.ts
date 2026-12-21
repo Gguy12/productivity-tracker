@@ -1,35 +1,11 @@
 import type { Suggestion } from "../core/calendar";
-import {
-  calendarWeekSchema,
-  createdEventSchema,
-  type CalendarWeek,
-} from "../core/calendar-view";
-import {
-  weekHistorySchema,
-  type WeekHistoryEntry,
-  type WeekPlan,
-} from "../core/week";
+import { calendarWeekSchema, createdEventSchema, type CalendarWeek } from "../core/calendar-view";
+import { weekHistorySchema, type WeekHistoryEntry, type WeekPlan } from "../core/week";
 import { overviewViewSchema, type OverviewView } from "../core/overview-view";
-import {
-  heartViewSchema,
-  syncStatusSchema,
-  type HeartView,
-  type SyncStatus,
-} from "../core/heart-view";
+import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
-import {
-  checkInSchema,
-  checkInViewSchema,
-  type CheckIn,
-  type CheckInPatch,
-  type CheckInView,
-} from "../core/checkin";
-import {
-  importResultSchema,
-  liftsViewSchema,
-  type ImportResult,
-  type LiftsView,
-} from "../core/lifts-view";
+import { checkInSchema, checkInViewSchema, type CheckIn, type CheckInPatch, type CheckInView } from "../core/checkin";
+import { importResultSchema, liftsViewSchema, type ImportResult, type LiftsView } from "../core/lifts-view";
 import type { MuscleGroup, TargetBand } from "../core/lifts";
 import { todayViewSchema, type TodayView } from "../core/today";
 
@@ -41,17 +17,14 @@ export async function fetchToday(): Promise<TodayView> {
   return todayViewSchema.parse(await response.json());
 }
 
-export type Session =
-  | { kind: "signed-in"; demo: boolean }
-  | { kind: "signed-out" };
+export type Session = { kind: "signed-in"; demo: boolean } | { kind: "signed-out" };
 
 const sessionSchema = z.object({ demo: z.boolean() });
 
 export async function fetchSession(): Promise<Session> {
   const response = await fetch("/api/v1/me");
   if (response.status === 401) return { kind: "signed-out" };
-  if (!response.ok)
-    throw new Error(`Session request failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Session request failed with status ${response.status}`);
   return {
     kind: "signed-in",
     demo: sessionSchema.parse(await response.json()).demo,
@@ -60,8 +33,7 @@ export async function fetchSession(): Promise<Session> {
 
 export async function signOut(): Promise<void> {
   const response = await fetch("/api/v1/auth/sign-out", { method: "POST" });
-  if (!response.ok)
-    throw new Error(`Sign-out failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Sign-out failed with status ${response.status}`);
 }
 
 export async function deleteAllData(): Promise<void> {
@@ -70,14 +42,12 @@ export async function deleteAllData(): Promise<void> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ confirm: "DELETE" }),
   });
-  if (!response.ok)
-    throw new Error(`Delete failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Delete failed with status ${response.status}`);
 }
 
 export async function fetchCheckIn(): Promise<CheckInView> {
   const response = await fetch("/api/v1/checkin/today");
-  if (!response.ok)
-    throw new Error(`Check-in request failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Check-in request failed with status ${response.status}`);
   return checkInViewSchema.parse(await response.json());
 }
 
@@ -86,86 +56,55 @@ export class CheckInRejectedError extends Error {
   override name = "CheckInRejectedError";
 }
 
-export async function saveCheckIn(
-  date: string,
-  patch: CheckInPatch,
-): Promise<CheckIn> {
+export async function saveCheckIn(date: string, patch: CheckInPatch): Promise<CheckIn> {
   const response = await fetch(`/api/v1/checkin/${date}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(patch),
   });
-  if (response.status === 400)
-    throw new CheckInRejectedError(await response.text());
-  if (!response.ok)
-    throw new Error(
-      `Saving the check-in failed with status ${response.status}`,
-    );
+  if (response.status === 400) throw new CheckInRejectedError(await response.text());
+  if (!response.ok) throw new Error(`Saving the check-in failed with status ${response.status}`);
   return checkInSchema.parse(await response.json());
 }
 
 export async function fetchLifts(): Promise<LiftsView> {
   const response = await fetch("/api/v1/lifts");
-  if (!response.ok)
-    throw new Error(`Lifts request failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Lifts request failed with status ${response.status}`);
   return liftsViewSchema.parse(await response.json());
 }
 
 /** Sends a LiftTrack CSV export. A refused file comes back as its reason, not as an exception. */
-export async function importLiftTrackCsv(
-  csv: string,
-): Promise<ImportResult | { error: string }> {
-  const response = await fetch("/api/v1/lifts/import", {
-    method: "POST",
-    headers: { "Content-Type": "text/csv" },
-    body: csv,
-  });
+export async function importLiftTrackCsv(csv: string): Promise<ImportResult | { error: string }> {
+  const response = await fetch("/api/v1/lifts/import", { method: "POST", headers: { "Content-Type": "text/csv" }, body: csv });
   if (response.status === 400 || response.status === 413) {
     return z.object({ error: z.string() }).parse(await response.json());
   }
-  if (!response.ok)
-    throw new Error(`Import failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Import failed with status ${response.status}`);
   return importResultSchema.parse(await response.json());
 }
 
 async function putJson(url: string, body: unknown): Promise<void> {
-  const response = await fetch(url, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok)
-    throw new Error(`Saving ${url} failed with status ${response.status}`);
+  const response = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw new Error(`Saving ${url} failed with status ${response.status}`);
 }
 
-export function saveMuscleGroup(
-  exerciseName: string,
-  muscleGroup: MuscleGroup,
-): Promise<void> {
-  return putJson(
-    `/api/v1/lifts/muscle-groups/${encodeURIComponent(exerciseName)}`,
-    { muscleGroup },
-  );
+export function saveMuscleGroup(exerciseName: string, muscleGroup: MuscleGroup): Promise<void> {
+  return putJson(`/api/v1/lifts/muscle-groups/${encodeURIComponent(exerciseName)}`, { muscleGroup });
 }
 
-export function saveTargetBand(
-  group: MuscleGroup,
-  band: TargetBand,
-): Promise<void> {
+export function saveTargetBand(group: MuscleGroup, band: TargetBand): Promise<void> {
   return putJson(`/api/v1/lifts/targets/${group}`, band);
 }
 
 export async function fetchHeart(): Promise<HeartView> {
   const response = await fetch("/api/v1/heart");
-  if (!response.ok)
-    throw new Error(`Heart request failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Heart request failed with status ${response.status}`);
   return heartViewSchema.parse(await response.json());
 }
 
 export async function fetchOverview(): Promise<OverviewView> {
   const response = await fetch("/api/v1/overview");
-  if (!response.ok)
-    throw new Error(`Overview request failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Overview request failed with status ${response.status}`);
   return overviewViewSchema.parse(await response.json());
 }
 
@@ -175,15 +114,12 @@ export function saveWeekPlan(plan: WeekPlan): Promise<void> {
 
 export async function fetchCalendarWeek(): Promise<CalendarWeek> {
   const response = await fetch("/api/v1/calendar/week");
-  if (!response.ok)
-    throw new Error(`Calendar request failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Calendar request failed with status ${response.status}`);
   return calendarWeekSchema.parse(await response.json());
 }
 
 /** Adds one event the owner confirmed. A refusal comes back as its reason, not as an exception. */
-export async function addCalendarEvent(
-  event: Pick<Suggestion, "title" | "startUtc" | "endUtc">,
-): Promise<{ link: string | null } | { error: string }> {
+export async function addCalendarEvent(event: Pick<Suggestion, "title" | "startUtc" | "endUtc">): Promise<{ link: string | null } | { error: string }> {
   const response = await fetch("/api/v1/calendar/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -197,35 +133,23 @@ export async function addCalendarEvent(
   const body: unknown = await response.json();
   if (response.ok) return createdEventSchema.parse(body);
   return {
-    error: z
-      .object({ error: z.string() })
-      .catch({ error: "Adding the event failed" })
-      .parse(body).error,
+    error: z.object({ error: z.string() }).catch({ error: "Adding the event failed" }).parse(body).error,
   };
 }
 
 export async function disconnectCalendar(): Promise<void> {
   const response = await fetch("/api/v1/calendar/link", { method: "DELETE" });
-  if (!response.ok)
-    throw new Error(
-      `Disconnecting the calendar failed with status ${response.status}`,
-    );
+  if (!response.ok) throw new Error(`Disconnecting the calendar failed with status ${response.status}`);
 }
 
 export async function fetchSyncStatus(): Promise<SyncStatus> {
   const response = await fetch("/api/v1/sync/status");
-  if (!response.ok)
-    throw new Error(
-      `Sync status request failed with status ${response.status}`,
-    );
+  if (!response.ok) throw new Error(`Sync status request failed with status ${response.status}`);
   return syncStatusSchema.parse(await response.json());
 }
 
 export async function fetchWeekHistory(): Promise<WeekHistoryEntry[]> {
   const response = await fetch("/api/v1/weeks/history");
-  if (!response.ok)
-    throw new Error(
-      `Week history request failed with status ${response.status}`,
-    );
+  if (!response.ok) throw new Error(`Week history request failed with status ${response.status}`);
   return weekHistorySchema.parse(await response.json()).weeks;
 }

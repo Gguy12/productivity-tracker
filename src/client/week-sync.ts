@@ -6,16 +6,9 @@ import type { SyncState } from "./components/SyncNote";
 import { createOutbox, parseJson } from "./outbox";
 
 // Week plans and reviews are whole documents: the newest version replaces any waiting one.
-const documents = createOutbox<unknown>(
-  "week-outbox",
-  z.unknown(),
-  (_older, newer) => newer,
-);
+const documents = createOutbox<unknown>("week-outbox", z.unknown(), (_older, newer) => newer);
 const SAVE_DELAY_MS = 600;
-const currentWeeksSchema = z.object({
-  planWeekStart: z.string(),
-  reviewWeekStart: z.string(),
-});
+const currentWeeksSchema = z.object({ planWeekStart: z.string(), reviewWeekStart: z.string() });
 
 export type WeekKind = "plan" | "review";
 
@@ -24,10 +17,7 @@ function cacheKey(url: string) {
 }
 
 /** Fetches JSON and keeps a copy, so the screen still opens offline with the last answer. */
-async function fetchWithCache<T>(
-  url: string,
-  schema: z.ZodType<T>,
-): Promise<T | null> {
+async function fetchWithCache<T>(url: string, schema: z.ZodType<T>): Promise<T | null> {
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url} answered ${response.status}`);
@@ -36,33 +26,23 @@ async function fetchWithCache<T>(
     return data;
   } catch (error) {
     console.warn(`Using the copy on this device for ${url}`, error);
-    const cached = schema.safeParse(
-      parseJson(localStorage.getItem(cacheKey(url)) ?? "null"),
-    );
+    const cached = schema.safeParse(parseJson(localStorage.getItem(cacheKey(url)) ?? "null"));
     return cached.success ? cached.data : null;
   }
 }
 
 async function sendDocument(url: string, body: unknown): Promise<void> {
-  const response = await fetch(url, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const response = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   // The server refused it as invalid, so sending it again won't help.
   if (response.status === 400) {
     console.error(`Server refused ${url}; dropping it`, await response.text());
     return;
   }
-  if (!response.ok)
-    throw new Error(`Saving ${url} failed with status ${response.status}`);
+  if (!response.ok) throw new Error(`Saving ${url} failed with status ${response.status}`);
 }
 
 function deviceToday(): DateKey {
-  return localDateKey(
-    new Date(),
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-  );
+  return localDateKey(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 }
 
 export function weekUrl(weekStart: DateKey, kind: WeekKind) {
@@ -78,9 +58,7 @@ type Options<Answer, Doc> = {
   offlineAnswer: (weekStart: DateKey) => Answer;
 };
 
-export type WeekDocState<Answer> =
-  | { kind: "loading" }
-  | { kind: "ready"; answer: Answer };
+export type WeekDocState<Answer> = { kind: "loading" } | { kind: "ready"; answer: Answer };
 
 /** Loads this week's plan or review, keeps edits on the device, and sends them when possible. */
 export function useWeekDocument<Answer, Doc>(options: Options<Answer, Doc>) {
@@ -100,24 +78,16 @@ export function useWeekDocument<Answer, Doc>(options: Options<Answer, Doc>) {
     let cancelled = false;
     const { kind, answerSchema, docSchema, withDoc, offlineAnswer } = settings;
     const load = async () => {
-      const weeks = await fetchWithCache(
-        "/api/v1/weeks/current",
-        currentWeeksSchema,
-      );
+      const weeks = await fetchWithCache("/api/v1/weeks/current", currentWeeksSchema);
       const weekStart = weeks
         ? kind === "plan"
           ? weeks.planWeekStart
           : weeks.reviewWeekStart
         : (kind === "plan" ? weekToPlan : weekToReview)(deviceToday());
       const docUrl = weekUrl(weekStart, kind);
-      const answer =
-        (await fetchWithCache(docUrl, answerSchema)) ??
-        offlineAnswer(weekStart);
+      const answer = (await fetchWithCache(docUrl, answerSchema)) ?? offlineAnswer(weekStart);
       const waiting = docSchema.safeParse(documents.pending()[docUrl]);
-      return {
-        docUrl,
-        answer: waiting.success ? withDoc(answer, waiting.data) : answer,
-      };
+      return { docUrl, answer: waiting.success ? withDoc(answer, waiting.data) : answer };
     };
     void load().then(({ docUrl, answer }) => {
       if (cancelled) return;

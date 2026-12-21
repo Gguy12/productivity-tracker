@@ -14,9 +14,7 @@ export function savedTheme(): ThemeMode {
 
 export function applyTheme(mode: ThemeMode): void {
   document.documentElement.dataset.theme = mode;
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", BACKGROUNDS[mode]);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", BACKGROUNDS[mode]);
 }
 
 export function saveTheme(mode: ThemeMode): void {

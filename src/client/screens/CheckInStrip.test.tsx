@@ -9,17 +9,11 @@ import { CheckInStrip } from "./CheckInStrip";
 const view: CheckInView = {
   date: "2026-12-21",
   checkIn: EMPTY_CHECK_IN,
-  recovery: {
-    hrv7dMs: 58,
-    hrvBaselineMs: 62,
-    restingHrBpm: 52,
-    restingHrBaselineBpm: 51,
-  },
+  recovery: { hrv7dMs: 58, hrvBaselineMs: 62, restingHrBpm: 52, restingHrBaselineBpm: 51 },
 };
 
 const fetchMock = vi.fn<typeof fetch>();
-const json = (body: unknown, status = 200) =>
-  Promise.resolve(new Response(JSON.stringify(body), { status }));
+const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 function serverWith(initial: CheckInView, putAnswer?: () => Promise<Response>) {
   let saved = { ...initial.checkIn };
@@ -36,10 +30,7 @@ function serverWith(initial: CheckInView, putAnswer?: () => Promise<Response>) {
 function puts() {
   return fetchMock.mock.calls
     .filter(([, init]) => init?.method === "PUT")
-    .map(
-      ([url, init]) =>
-        [url, JSON.parse(init?.body as string) as unknown] as const,
-    );
+    .map(([url, init]) => [url, JSON.parse(init?.body as string) as unknown] as const);
 }
 
 beforeEach(() => {
@@ -78,9 +69,7 @@ describe("CheckInStrip", () => {
     expect(screen.getByText("−6% vs 30-day")).toBeInTheDocument();
     expect(screen.getByText("52 bpm")).toBeInTheDocument();
     expect(screen.getByText("Push")).toBeInTheDocument();
-    expect(
-      screen.getByText("HRV and resting HR are in your normal range"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("HRV and resting HR are in your normal range")).toBeInTheDocument();
     expect(puts()).toEqual([["/api/v1/checkin/2026-12-21", { feel: 4 }]]);
   });
 
@@ -92,60 +81,33 @@ describe("CheckInStrip", () => {
   });
 
   it("says when recovery numbers are missing instead of guessing", async () => {
-    serverWith({
-      ...view,
-      recovery: {
-        hrv7dMs: null,
-        hrvBaselineMs: null,
-        restingHrBpm: null,
-        restingHrBaselineBpm: null,
-      },
-    });
+    serverWith({ ...view, recovery: { hrv7dMs: null, hrvBaselineMs: null, restingHrBpm: null, restingHrBaselineBpm: null } });
     render(<CheckInStrip />);
     await userEvent.click(await screen.findByRole("radio", { name: "3" }));
     const hrv = screen.getByRole("group", { name: "7-day HRV" });
     expect(within(hrv).getByText("Missing")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "HRV and resting HR are missing, so this is based on feel only",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("HRV and resting HR are missing, so this is based on feel only")).toBeInTheDocument();
   });
 
   it("ticks a keystone in one tap", async () => {
     serverWith(view);
     render(<CheckInStrip />);
-    const button = await screen.findByRole("button", {
-      name: "Morning protocol",
-    });
+    const button = await screen.findByRole("button", { name: "Morning protocol" });
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-pressed", "true");
-    expect(puts()).toEqual([
-      ["/api/v1/checkin/2026-12-21", { morningProtocolDone: true }],
-    ]);
+    expect(puts()).toEqual([["/api/v1/checkin/2026-12-21", { morningProtocolDone: true }]]);
   });
 
   it("counts deep work blocks up and down, never below zero", async () => {
     serverWith(view);
     render(<CheckInStrip />);
-    const group = await screen.findByRole("group", {
-      name: "Deep work blocks",
-    });
-    await userEvent.click(
-      within(group).getByRole("button", { name: "One less" }),
-    );
+    const group = await screen.findByRole("group", { name: "Deep work blocks" });
+    await userEvent.click(within(group).getByRole("button", { name: "One less" }));
     expect(within(group).getByText("0")).toBeInTheDocument();
-    await userEvent.click(
-      within(group).getByRole("button", { name: "One more" }),
-    );
-    await userEvent.click(
-      within(group).getByRole("button", { name: "One more" }),
-    );
+    await userEvent.click(within(group).getByRole("button", { name: "One more" }));
+    await userEvent.click(within(group).getByRole("button", { name: "One more" }));
     expect(within(group).getByText("2")).toBeInTheDocument();
-    expect(puts().at(-1)).toEqual([
-      "/api/v1/checkin/2026-12-21",
-      { deepWorkBlocks: 2 },
-    ]);
+    expect(puts().at(-1)).toEqual(["/api/v1/checkin/2026-12-21", { deepWorkBlocks: 2 }]);
   });
 
   it("saves body weight when leaving the field", async () => {
@@ -154,9 +116,7 @@ describe("CheckInStrip", () => {
     const input = await screen.findByLabelText("Body weight (kg)");
     await userEvent.type(input, "70.45");
     await userEvent.tab();
-    expect(puts()).toEqual([
-      ["/api/v1/checkin/2026-12-21", { bodyweightKg: 70.5 }],
-    ]);
+    expect(puts()).toEqual([["/api/v1/checkin/2026-12-21", { bodyweightKg: 70.5 }]]);
   });
 
   it("refuses an impossible body weight and says why", async () => {
@@ -164,9 +124,7 @@ describe("CheckInStrip", () => {
     render(<CheckInStrip />);
     const input = await screen.findByLabelText("Body weight (kg)");
     await userEvent.type(input, "7{Enter}");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter a weight between 20 and 300 kg.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a weight between 20 and 300 kg.");
     expect(puts()).toEqual([]);
   });
 

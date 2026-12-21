@@ -5,13 +5,7 @@ import { percentChange } from "./readiness";
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const shortText = z.string().max(200);
 
-export const CONSTRAINT_TAGS = [
-  "normal",
-  "heavy-work",
-  "travel-or-duty",
-  "late-nights",
-  "deload",
-] as const;
+export const CONSTRAINT_TAGS = ["normal", "heavy-work", "travel-or-duty", "late-nights", "deload"] as const;
 export const ROCK_AREAS = ["work", "training", "personal"] as const;
 export const RULE_VERDICTS = ["keep", "tweak", "drop"] as const;
 export const MAX_RULES = 2;
@@ -101,17 +95,9 @@ export type DayLog = {
 };
 
 // Neutral starting targets for a first week. Later weeks start from the previous week's.
-export const STARTER_TARGETS: WeekTargets = {
-  liftingSessions: 3,
-  cardioSessions: 2,
-  dailyKcal: null,
-  deepWorkBlocks: 5,
-};
+export const STARTER_TARGETS: WeekTargets = { liftingSessions: 3, cardioSessions: 2, dailyKcal: null, deepWorkBlocks: 5 };
 
-export function emptyPlan(
-  weekStart: DateKey,
-  targets: WeekTargets = STARTER_TARGETS,
-): WeekPlan {
+export function emptyPlan(weekStart: DateKey, targets: WeekTargets = STARTER_TARGETS): WeekPlan {
   return {
     weekStart,
     constraintTags: [],
@@ -131,11 +117,7 @@ export type BigRock = WeekPlan["bigRocks"][number];
 export type RockIndex = 0 | 1 | 2;
 
 /** The plan with one big rock changed; the plan always keeps exactly 3. */
-export function withRock(
-  plan: WeekPlan,
-  index: RockIndex,
-  change: Partial<BigRock>,
-): WeekPlan {
+export function withRock(plan: WeekPlan, index: RockIndex, change: Partial<BigRock>): WeekPlan {
   const bigRocks: WeekPlan["bigRocks"] = [...plan.bigRocks];
   bigRocks[index] = { ...bigRocks[index], ...change };
   return { ...plan, bigRocks };
@@ -159,9 +141,7 @@ export function emptyReview(weekStart: DateKey, ruleCount: number): WeekReview {
 /** Week start is done on Sunday evening or Monday: from Saturday on, plan the coming week. */
 export function weekToPlan(today: DateKey): DateKey {
   const weekday = weekdayOf(today);
-  return weekday === "saturday" || weekday === "sunday"
-    ? addDays(mondayOf(today), 7)
-    : mondayOf(today);
+  return weekday === "saturday" || weekday === "sunday" ? addDays(mondayOf(today), 7) : mondayOf(today);
 }
 
 /** Week end is done on Friday or Saturday; on Monday the week just ended is still open for review. */
@@ -173,10 +153,7 @@ export function isReadyToLock(plan: WeekPlan): boolean {
   const filled = (text: string) => text.trim() !== "";
   return (
     plan.bigRocks.every((rock) => filled(rock.text)) &&
-    plan.ifThenRules.every(
-      (rule) =>
-        filled(rule.obstacle) && filled(rule.ifCue) && filled(rule.thenAction),
-    )
+    plan.ifThenRules.every((rule) => filled(rule.obstacle) && filled(rule.ifCue) && filled(rule.thenAction))
   );
 }
 
@@ -184,82 +161,49 @@ function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  const value =
-    sorted.length % 2 === 1
-      ? sorted[middle]
-      : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+  const value = sorted.length % 2 === 1 ? sorted[middle] : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
   return value ?? null;
 }
 
 function mean(values: number[], minCount: number): number | null {
-  return values.length < minCount
-    ? null
-    : values.reduce((sum, value) => sum + value, 0) / values.length;
+  return values.length < minCount ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-const roundTo = (value: number, decimals: number) =>
-  Math.round(value * 10 ** decimals) / 10 ** decimals;
-const numbers = (values: (number | null)[]) =>
-  values.filter((value): value is number => value !== null);
+const roundTo = (value: number, decimals: number) => Math.round(value * 10 ** decimals) / 10 ** decimals;
+const numbers = (values: (number | null)[]) => values.filter((value): value is number => value !== null);
 
 const MIN_HRV_READINGS_WEEK = 3;
 const MIN_HRV_READINGS_BASELINE = 10;
 const KEYSTONES_PER_DAY = 2; // morning protocol and fuel target
 
 /** The week end scorecard, worked out only from stored data. Anything without data stays null. */
-export function scorecardFor(
-  weekStart: DateKey,
-  days: DayLog[],
-  plan: WeekPlan | null,
-): Scorecard {
+export function scorecardFor(weekStart: DateKey, days: DayLog[], plan: WeekPlan | null): Scorecard {
   const weekEnd = addDays(weekStart, 6);
   const inWeek = days.filter((d) => d.date >= weekStart && d.date <= weekEnd);
-  const weekBefore = days.filter(
-    (d) => d.date >= addDays(weekStart, -7) && d.date < weekStart,
-  );
-  const baselineDays = days.filter(
-    (d) => d.date >= addDays(weekStart, -30) && d.date < weekStart,
-  );
+  const weekBefore = days.filter((d) => d.date >= addDays(weekStart, -7) && d.date < weekStart);
+  const baselineDays = days.filter((d) => d.date >= addDays(weekStart, -30) && d.date < weekStart);
 
-  const morningProtocolDays = inWeek.filter(
-    (d) => d.morningProtocolDone === true,
-  ).length;
+  const morningProtocolDays = inWeek.filter((d) => d.morningProtocolDone === true).length;
   const fuelHit = inWeek.filter((d) => d.fuelTargetHit === true).length;
   const fuelLogged = inWeek.filter((d) => d.fuelTargetHit !== null).length;
-  const anyKeystoneLogged = inWeek.some(
-    (d) => d.morningProtocolDone !== null || d.fuelTargetHit !== null,
-  );
+  const anyKeystoneLogged = inWeek.some((d) => d.morningProtocolDone !== null || d.fuelTargetHit !== null);
 
   const weightMedianKg = median(numbers(inWeek.map((d) => d.bodyweightKg)));
-  const previousMedianKg = median(
-    numbers(weekBefore.map((d) => d.bodyweightKg)),
-  );
+  const previousMedianKg = median(numbers(weekBefore.map((d) => d.bodyweightKg)));
 
   return {
     morningProtocolDays,
     fuelTargetDays: { hit: fuelHit, logged: fuelLogged },
     deepWorkBlocks: {
-      done: numbers(inWeek.map((d) => d.deepWorkBlocks)).reduce(
-        (sum, blocks) => sum + blocks,
-        0,
-      ),
+      done: numbers(inWeek.map((d) => d.deepWorkBlocks)).reduce((sum, blocks) => sum + blocks, 0),
       target: plan?.targets.deepWorkBlocks ?? null,
     },
-    keystonePct: anyKeystoneLogged
-      ? Math.round(
-          ((morningProtocolDays + fuelHit) / (7 * KEYSTONES_PER_DAY)) * 100,
-        )
-      : null,
+    keystonePct: anyKeystoneLogged ? Math.round(((morningProtocolDays + fuelHit) / (7 * KEYSTONES_PER_DAY)) * 100) : null,
     weightMedianKg: weightMedianKg === null ? null : roundTo(weightMedianKg, 1),
     weightChangeKg:
-      weightMedianKg === null || previousMedianKg === null
-        ? null
-        : roundTo(weightMedianKg - previousMedianKg, 1),
+      weightMedianKg === null || previousMedianKg === null ? null : roundTo(weightMedianKg - previousMedianKg, 1),
     hrvAvgMs: mean(numbers(inWeek.map((d) => d.hrvMs)), MIN_HRV_READINGS_WEEK),
-    hrvBaselineMs: mean(
-      numbers(baselineDays.map((d) => d.hrvMs)),
-      MIN_HRV_READINGS_BASELINE,
-    ),
+    hrvBaselineMs: mean(numbers(baselineDays.map((d) => d.hrvMs)), MIN_HRV_READINGS_BASELINE),
     bigRocks: plan
       ? {
           done: plan.bigRocks.filter((rock) => rock.done).length,
@@ -274,18 +218,12 @@ function yamlNumber(value: number | null): string {
 }
 
 /** The review as Markdown for a notes app. Free text stays out of the YAML front matter, so it can't break it. */
-export function weekReviewMarkdown(
-  review: WeekReview,
-  plan: WeekPlan | null,
-  card: Scorecard,
-): string {
+export function weekReviewMarkdown(review: WeekReview, plan: WeekPlan | null, card: Scorecard): string {
   const { weekStart } = review;
   const week = isoWeekOf(weekStart);
   const isoYear = addDays(weekStart, 3).slice(0, 4); // the week's Thursday decides its year
   const hrvChangePct =
-    card.hrvAvgMs !== null && card.hrvBaselineMs !== null
-      ? Math.round(percentChange(card.hrvAvgMs, card.hrvBaselineMs))
-      : null;
+    card.hrvAvgMs !== null && card.hrvBaselineMs !== null ? Math.round(percentChange(card.hrvAvgMs, card.hrvBaselineMs)) : null;
   const frontMatter = [
     "---",
     "type: weekly-review",
@@ -304,12 +242,9 @@ export function weekReviewMarkdown(
     "---",
   ];
 
-  const rocks = plan
-    ? plan.bigRocks.map((rock) => `- [${rock.done ? "x" : " "}] ${rock.text}`)
-    : ["No plan was locked for this week."];
+  const rocks = plan ? plan.bigRocks.map((rock) => `- [${rock.done ? "x" : " "}] ${rock.text}`) : ["No plan was locked for this week."];
   const rules = (plan?.ifThenRules ?? []).map(
-    (rule, i) =>
-      `- IF ${rule.ifCue} THEN ${rule.thenAction} (${review.ruleAudits[i] ?? "no verdict"})`,
+    (rule, i) => `- IF ${rule.ifCue} THEN ${rule.thenAction} (${review.ruleAudits[i] ?? "no verdict"})`,
   );
 
   return [

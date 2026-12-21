@@ -62,9 +62,7 @@ describe("decouplingPct", () => {
     expect(decouplingPct(laps)).toBeCloseTo(0, 5);
   });
   it("is missing with one lap or a lap without heart rate", () => {
-    expect(
-      decouplingPct([{ durationSec: 1800, distanceM: 6000, avgHrBpm: 140 }]),
-    ).toBeNull();
+    expect(decouplingPct([{ durationSec: 1800, distanceM: 6000, avgHrBpm: 140 }])).toBeNull();
     expect(
       decouplingPct([
         { durationSec: 900, distanceM: 3000, avgHrBpm: null },
@@ -77,12 +75,8 @@ describe("decouplingPct", () => {
 describe("isSteadyRun", () => {
   it("needs a run over the minimum time, mostly in zones 1 and 2", () => {
     expect(isSteadyRun(run(), 25 * 60)).toBe(true);
-    expect(
-      isSteadyRun(run({ durationSec: 20 * 60, zone12Sec: 20 * 60 }), 25 * 60),
-    ).toBe(false);
-    expect(
-      isSteadyRun(run({ zone12Sec: 20 * 60, zone3Sec: 20 * 60 }), 25 * 60),
-    ).toBe(false);
+    expect(isSteadyRun(run({ durationSec: 20 * 60, zone12Sec: 20 * 60 }), 25 * 60)).toBe(false);
+    expect(isSteadyRun(run({ zone12Sec: 20 * 60, zone3Sec: 20 * 60 }), 25 * 60)).toBe(false);
     expect(isSteadyRun(run({ sport: "SWIM" }), 25 * 60)).toBe(false);
   });
   it("is not steady when zone time is missing", () => {
@@ -93,29 +87,12 @@ describe("isSteadyRun", () => {
 describe("impossibleReasons", () => {
   it("passes a normal run and swim", () => {
     expect(impossibleReasons(run())).toEqual([]);
-    expect(
-      impossibleReasons(
-        run({
-          sport: "SWIM",
-          durationSec: 1800,
-          distanceM: 1500,
-          avgHrBpm: 130,
-        }),
-      ),
-    ).toEqual([]);
+    expect(impossibleReasons(run({ sport: "SWIM", durationSec: 1800, distanceM: 1500, avgHrBpm: 130 }))).toEqual([]);
   });
   it("flags heart rates and speeds no person can hold", () => {
-    expect(impossibleReasons(run({ avgHrBpm: 260 }))).toContain(
-      "Average heart rate 260 bpm",
-    );
-    expect(impossibleReasons(run({ distanceM: 40000 }))).toContain(
-      "Pace 1:00 per km",
-    );
-    expect(
-      impossibleReasons(
-        run({ sport: "SWIM", durationSec: 300, distanceM: 1000 }),
-      ),
-    ).toContain("Pace 0:30 per 100 m");
+    expect(impossibleReasons(run({ avgHrBpm: 260 }))).toContain("Average heart rate 260 bpm");
+    expect(impossibleReasons(run({ distanceM: 40000 }))).toContain("Pace 1:00 per km");
+    expect(impossibleReasons(run({ sport: "SWIM", durationSec: 300, distanceM: 1000 }))).toContain("Pace 0:30 per 100 m");
   });
 });
 
@@ -125,13 +102,7 @@ describe("efficiencyTrend", () => {
       run({ activityId: "a", date: "2026-11-01", efficiencyFactor: 1.2 }),
       run({ activityId: "b", date: "2026-11-15", efficiencyFactor: 1.4 }),
       run({ activityId: "c", date: "2026-12-10", efficiencyFactor: 1.6 }),
-      run({
-        activityId: "d",
-        date: "2026-12-11",
-        efficiencyFactor: 2,
-        durationSec: 10 * 60,
-        zone12Sec: 10 * 60,
-      }),
+      run({ activityId: "d", date: "2026-12-11", efficiencyFactor: 2, durationSec: 10 * 60, zone12Sec: 10 * 60 }),
     ];
     const points = efficiencyTrend(sessions);
     expect(points.map((p) => p.activityId)).toEqual(["a", "b", "c"]);
@@ -142,50 +113,17 @@ describe("efficiencyTrend", () => {
 describe("weeklyIntensity", () => {
   it("adds easy, middle and hard minutes per Monday week and gives the easy share", () => {
     const weeks = weeklyIntensity([
-      run({
-        date: "2026-11-30",
-        zone12Sec: 3600,
-        zone3Sec: 600,
-        zone45Sec: 300,
-      }),
-      run({
-        activityId: "2",
-        date: "2026-12-02",
-        zone12Sec: 1800,
-        zone3Sec: 0,
-        zone45Sec: 0,
-      }),
-      run({
-        activityId: "3",
-        date: "2026-12-07",
-        zone12Sec: 600,
-        zone3Sec: 600,
-        zone45Sec: 600,
-      }),
+      run({ date: "2026-11-30", zone12Sec: 3600, zone3Sec: 600, zone45Sec: 300 }),
+      run({ activityId: "2", date: "2026-12-02", zone12Sec: 1800, zone3Sec: 0, zone45Sec: 0 }),
+      run({ activityId: "3", date: "2026-12-07", zone12Sec: 600, zone3Sec: 600, zone45Sec: 600 }),
     ]);
     expect(weeks).toEqual([
-      {
-        weekStart: "2026-11-30",
-        easyMin: 90,
-        middleMin: 10,
-        hardMin: 5,
-        easySharePct: 85.7,
-      },
-      {
-        weekStart: "2026-12-07",
-        easyMin: 10,
-        middleMin: 10,
-        hardMin: 10,
-        easySharePct: 33.3,
-      },
+      { weekStart: "2026-11-30", easyMin: 90, middleMin: 10, hardMin: 5, easySharePct: 85.7 },
+      { weekStart: "2026-12-07", easyMin: 10, middleMin: 10, hardMin: 10, easySharePct: 33.3 },
     ]);
   });
   it("skips sessions without zone data", () => {
-    expect(
-      weeklyIntensity([
-        run({ zone12Sec: null, zone3Sec: null, zone45Sec: null }),
-      ]),
-    ).toEqual([]);
+    expect(weeklyIntensity([run({ zone12Sec: null, zone3Sec: null, zone45Sec: null })])).toEqual([]);
   });
 });
 
@@ -198,13 +136,7 @@ describe("hrvRecovery", () => {
   it("gives a 7-day rolling HRV and a ±7% band around the 30-day baseline", () => {
     const points = hrvRecovery(days, "2026-11-30", 30);
     const last = points.at(-1);
-    expect(last).toMatchObject({
-      date: "2026-11-30",
-      hrv7dMs: 60,
-      bandLowMs: 55.8,
-      bandHighMs: 64.2,
-      restingHrBpm: 50,
-    });
+    expect(last).toMatchObject({ date: "2026-11-30", hrv7dMs: 60, bandLowMs: 55.8, bandHighMs: 64.2, restingHrBpm: 50 });
     expect(points).toHaveLength(30);
   });
 
@@ -225,25 +157,9 @@ describe("swimPaceSecPer100m", () => {
 describe("aerobicMilestones", () => {
   it("finds the longest run and swim and the minutes per month", () => {
     const result = aerobicMilestones([
-      run({
-        activityId: "a",
-        date: "2026-11-02",
-        distanceM: 10000,
-        durationSec: 3000,
-      }),
-      run({
-        activityId: "b",
-        date: "2026-12-02",
-        distanceM: 15000,
-        durationSec: 4800,
-      }),
-      run({
-        activityId: "c",
-        date: "2026-12-05",
-        sport: "SWIM",
-        distanceM: 2000,
-        durationSec: 2400,
-      }),
+      run({ activityId: "a", date: "2026-11-02", distanceM: 10000, durationSec: 3000 }),
+      run({ activityId: "b", date: "2026-12-02", distanceM: 15000, durationSec: 4800 }),
+      run({ activityId: "c", date: "2026-12-05", sport: "SWIM", distanceM: 2000, durationSec: 2400 }),
     ]);
     expect(result.longestRun).toEqual({ date: "2026-12-02", distanceM: 15000 });
     expect(result.longestSwim).toEqual({ date: "2026-12-05", distanceM: 2000 });
@@ -253,37 +169,19 @@ describe("aerobicMilestones", () => {
     ]);
   });
   it("is empty with no sessions", () => {
-    expect(aerobicMilestones([])).toEqual({
-      longestRun: null,
-      longestSwim: null,
-      monthlyMinutes: [],
-    });
+    expect(aerobicMilestones([])).toEqual({ longestRun: null, longestSwim: null, monthlyMinutes: [] });
   });
 });
 
 describe("daysBelowBand", () => {
   const point = (date: string, hrv7dMs: number | null) => ({
-    date,
-    hrvMs: null,
-    hrv7dMs,
-    bandLowMs: 50,
-    bandHighMs: 60,
-    restingHrBpm: null,
-    restingHrBaselineBpm: null,
+    date, hrvMs: null, hrv7dMs, bandLowMs: 50, bandHighMs: 60, restingHrBpm: null, restingHrBaselineBpm: null,
   });
   it("flags 2 or more days in a row under the band, not a single day", () => {
-    const streaks = daysBelowBand([
-      point("2026-12-01", 48),
-      point("2026-12-02", 55),
-      point("2026-12-03", 49),
-      point("2026-12-04", 47),
-      point("2026-12-05", 46),
-    ]);
+    const streaks = daysBelowBand([point("2026-12-01", 48), point("2026-12-02", 55), point("2026-12-03", 49), point("2026-12-04", 47), point("2026-12-05", 46)]);
     expect(streaks).toEqual([["2026-12-03", "2026-12-04", "2026-12-05"]]);
   });
   it("does not count missing days as low", () => {
-    expect(
-      daysBelowBand([point("2026-12-01", null), point("2026-12-02", null)]),
-    ).toEqual([]);
+    expect(daysBelowBand([point("2026-12-01", null), point("2026-12-02", null)])).toEqual([]);
   });
 });
