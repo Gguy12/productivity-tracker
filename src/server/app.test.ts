@@ -175,6 +175,7 @@ describe("export and delete", () => {
     expect(body.exportedAtUtc).toBe("2026-12-21T09:00:00.000Z");
     expect(Object.keys(body.tables).sort()).toEqual(
       [
+        "calendar_workout_events",
         "cardio_sessions",
         "daily_logs",
         "exercise_muscle_groups",

@@ -28,6 +28,8 @@ export const scheduleSchema = z.object({
       "week-start": placeSchema.optional(),
     })
     .default({}),
+  // Put LiftTrack's scheduled workouts in Google Calendar without asking each time. Turning it on is the owner's yes.
+  calendarAutoAdd: z.boolean().default(false),
 });
 export type Schedule = z.infer<typeof scheduleSchema>;
 export type ReminderTimes = Schedule["reminderTimes"];
@@ -47,6 +49,7 @@ export const DEFAULT_SCHEDULE: Schedule = {
     "week-start": { hour: 20, weekday: "saturday" },
   },
   reminderPlaces: {},
+  calendarAutoAdd: false,
 };
 
 // A clock a few minutes off, or a job that starts late, shouldn't skip a whole gap.

@@ -1,5 +1,6 @@
 import { focusItems, workingSetsLast7Days, type FocusItem } from "../../core/focus";
-import { consistencyWeeks, freeDayThisWeek, thisWeek, weightSignal, trendWeeks } from "../../core/signals";
+import { adviceText, moveAdvice, type WeekSoFar } from "../../core/move-advice";
+import { consistencyWeeks, liftSessions, thisWeek, weightSignal, trendWeeks } from "../../core/signals";
 import { fetchHome } from "../api";
 import { Card } from "../components/Card";
 import { LineChart } from "../components/LineChart";
@@ -54,7 +55,10 @@ function HomeWeek() {
     <div className="flex flex-col gap-4">
       <FocusCard items={focus} />
       <ThisWeekCard week={week} />
-      {week.missed.length > 0 && <BackOnTrackCard week={week} freeDay={freeDayThisWeek(view.scheduled, view.today)} />}
+      {week.missed.length > 0 && <BackOnTrackCard
+          week={week}
+          soFar={{ today: view.today, scheduled: view.scheduled, doneDates: [...liftSessions(view.sets), ...view.sessions].map((s) => s.date) }}
+        />}
       <ConsistencyCard weeks={consistencyWeeks(inputs, view.goals)} />
     </div>
   );
@@ -120,16 +124,14 @@ function ThisWeekCard({ week }: { week: ReturnType<typeof thisWeek> }) {
   );
 }
 
-function BackOnTrackCard({ week, freeDay }: { week: ReturnType<typeof thisWeek>; freeDay: string | null }) {
+function BackOnTrackCard({ week, soFar }: { week: ReturnType<typeof thisWeek>; soFar: WeekSoFar }) {
   return (
     <Card id="back-heading" domain="This week" title="Get back on track" domainClass="text-warning">
       <ul className="flex flex-col gap-2 text-sm">
         {week.missed.map((w) => (
           <li key={`${w.date}-${w.workoutName}`}>
             <span className="font-semibold">Missed {w.workoutName}</span> on {formatWeekday(w.date)}.{" "}
-            {freeDay === null
-              ? "The rest of the week is full: do a shorter version on your next day, or skip it and keep the plan."
-              : `${formatWeekday(freeDay)} is free: move it there, or do a shorter version.`}
+            {adviceText(moveAdvice(w, soFar), soFar.today)}
           </li>
         ))}
       </ul>

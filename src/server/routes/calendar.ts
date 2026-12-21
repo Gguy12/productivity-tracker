@@ -16,9 +16,11 @@ import { loadCardioSessions } from "../db/heart";
 import { loadSets } from "../db/lifts";
 import { loadSchedule } from "../db/lifttrack";
 import { loadPlan } from "../db/weeks";
-import { accessToken, CALENDAR_SCOPES, deleteAppEvent, insertEvent, listEvents, revoke, type CalendarResult } from "../google/google-calendar";
+import { CALENDAR_SCOPES, deleteAppEvent, insertEvent, listEvents, revoke } from "../google/google-calendar";
 import { googleConsentUrl, signedInEmailFromCode } from "../google/google-sign-in";
+import { linkedToken } from "../google/calendar-token";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
+import { syncWorkoutsToCalendar } from "../calendar-sync";
 
 const STATE_COOKIE = "calendar_state";
 const STATE_PATH = "/api/v1/auth";
@@ -27,16 +29,6 @@ const MAX_EVENT_MS = 3 * 3600 * 1000;
 
 function callbackUrl(c: AppContext): string {
   return `${new URL(c.req.url).origin}/api/v1/auth/google/calendar/callback`;
-}
-
-/** An access token for the stored link, or why there is none. */
-async function linkedToken(env: Bindings, fetcher: typeof fetch): Promise<CalendarResult<string> | null> {
-  const settings = signInSettings(env);
-  const link = await loadCalendarLink(env.DB);
-  if (!settings || !link) return null;
-  const refreshToken = await unseal(settings.sessionSecret, link.refreshTokenSealed);
-  if (refreshToken === null) return { ok: false, problem: "expired", detail: "stored token can't be opened" };
-  return accessToken({ fetch: fetcher, clientId: settings.clientId, clientSecret: settings.clientSecret }, refreshToken);
 }
 
 /** Drops the calendar link here and, where possible, at Google. Used by disconnect and by delete-all. */
@@ -208,6 +200,9 @@ export function calendarRoutes({ now, fetch: fetcher }: { now: () => Date; fetch
   });
 
   // Removes an event the app added, after the owner confirmed it. The owner's own events are refused.
+  // Runs automatic adding now, for example right after the owner turns it on, instead of at the next LiftTrack pull.
+  routes.post("/calendar/auto-sync", async (c) => c.json(await syncWorkoutsToCalendar(c.env, fetcher, now())));
+
   routes.delete("/calendar/events/:id", async (c) => {
     if (!confirmedSchema.safeParse(await c.req.json().catch(() => null)).success) return c.json({ error: "Send { confirmed: true }" }, 400);
     const token = await linkedToken(c.env, fetcher);

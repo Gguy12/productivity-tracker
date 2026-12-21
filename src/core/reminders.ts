@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { weekdayOf, type DateKey, type Weekday } from "./dates";
+import { adviceText, type MoveAdvice } from "./move-advice";
 import { inWindow } from "./places";
 import { DEFAULT_SCHEDULE, type ReminderPlaces, type ReminderTimes } from "./schedule";
 
@@ -22,6 +23,8 @@ export type ReminderState = {
   weighedInToday: boolean;
   /** Workouts scheduled yesterday with no session that day. */
   missedYesterday: string[];
+  /** Where to move the most important of them, if any. */
+  moveAdvice: MoveAdvice | null;
   /** Whether the week that Kickoff would plan now is already locked. */
   nextWeekLocked: boolean;
   /** Whether this week's Wrap-Up is saved. */
@@ -52,7 +55,8 @@ function reminderFor(kind: ReminderKind, now: LocalNow, state: ReminderState): R
       const [first, ...rest] = state.missedYesterday;
       if (first === undefined) return null;
       const what = rest.length === 0 ? first : `${first} and ${rest.length} more`;
-      return { ...base, title: `Missed ${what} yesterday`, body: "Move it to a free day this week, or do a shorter version.", url: "/#home" };
+      const body = state.moveAdvice === null ? "Move it to a free day this week, or do a shorter version." : adviceText(state.moveAdvice, now.date);
+      return { ...base, title: `Missed ${what} yesterday`, body, url: "/#home" };
     }
     case "week-end":
       return state.weekReviewed ? null : { ...base, title: "Wrap-Up", body: "Ten minutes: what happened this week and one change for the next.", url: "/#wrapup" };

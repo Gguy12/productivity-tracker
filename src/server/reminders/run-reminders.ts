@@ -1,9 +1,11 @@
 import { addDays, isValidTimeZone, localDateKey, localHour, weekStartOf, type DateKey } from "../../core/dates";
 import { dueReminders, type ReminderKind, type ReminderState } from "../../core/reminders";
-import { missedWorkouts } from "../../core/signals";
+import { adviceForMost } from "../../core/move-advice";
+import { liftSessions, missedWorkouts } from "../../core/signals";
 import { weekToPlan } from "../../core/week";
 import type { Bindings } from "../app";
 import { loadDayReadings } from "../db/checkins";
+import { loadCardioSessions } from "../db/heart";
 import { loadSets } from "../db/lifts";
 import { loadSchedule } from "../db/lifttrack";
 import { deleteSubscription, loadReminderSettings, loadSentKinds, loadSubscriptions, recordSent } from "../db/reminders";
@@ -21,16 +23,22 @@ export function vapidKeys(env: Bindings): VapidKeys | null {
 
 async function reminderState(db: SqlDatabase, today: DateKey): Promise<ReminderState> {
   const yesterday = addDays(today, -1);
-  const [readings, scheduled, sets, plan, review] = await Promise.all([
+  // The whole week is needed to say where a missed workout can go; on Sunday, yesterday was last week.
+  const since = yesterday < weekStartOf(today) ? yesterday : weekStartOf(today);
+  const [readings, scheduled, sets, cardio, plan, review] = await Promise.all([
     loadDayReadings(db, today, today),
-    loadSchedule(db, yesterday),
-    loadSets(db, yesterday),
+    loadSchedule(db, since),
+    loadSets(db, since),
+    loadCardioSessions(db),
     loadPlan(db, weekToPlan(today)),
     loadReview(db, weekStartOf(today)),
   ]);
+  const missed = missedWorkouts(scheduled, sets, today).filter((w) => w.date === yesterday);
+  const doneDates = [...liftSessions(sets).map((s) => s.date), ...cardio.filter((s) => s.date >= since).map((s) => s.date)];
   return {
     weighedInToday: readings.some((d) => d.bodyweightKg !== null),
-    missedYesterday: missedWorkouts(scheduled, sets, today).filter((w) => w.date === yesterday).map((w) => w.workoutName),
+    missedYesterday: missed.map((w) => w.workoutName),
+    moveAdvice: adviceForMost(missed, { today, scheduled, doneDates }),
     nextWeekLocked: plan?.lockedAtUtc != null,
     weekReviewed: review?.savedAtUtc != null,
   };
