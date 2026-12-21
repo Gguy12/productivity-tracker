@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { addDays, isoWeekOf, type DateKey } from "../../core/dates";
+import { addDays, isoWeekOf, WEEKDAYS, type DateKey } from "../../core/dates";
+import { MISS_REASON_LABELS, planCoachSchema, type PlanCoach } from "../../core/week-coach";
 import {
   CONSTRAINT_TAGS,
   emptyPlan,
@@ -19,7 +20,8 @@ import { formatDayLabel } from "../format";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
 import { useWeekDocument } from "../week-sync";
 
-const answerSchema = z.object({ plan: weekPlanSchema, lastUpgrade: z.string().nullable() });
+// The coach is missing offline; the plan still works without it.
+const answerSchema = z.object({ plan: weekPlanSchema, lastUpgrade: z.string().nullable(), coach: planCoachSchema.nullable().default(null) });
 type Answer = z.infer<typeof answerSchema>;
 
 const TAG_LABELS: Record<(typeof CONSTRAINT_TAGS)[number], string> = {
@@ -44,7 +46,7 @@ export function WeekStartScreen() {
     docSchema: weekPlanSchema,
     docOf: (answer) => answer.plan,
     withDoc: (answer, doc) => ({ ...answer, plan: doc }),
-    offlineAnswer: (weekStart) => ({ plan: emptyPlan(weekStart), lastUpgrade: null }),
+    offlineAnswer: (weekStart) => ({ plan: emptyPlan(weekStart), lastUpgrade: null, coach: null }),
   });
 
   if (state.kind === "loading" || plan === null) {
@@ -62,7 +64,7 @@ export function WeekStartScreen() {
   if (plan.lockedAtUtc !== null) return <LockedWeek plan={plan} onUnlock={() => { update({ ...plan, lockedAtUtc: null }, { now: true }); }} />;
 
   const ready = isReadyToLock(plan);
-  const { lastUpgrade } = state.answer;
+  const { lastUpgrade, coach } = state.answer;
   return (
     <Wizard
       domain="Week start"
@@ -73,7 +75,7 @@ export function WeekStartScreen() {
       notice={
         lastUpgrade !== null && (
           <p className="rounded-md border border-protocol/40 bg-protocol/10 px-4 py-3 text-sm">
-            <span className="font-semibold">Last week's system upgrade:</span> {lastUpgrade}
+            <span className="font-semibold">Last week's one change:</span> {lastUpgrade}
           </p>
         )
       }
@@ -82,6 +84,7 @@ export function WeekStartScreen() {
           title: "Reality check",
           content: (
             <>
+              {coach !== null && <YourNumbers coach={coach} />}
               <p className="text-sm text-muted">What will make this week harder?</p>
               <div className="flex flex-wrap gap-2">
                 {CONSTRAINT_TAGS.map((tag) => {
@@ -106,6 +109,7 @@ export function WeekStartScreen() {
                   set({ tightDaysNote });
                 }}
               />
+              <HardestDay plan={plan} set={set} />
             </>
           ),
         },
@@ -134,6 +138,7 @@ export function WeekStartScreen() {
           content: (
             <TargetsStep
               targets={plan.targets}
+              suggestion={coach?.suggestion ?? null}
               onChange={(targets) => {
                 set({ targets });
               }}
@@ -198,10 +203,20 @@ function RulesStep({ plan, set }: { plan: WeekPlan; set: (changes: Partial<WeekP
   );
 }
 
-function TargetsStep({ targets, onChange }: { targets: WeekTargets; onChange: (targets: WeekTargets) => void }) {
+function TargetsStep({ targets, suggestion, onChange }: { targets: WeekTargets; suggestion: PlanCoach["suggestion"]; onChange: (targets: WeekTargets) => void }) {
   return (
     <>
       <p className="text-sm text-muted">Pre-filled from last week.</p>
+      {suggestion !== null && suggestion.workouts !== targets.liftingSessions && (
+        <div className="flex flex-col gap-2 rounded-md border border-line p-4">
+          <p className="text-sm">
+            Realistic this week: <span className="font-mono tabular-nums">{suggestion.workouts}</span> lifting sessions. <span className="text-muted">{suggestion.why}</span>
+          </p>
+          <button type="button" className={`self-start ${SECONDARY_BUTTON}`} onClick={() => { onChange({ ...targets, liftingSessions: suggestion.workouts }); }}>
+            Use {suggestion.workouts}
+          </button>
+        </div>
+      )}
       <Stepper label="Lifting sessions" value={targets.liftingSessions} max={14} onChange={(liftingSessions) => { onChange({ ...targets, liftingSessions }); }} />
       <Stepper label="Cardio sessions" value={targets.cardioSessions} max={14} onChange={(cardioSessions) => { onChange({ ...targets, cardioSessions }); }} />
       <Stepper label="Deep work blocks" value={targets.deepWorkBlocks} max={50} onChange={(deepWorkBlocks) => { onChange({ ...targets, deepWorkBlocks }); }} />
@@ -218,6 +233,56 @@ function TargetsStep({ targets, onChange }: { targets: WeekTargets; onChange: (t
           className="min-h-11 w-28 rounded-md border border-line bg-bg px-3 text-right font-mono text-text tabular-nums focus-visible:outline-2 focus-visible:outline-text"
         />
       </label>
+    </>
+  );
+}
+
+const DAY_LABELS: Record<(typeof WEEKDAYS)[number], string> = {
+  sunday: "Sun", monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu", friday: "Fri", saturday: "Sat",
+};
+// Monday first, like the week itself.
+const WEEK_ORDER = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
+
+/** Last week from the numbers, and the miss reasons that keep coming back, before planning. */
+function YourNumbers({ coach }: { coach: PlanCoach }) {
+  const { lastWeek, recurring } = coach;
+  return (
+    <section aria-label="Your numbers" className="flex flex-col gap-1 rounded-md border border-line p-4 text-sm">
+      <p>
+        Last week: <span className="font-mono tabular-nums">{lastWeek.done}{lastWeek.goal === null ? "" : `/${lastWeek.goal}`}</span> workouts
+        {lastWeek.missed.length > 0 && `, ${lastWeek.missed.length} planned missed`}.
+      </p>
+      {recurring.length > 0 && (
+        <p className="text-muted">
+          Misses keep coming from: {recurring.map((r) => `${MISS_REASON_LABELS[r.reason].toLowerCase()} (${r.count})`).join(", ")}. Plan around it below.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function HardestDay({ plan, set }: { plan: WeekPlan; set: (changes: Partial<WeekPlan>) => void }) {
+  return (
+    <>
+      <div role="group" aria-label="Hardest day to train" className="flex flex-col gap-2">
+        <p className="text-sm">Hardest day to train</p>
+        <div className="flex flex-wrap gap-2">
+          {WEEK_ORDER.map((day) => (
+            <Chip key={day} label={DAY_LABELS[day]} pressed={plan.hardestDay === day} onToggle={() => { set({ hardestDay: plan.hardestDay === day ? null : day }); }} />
+          ))}
+        </div>
+      </div>
+      {plan.hardestDay !== null && (
+        <TextField
+          label="If that day goes wrong, my short backup workout is"
+          placeholder="20 minutes: the first two exercises only"
+          value={plan.backupPlan}
+          maxLength={200}
+          onChange={(backupPlan) => {
+            set({ backupPlan });
+          }}
+        />
+      )}
     </>
   );
 }
@@ -243,6 +308,11 @@ function LockedWeek({ plan, onUnlock }: { plan: WeekPlan; onUnlock: () => void }
             IF {rule.ifCue} THEN {rule.thenAction}
           </p>
         ))}
+        {plan.hardestDay !== null && plan.backupPlan.trim() !== "" && (
+          <p className="text-sm text-muted">
+            Backup for {DAY_LABELS[plan.hardestDay]}: {plan.backupPlan}
+          </p>
+        )}
       </section>
       <button type="button" className={`self-start ${SECONDARY_BUTTON}`} onClick={onUnlock}>
         Unlock to edit

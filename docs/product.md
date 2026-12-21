@@ -39,7 +39,7 @@ The detail behind Home: the Lifts and Heart sections below, one under the other.
 
 ## Week
 
-Week start and Week end, described below, switched at the top of the tab.
+Week start and Week end, described below, switched at the top of the tab. Week end asks one reason for each missed workout and one change for next week; Week start shows last week's numbers, reasons that keep coming back, a realistic lifting target and a backup for the hardest day.
 
 ### Lifts
 

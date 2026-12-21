@@ -207,31 +207,41 @@ export function groupSignals(all: Signal[]): SignalGroups {
   };
 }
 
-export type ThisWeek = {
+export type WeekTraining = {
   weekStart: DateKey;
+  /** Lift sessions and real cardio sessions, up to today. */
   done: number;
+  liftSessions: number;
   goal: number | null;
-  daysLeft: number;
   missed: ScheduledWorkout[];
-  next: ScheduledWorkout | null;
 };
+
+/** One week's workouts done against the goal, and the planned workouts missed before today. */
+export function weekTraining(input: SignalInputs, goals: WorkoutGoal[], weekStart: DateKey): WeekTraining {
+  const upToToday = (date: DateKey) => inWeek(date, weekStart) && date <= input.today;
+  const liftSessionCount = liftSessions(input.sets).filter((s) => upToToday(s.date)).length;
+  return {
+    weekStart,
+    done: liftSessionCount + realSessions(input.sessions).filter((s) => upToToday(s.date)).length,
+    liftSessions: liftSessionCount,
+    goal: goals.find((g) => g.weekStart === weekStart)?.goal ?? null,
+    missed: missedWorkouts(input.scheduled, input.sets, input.today).filter((w) => inWeek(w.date, weekStart)),
+  };
+}
+
+export type ThisWeek = WeekTraining & { daysLeft: number; next: ScheduledWorkout | null };
 
 /** This week so far: workouts done against the goal, what was missed and the next planned workout. */
 export function thisWeek(input: SignalInputs, goals: WorkoutGoal[]): ThisWeek {
   const weekStart = mondayOf(input.today);
-  const done =
-    liftSessions(input.sets).filter((s) => inWeek(s.date, weekStart) && s.date <= input.today).length +
-    realSessions(input.sessions).filter((s) => inWeek(s.date, weekStart) && s.date <= input.today).length;
+  const lifts = liftSessions(input.sets);
   const upcoming = input.scheduled
-    .filter((w) => w.date >= input.today && !liftSessions(input.sets).some((s) => s.date === w.date && s.workoutName === w.workoutName))
+    .filter((w) => w.date >= input.today && !lifts.some((s) => s.date === w.date && s.workoutName === w.workoutName))
     .sort((a, b) => a.date.localeCompare(b.date));
   return {
-    weekStart,
-    done,
-    goal: goals.find((g) => g.weekStart === weekStart)?.goal ?? null,
+    ...weekTraining(input, goals, weekStart),
     // Today still counts as a day left.
     daysLeft: Math.round((Date.parse(`${addDays(weekStart, 6)}T00:00:00Z`) - Date.parse(`${input.today}T00:00:00Z`)) / 86_400_000) + 1,
-    missed: missedWorkouts(input.scheduled, input.sets, input.today).filter((w) => inWeek(w.date, weekStart)),
     next: upcoming[0] ?? null,
   };
 }

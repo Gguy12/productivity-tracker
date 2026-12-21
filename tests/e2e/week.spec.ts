@@ -33,9 +33,12 @@ test("week start: write 3 big rocks and lock the week", async ({ page }) => {
   await expect(page.getByText("Ship the planner")).toBeVisible();
 });
 
-test("week end: walk the 4 steps and save the debrief", async ({ page }) => {
+test("week end: walk the 5 steps and save the debrief", async ({ page }) => {
   await page.goto("/#end");
   await expect(page.getByRole("heading", { name: /Scorecard/ })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await next(page, 1);
+  await expect(page.getByRole("heading", { name: /Misses/ })).toBeVisible();
   await expectNoAxeViolations(page);
   await next(page, 1);
   await page.getByRole("radiogroup", { name: "Focus and discipline" }).getByRole("radio", { name: "4" }).click();
