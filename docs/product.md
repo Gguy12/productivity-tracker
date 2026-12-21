@@ -1,35 +1,77 @@
 # Product
 
+Working title: APEX-OS. A personal telemetry dashboard for a hybrid athlete who is also an engineer: lifting, running, swimming, bulking, recovery and deep work in one place.
+
 ## Goal
 
-Help the owner follow a hybrid plan (lifting, running and swimming), gain weight at a sensible rate, and get stronger, with little daily effort. Later the balance shifts from bulking toward endurance events.
+Answer a few decisions fast, with little daily effort: Am I recovering? Is my bulk on pace? Am I getting stronger? Is my aerobic base growing? Did I protect my deep work? Later the balance shifts from bulking toward endurance events.
 
-## First version
+## Principles
 
-- **Today:** today's workout, today's events, and last night's recovery.
-- **Plan:** the training plan, with exercises, sets, reps and target weights.
-- **Progress:** body weight trend against target rate, strength per exercise, and endurance volume.
-- **Plan versus done:** planned and completed sessions by type, so a skipped session type is obvious.
-- **Stalls:** flag a lift that stops improving, and show what changed, such as exercise order.
-- **Week opener:** Sunday, 10 minutes at most. Last week's results and growth, then this week's plan. Workouts are added to Google Calendar after confirmation.
-- **Week closer:** Thursday, a few minutes. Friday and Saturday sessions count in the next opener. What got done, what was missed and why, and one thing to improve.
+- **Zero fluff.** Every chart answers one decision, and its title says which.
+- **Input next to outcome.** Each key number pairs something the owner controls this week (the lead) with the slow result it drives (the lag). At most 2 or 3 pairs per area.
+- **Automate passive data.** Lifts, runs, swims, sleep, HRV and resting heart rate sync on their own.
+- **Friction budget.** The daily check-in takes under 15 seconds. Each weekly review takes under 10 minutes, with a visible timer.
+- **Feel first.** The check-in asks "How do you feel, 1 to 5?" before it shows HRV and resting heart rate, so the numbers don't set the mood.
+- **Few alerts.** Recovery is flagged only after 2 or more days in a row clearly below the owner's own 7-day baseline.
+
+## Look
+
+Dark, dense and calm, like Linear, Grafana or Whoop: near-black background, 1 px bordered surfaces, Inter for text and JetBrains Mono for every number. Colors mean one thing each: blue for strength, green for cardio and heart, purple for productivity and weekly reviews, amber for warnings, red for alerts. Exact tokens live in `src/client/theme.css`; rules in `.claude/rules/ui.md`.
+
+Navigation has 5 tabs: a bottom tab bar on phones and a slim sidebar on desktop.
+
+## The 5 tabs
+
+### 1. Overview ("Mission Control")
+
+A 30-second morning and evening check.
+
+- **Daily check-in:** feel 1 to 5 (unlocks HRV, resting heart rate and a status: push, auto-regulate, or rest), plus up to 4 one-tap keystones: morning protocol done, fuel target hit, deep work blocks done, and body weight.
+- **Today:** today's session and last night's recovery.
+- **4 lead-versus-lag cards:** lean bulk (7-day rolling median weight; lead: days on calorie target), strength (4-week change in estimated one-rep max on anchor lifts; lead: sessions done), aerobic engine (Zone 2 efficiency; lead: Zone 2 minutes), deep work (focused hours; lead: weekly big rocks done). Each has a 14-day sparkline.
+- **Hybrid load timeline:** 14 days of muscular load (hard sets) and cardio load, with the 7-day HRV line in its normal band. A dot marks a run within 12 to 24 hours of heavy legs.
+- **This week's focus:** the 3 big rocks and up to 2 if-then rules from Week start.
+- **12-week consistency map:** lifts, cardio, morning protocol, calories and deep work, without punishing one missed day.
+
+### 2. Lifts
+
+- **Anchor lifts:** estimated one-rep max (Epley: weight × (1 + reps / 30)) over time, with the top set and personal records. Toggle absolute kg or kg per body weight.
+- **Bulk efficiency:** 7-day body weight next to a combined strength index, to check that weight gain becomes strength.
+- **Effective sets per muscle group:** working sets at RPE 7 or more in the last 7 days, against a target band. Grey under, blue in range, amber over.
+- **Recent sessions:** date, split, duration, working sets, average RPE and records. A row opens to show every set.
+- Timeframe: 4 weeks, 12 weeks, 6 months or all. Import from LiftTrack.
+
+### 3. Heart
+
+- **Aerobic efficiency:** speed per heartbeat on steady Zone 2 runs over 25 minutes, with a 4-week trend.
+- **Cardiac drift:** first half versus second half of steady runs over 30 minutes, against a 5% line. Runs on lifting days are tagged.
+- **Intensity split:** weekly easy, middle and hard minutes, with the easy share shown so easy runs stay easy.
+- **Recovery:** 30 days of HRV (7-day rolling, in a personal baseline band) and resting heart rate.
+- **Swim:** distance, pace per 100 m and drill tags. **Milestones:** longest run, longest swim and monthly aerobic volume toward long-term events.
+- Filters: sport (all, run, swim) and timeframe.
+
+### 4. Week start (under 10 minutes)
+
+Four steps in one column, with a timer:
+
+1. **Reality check:** chips for the week's friction (normal, heavy work or commute, travel or duty, late nights, deload) and a line on which days are tight.
+2. **3 big rocks:** one each for work or study, training and fuel, and personal life. Never more than 3.
+3. **If-then rules:** at most 2, each an obstacle with a concrete fallback.
+4. **Targets:** lifting sessions, cardio sessions, daily calories and deep work blocks, pre-filled from last week. Then lock the week; it shows on Overview. Workouts go to Google Calendar only after the owner confirms them.
+
+Last week's "one system upgrade" shows at the top.
+
+### 5. Week end (under 10 minutes)
+
+1. **Scorecard (automatic):** lifts and records, Zone 2 minutes and efficiency, 7-day weight and change, HRV against baseline, big rocks done.
+2. **Diagnosis:** energy, training quality and focus, 1 to 5 each, and 2 or 3 sentences on what collided.
+3. **Rule audit and reflection:** keep, change or drop each rule. Biggest win, biggest friction, and one system upgrade for next week.
+4. **Close:** save the review, or copy it as Markdown for a notes app.
 
 ## Where it is used
 
-Both reviews happen on a phone, on a train. They must work one-handed and without signal: data is saved on the phone beforehand, and answers sync later.
-
-## Training rules to build in
-
-Ideas adopted from an outside review (2026-12-21). Numbers below are starting rules, tuned once real data exists.
-
-- **Input next to outcome:** each progress view pairs what the owner controls this week with the slow result it drives. Effective hard sets lead strength (estimated one-rep max); Zone 2 minutes lead aerobic efficiency; days on target weight-gain intake lead the 7-day rolling body weight.
-- **Feel first:** Today asks "How do you feel, 1 to 5?" with one tap before it shows HRV and resting heart rate, so the numbers don't set the mood.
-- **Few alerts:** recovery is flagged only after 2 or more days in a row with HRV clearly below its own 7-day baseline. One bad night is not an alert.
-- **Strength:** estimated one-rep max per main lift (Epley: weight × (1 + reps / 30)), and weekly hard sets per muscle group against a target range, with a warning above it.
-- **Endurance:** aerobic efficiency on steady runs (speed per heartbeat), cardiac drift between the first and second half of long runs (aim under 5%), and the weekly share of easy versus hard minutes.
-- **Hybrid clashes:** mark a run within 24 hours of heavy leg training, so a poor run has its likely reason next to it.
-- **Week opener:** at most 2 "if this happens, then I do that" rules for the week's likely obstacles, besides the plan.
-- **Week closer:** one tap per rule (keep, change, drop), the week's biggest win and friction, and one change for next week that shows up in the next opener.
+Reviews often happen on a phone, on a train. They must work one-handed and without signal: data is saved on the phone beforehand, and answers sync later.
 
 ## Advice
 
@@ -37,13 +79,12 @@ Fixed, tested rules. Each suggestion shows its reason and can be rejected. AI ma
 
 ## Not in the first version
 
-Calorie logging, photos, tasks and habits, multiple users, Hebrew, AI, watch app.
-
-Also left out from the same review: deep work and study tracking, a multi-chart dashboard (we keep one question per screen), Next.js and a paid database (we keep the free Cloudflare setup), and Markdown export of reviews (maybe later).
+Full calorie and macro logging (only "target hit" for now), photos, multiple users, Hebrew, AI, the Garmin watch app, Strava, and keyboard shortcuts (they come with polish).
 
 ## Still needed from the owner
 
 - Injuries or limits
 - Rough dates for the weight goal and endurance events
+- Personal targets (goal weight, calories, sets per muscle group)
 
 Real answers go in `/data/`, never in this public repo.
