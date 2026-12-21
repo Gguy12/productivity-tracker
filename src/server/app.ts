@@ -1,8 +1,8 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { checkInPatchSchema, type CheckInView } from "../core/checkin";
-import { addDays, isDateKey, isValidTimeZone, localDateKey, type DateKey } from "../core/dates";
+import { addDays, isDateKey } from "../core/dates";
 import { workoutForDay } from "../core/plan";
 import { recoveryBaselineFor } from "../core/readiness";
 import type { TodayView } from "../core/today";
@@ -13,7 +13,9 @@ import { deleteOwnerData, exportOwnerData } from "./db/owner-data";
 import type { SqlDatabase } from "./db/sql";
 import { DEMO_PLAN, DEMO_RECOVERY, DEMO_RECOVERY_BASELINE, DEMO_SYNC_AGE_SEC } from "./demo/demo-data";
 import { googleSignInUrl, signedInEmailFromCode } from "./google/google-sign-in";
+import { BAD_TIME_ZONE, ownerDay, type AppContext } from "./owner-day";
 import { isPublicRoute } from "./public-routes";
+import { weekRoutes } from "./routes/weeks";
 
 export type Bindings = {
   DEMO_MODE: string;
@@ -32,7 +34,6 @@ type AppOptions = {
   fetch: typeof fetch;
 };
 
-type AppContext = Context<{ Bindings: Bindings }>;
 
 const SESSION_COOKIE = "session";
 const STATE_COOKIE = "oauth_state";
@@ -59,14 +60,6 @@ function notSetUp(c: AppContext) {
 
 function callbackUrl(c: AppContext): string {
   return `${new URL(c.req.url).origin}/api/v1/auth/google/callback`;
-}
-
-const BAD_TIME_ZONE = { error: "Server setting OWNER_TIME_ZONE is not a valid time zone" } as const;
-
-/** The owner's calendar day at this instant, or null if the time zone setting is broken. */
-function ownerDay(c: AppContext, instant: Date): DateKey | null {
-  const timeZone = c.env.OWNER_TIME_ZONE;
-  return isValidTimeZone(timeZone) ? localDateKey(instant, timeZone) : null;
 }
 
 const deleteRequestSchema = z.object({ confirm: z.literal(DELETE_CONFIRMATION) });
@@ -187,6 +180,8 @@ export function createApp({ now, fetch }: AppOptions) {
     if (!patch.success) return c.json({ error: "Invalid check-in", issues: patch.error.issues }, 400);
     return c.json(await saveCheckIn(c.env.DB, date, patch.data, now()));
   });
+
+  app.route("/weeks", weekRoutes(now));
 
   app.get("/export", async (c) => {
     const instant = now();

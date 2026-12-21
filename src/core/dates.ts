@@ -63,3 +63,9 @@ export function isDateKey(text: string): boolean {
   if (!DATE_KEY_PATTERN.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00Z`))) return false;
   return addDays(text, 0) === text;
 }
+
+/** The Monday that starts the ISO week holding this day. */
+export function mondayOf(dateKey: DateKey): DateKey {
+  const mondayBasedWeekday = (utcMidnight(dateKey).getUTCDay() + 6) % 7;
+  return addDays(dateKey, -mondayBasedWeekday);
+}

@@ -22,17 +22,17 @@ One milestone per session where possible. Each ends tested and usable. The boxes
    - [x] Status badge: push, auto-regulate or rest, with the numbers behind it
    - [x] Keystones: morning protocol, fuel target hit, deep work blocks (done; planned count comes with week start), body weight input
    - [x] Whole check-in under 15 seconds; works offline and syncs later
-5. [ ] **Week start and week end**
-   - [ ] Shared wizard: one 720 px column, 4-step progress bar, elapsed timer with target
-   - [ ] Start 1: friction chips and a line on tight days
-   - [ ] Start 2: exactly 3 big rocks (work or study, training and fuel, personal)
-   - [ ] Start 3: at most 2 if-then rules (obstacle, if, then)
-   - [ ] Start 4: targets pre-filled from last week, then lock the week; last week's system upgrade shown on top
-   - [ ] End 1: automatic scorecard (lifts and records, muscle groups under target, Zone 2 versus harder minutes, efficiency and drift, 7-day weight and change, calorie compliance, HRV against baseline, keystone %, big rocks done). Parts whose data comes later show as missing.
-   - [ ] End 2: energy, training quality and focus 1 to 5, plus a short diagnosis
-   - [ ] End 3: keep, tweak or drop each rule; win, friction, one system upgrade
-   - [ ] End 4: save, and copy as Markdown with YAML front matter for Obsidian
-   - [ ] Both work offline on the phone and sync later
+5. [x] **Week start and week end**
+   - [x] Shared wizard: one 720 px column, 4-step progress bar, elapsed timer with target
+   - [x] Start 1: friction chips and a line on tight days
+   - [x] Start 2: exactly 3 big rocks (work or study, training and fuel, personal)
+   - [x] Start 3: at most 2 if-then rules (obstacle, if, then)
+   - [x] Start 4: targets pre-filled from last week, then lock the week; last week's system upgrade shown on top
+   - [x] End 1: automatic scorecard (lifts and records, muscle groups under target, Zone 2 versus harder minutes, efficiency and drift, 7-day weight and change, calorie compliance, HRV against baseline, keystone %, big rocks done). Parts whose data comes later show as missing.
+   - [x] End 2: energy, training quality and focus 1 to 5, plus a short diagnosis
+   - [x] End 3: keep, tweak or drop each rule; win, friction, one system upgrade
+   - [x] End 4: save, and copy as Markdown with YAML front matter for Obsidian
+   - [x] Both work offline on the phone and sync later
 6. [ ] **Lifts tab and LiftTrack import**
    - [ ] Import from LiftTrack (connection, or CSV drag-and-drop); safe to repeat (date, exercise, set number)
    - [ ] Exercise-to-muscle-group list, editable by the owner
@@ -70,3 +70,4 @@ Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 - **1 Foundation (2026-12-21):** app shell with the 5-tab navigation (bottom bar on phones, sidebar on desktop) in the PRD look. Overview shows today's session, last night's recovery and data age on demo data; the other tabs say which milestone builds them. API at `/api/v1`; `/health` is the only public route (`src/server/public-routes.ts`). Every other route answers 401 unless `DEMO_MODE` is `"true"`, which it is for now; milestone 3 must turn it off once login exists. Not deployed yet.
 - **3 Login and database (2026-12-21):** Sign in with Google, limited to `OWNER_EMAIL`; a signed cookie keeps a device signed in for 30 days. Setup steps and secrets are in `docs/setup.md`. Tables are in `migrations/0001_initial.sql`. Server code takes a small `SqlDatabase` interface (`src/server/db/sql.ts`), so API tests run against a real in-memory SQLite with the same migrations (`src/server/testing/test-database.ts`). Account screen (`#account`): export as JSON, delete all after typing DELETE, sign out. Not deployed yet: needs the Google client and secrets first.
 - **4 Daily check-in (2026-12-21):** top of Overview (`CheckInStrip`). Status rule in `src/core/readiness.ts`: one warning sign means auto-regulate, two mean rest. Signs: feel 2 or less, 7-day HRV more than 7% under its 30-day mean, resting HR 5+ bpm over its 30-day mean. Needs 3 HRV readings in 7 days and 10 in 30, otherwise the number shows as missing. API: `GET /api/v1/checkin/today`, `PUT /api/v1/checkin/:date` (partial, today or earlier). Offline: changes wait in `localStorage` (`checkin-outbox.ts`) and are sent when back online. HRV and resting HR stay missing until the Garmin sync (milestone 7); demo mode shows made-up ones. The fuel target number and planned deep work blocks come from the week plan (milestone 5).
+- **5 Week start and week end (2026-12-21):** both tabs are 4-step wizards (`components/Wizard.tsx`) with a timer. Rules, scorecard and Markdown are in `src/core/week.ts`. Week start plans the coming week from Saturday on, otherwise this week. Week end reviews last week on Monday, otherwise this week. API: `GET /api/v1/weeks/current`, `GET|PUT /api/v1/weeks/:monday/plan` and `/review` (whole documents; a locked plan needs 3 rocks and complete rules). Edits save as you type, through a `localStorage` outbox (`week-sync.ts`, generic `outbox.ts`), and the last answers are cached for offline use. The scorecard shows lifts and cardio as missing until milestones 6 and 7 add them. Primary buttons now use dark text on purple for AA contrast.

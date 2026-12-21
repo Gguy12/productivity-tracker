@@ -1,9 +1,11 @@
 import { CircleUser } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
 import { AccountScreen } from "./screens/AccountScreen";
 import { NotBuiltScreen } from "./screens/NotBuiltScreen";
 import { OverviewScreen } from "./screens/OverviewScreen";
+import { WeekEndScreen } from "./screens/WeekEndScreen";
+import { WeekStartScreen } from "./screens/WeekStartScreen";
 import { TABS, tabFromHash, type Tab } from "./tabs";
 
 const ACCOUNT_HASH = "#account";
@@ -42,18 +44,23 @@ export function App() {
           </div>
         </header>
         <main className="mx-auto max-w-xl px-5 pt-6 pb-[calc(theme(spacing.24)+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pb-8">
-          {onAccount ? (
-            <AccountScreen reload={reloadPage} />
-          ) : tab.milestone === null ? (
-            <OverviewScreen />
-          ) : (
-            <NotBuiltScreen tab={tab} />
-          )}
+          {onAccount ? <AccountScreen reload={reloadPage} /> : <TabScreen tab={tab} />}
         </main>
       </div>
       <BottomTabBar current={onAccount ? null : tab} />
     </div>
   );
+}
+
+const BUILT_SCREENS: Record<string, () => ReactNode> = {
+  overview: () => <OverviewScreen />,
+  start: () => <WeekStartScreen />,
+  end: () => <WeekEndScreen />,
+};
+
+function TabScreen({ tab }: { tab: Tab }) {
+  const screen = BUILT_SCREENS[tab.id];
+  return screen ? screen() : <NotBuiltScreen tab={tab} />;
 }
 
 function AccountLink({ active, withLabel = false }: { active: boolean; withLabel?: boolean }) {

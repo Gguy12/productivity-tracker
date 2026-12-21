@@ -1,17 +1,17 @@
-import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { applyPatch, EMPTY_CHECK_IN, type CheckIn, type CheckInPatch, type CheckInView } from "../../core/checkin";
 import { localDateKey } from "../../core/dates";
 import { percentChange, readinessFor, type ReadinessStatus, type RecoveryBaseline } from "../../core/readiness";
 import { CheckInRejectedError, fetchCheckIn, saveCheckIn } from "../api";
 import { flushOutbox, pendingPatches, queuePatch } from "../checkin-outbox";
+import { ScorePicker } from "../components/ScorePicker";
+import { Stepper } from "../components/Stepper";
+import { SyncNote, type SyncState } from "../components/SyncNote";
 
-const FEELS = [1, 2, 3, 4, 5] as const;
 const MIN_WEIGHT_KG = 20;
 const MAX_WEIGHT_KG = 300;
 const MISSING_RECOVERY: RecoveryBaseline = { hrv7dMs: null, hrvBaselineMs: null, restingHrBpm: null, restingHrBaselineBpm: null };
 
-type SyncState = "idle" | "saving" | "saved" | "waiting";
 type Loaded = { kind: "loading" } | { kind: "ready"; view: CheckInView; offline: boolean };
 
 function deviceToday(): string {
@@ -105,57 +105,18 @@ export function CheckInStrip() {
       </header>
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-7">
-          <FeelPicker feel={checkIn.feel} onPick={(feel) => { change({ feel }); }} />
+          <ScorePicker
+            label="How do you feel?"
+            value={checkIn.feel}
+            onPick={(feel) => {
+              change({ feel });
+            }}
+          />
           <Readiness feel={checkIn.feel} recovery={recovery} />
         </div>
         <Keystones checkIn={checkIn} onChange={change} />
       </div>
     </section>
-  );
-}
-
-function SyncNote({ state }: { state: SyncState }) {
-  const text = {
-    idle: "",
-    saving: "Saving…",
-    saved: "Saved",
-    waiting: "Saved on this device. It will sync when you're back online.",
-  }[state];
-  return (
-    <p role="status" className={`text-right text-xs ${state === "waiting" ? "text-warning" : "text-muted"}`}>
-      {text}
-    </p>
-  );
-}
-
-function FeelPicker({ feel, onPick }: { feel: number | null; onPick: (feel: number) => void }) {
-  return (
-    <div role="radiogroup" aria-labelledby="feel-label" className="flex flex-col gap-2">
-      <p id="feel-label" className="text-sm">
-        How do you feel?
-      </p>
-      <div className="flex gap-2">
-        {FEELS.map((value) => {
-          const checked = feel === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              onClick={() => {
-                onPick(value);
-              }}
-              className={`min-h-11 flex-1 rounded-full border font-mono text-base tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text ${
-                checked ? "border-protocol bg-protocol font-bold text-text" : "border-line text-muted hover:text-text"
-              }`}
-            >
-              {value}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 
@@ -236,8 +197,24 @@ function Keystones({ checkIn, onChange }: { checkIn: CheckIn; onChange: (patch: 
         <Toggle label="Morning protocol" on={checkIn.morningProtocolDone === true} onToggle={(on) => { onChange({ morningProtocolDone: on }); }} />
         <Toggle label="Fuel target hit" on={checkIn.fuelTargetHit === true} onToggle={(on) => { onChange({ fuelTargetHit: on }); }} />
       </div>
-      <DeepWorkCounter blocks={checkIn.deepWorkBlocks ?? 0} onChange={(deepWorkBlocks) => { onChange({ deepWorkBlocks }); }} />
-      <WeightInput weightKg={checkIn.bodyweightKg} onSave={(bodyweightKg) => { onChange({ bodyweightKg }); }} />
+      <Stepper
+        label={
+          <>
+            <span className="text-protocol">Deep work</span> blocks
+          </>
+        }
+        value={checkIn.deepWorkBlocks ?? 0}
+        max={24}
+        onChange={(deepWorkBlocks) => {
+          onChange({ deepWorkBlocks });
+        }}
+      />
+      <WeightInput
+        weightKg={checkIn.bodyweightKg}
+        onSave={(bodyweightKg) => {
+          onChange({ bodyweightKg });
+        }}
+      />
     </div>
   );
 }
@@ -259,27 +236,6 @@ function Toggle({ label, on, onToggle }: { label: string; on: boolean; onToggle:
       </span>
       {label}
     </button>
-  );
-}
-
-function DeepWorkCounter({ blocks, onChange }: { blocks: number; onChange: (blocks: number) => void }) {
-  const stepClass =
-    "flex size-11 items-center justify-center rounded-md border border-line text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-text";
-  return (
-    <div role="group" aria-labelledby="deep-work-label" className="flex items-center justify-between gap-3">
-      <span id="deep-work-label" className="text-sm">
-        <span className="text-protocol">Deep work</span> blocks
-      </span>
-      <span className="flex items-center gap-2">
-        <button type="button" aria-label="One less" className={stepClass} onClick={() => { onChange(Math.max(0, blocks - 1)); }}>
-          <Minus aria-hidden="true" className="size-4" />
-        </button>
-        <span className="w-8 text-center font-mono text-base font-bold tabular-nums">{blocks}</span>
-        <button type="button" aria-label="One more" className={stepClass} onClick={() => { onChange(blocks + 1); }}>
-          <Plus aria-hidden="true" className="size-4" />
-        </button>
-      </span>
-    </div>
   );
 }
 
