@@ -86,7 +86,7 @@ export function HeartScreen({ now = new Date() }: { now?: Date }) {
               <Chip key={s.label} label={s.label} pressed={s.label === sportFilter} onToggle={() => { setSportFilter(s.label); }} />
             ))}
           </div>
-          <div role="group" aria-label="Timeframe" className="flex gap-2">
+          <div role="group" aria-label="Heart timeframe" className="flex gap-2">
             {TIMEFRAMES.map((t) => (
               <Chip key={t.label} label={t.label} pressed={t.label === timeframe} onToggle={() => { setTimeframe(t.label); }} />
             ))}

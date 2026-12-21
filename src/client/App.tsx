@@ -5,11 +5,9 @@ import { SyncStatusNote } from "./components/SyncStatusNote";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { AccountScreen } from "./screens/AccountScreen";
 import { focusCheckIn } from "./screens/CheckInStrip";
-import { HeartScreen } from "./screens/HeartScreen";
-import { LiftsScreen } from "./screens/LiftsScreen";
-import { OverviewScreen } from "./screens/OverviewScreen";
-import { WeekEndScreen } from "./screens/WeekEndScreen";
-import { WeekStartScreen } from "./screens/WeekStartScreen";
+import { HomeScreen } from "./screens/HomeScreen";
+import { TrendsScreen } from "./screens/TrendsScreen";
+import { WeekScreen } from "./screens/WeekScreen";
 import { shortcutHash } from "./shortcuts";
 import { CHECKIN_HASH, TABS, tabFromHash, type Tab, type TabId } from "./tabs";
 
@@ -36,7 +34,7 @@ function useShortcuts(): void {
       if (hash === null) return;
       event.preventDefault();
       window.location.hash = hash;
-      // Already on Overview, the check-in is on screen and can take focus now.
+      // Already on Home, the check-in is on screen and can take focus now.
       if (hash === CHECKIN_HASH) focusCheckIn();
     };
     window.addEventListener("keydown", onKeyDown);
@@ -82,7 +80,7 @@ export function App() {
           </div>
         </header>
         <main className="mx-auto max-w-xl px-5 pt-6 pb-[calc(theme(spacing.24)+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pb-8">
-          {onAccount ? <AccountScreen reload={reloadPage} /> : <TabScreen tab={tab} />}
+          {onAccount ? <AccountScreen reload={reloadPage} /> : <TabScreen tab={tab} hash={hash} />}
         </main>
       </div>
       <BottomTabBar current={onAccount ? null : tab} />
@@ -90,16 +88,14 @@ export function App() {
   );
 }
 
-const SCREENS: Record<TabId, () => ReactNode> = {
-  overview: () => <OverviewScreen />,
-  lifts: () => <LiftsScreen />,
-  heart: () => <HeartScreen />,
-  start: () => <WeekStartScreen />,
-  end: () => <WeekEndScreen />,
+const SCREENS: Record<TabId, (hash: string) => ReactNode> = {
+  home: () => <HomeScreen />,
+  trends: () => <TrendsScreen />,
+  week: (hash) => <WeekScreen hash={hash} />,
 };
 
-function TabScreen({ tab }: { tab: Tab }) {
-  return SCREENS[tab.id]();
+function TabScreen({ tab, hash }: { tab: Tab; hash: string }) {
+  return SCREENS[tab.id](hash);
 }
 
 function AccountLink({ active, withLabel = false }: { active: boolean; withLabel?: boolean }) {

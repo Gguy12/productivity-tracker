@@ -19,22 +19,29 @@ Answer a few decisions fast, with little daily effort: Am I recovering? Is my bu
 
 Dark, dense and calm, like Linear, Grafana or Whoop: near-black background, 1 px bordered surfaces, Inter for text and JetBrains Mono for every number. Colors mean one thing each: blue for strength, green for cardio and heart, purple for productivity and weekly reviews, amber for warnings, red for alerts. Exact tokens live in `src/client/theme.css`; rules in `.claude/rules/ui.md`.
 
-Navigation has 5 tabs: a bottom tab bar on phones and a slim, collapsible sidebar on desktop with sync status at the bottom. Dark by default; a light mode is optional.
+Navigation has 3 tabs: Home, Trends and Week. A bottom tab bar on phones and a slim, collapsible sidebar on desktop with sync status at the bottom. Dark by default; a light mode is optional.
 
-## The 5 tabs
+The goal is consistency, not a dashboard of everything. Home shows only what helps do the next workout, shows something slipping, or shows something exceptional against the owner's own normal.
 
-### 1. Overview ("Mission Control")
+## Home
 
-A 30-second morning and evening check.
+- **Daily check-in:** feel 1 to 5 (unlocks HRV, resting heart rate and a status: push, auto-regulate, or rest), morning protocol, fuel target and body weight.
+- **This week:** workouts done against the LiftTrack weekly goal, days left, and the next planned workout.
+- **Get back on track:** each workout missed this week, with the first free day to move it to.
+- **Slipping and Exceptional:** up to 3 trends each, worst or best first. Each trend compares the last 2 finished weeks with the 6 weeks before them, and shows the numbers. Trends: workouts done, planned workouts missed, working sets, volume per lift session, sets per muscle group, cardio minutes, days weighed in, body weight (judged by its lean-bulk rate), resting heart rate and HRV (`src/core/signals.ts`).
+- **Consistency:** workouts done against the goal for the last 12 weeks.
+- **Numbers to check:** sessions that can't be right (for example a Zone 2 run at a racing pace), kept out of the trends.
+- Steady trends and those without enough data fold away.
 
-- **Daily check-in:** feel 1 to 5 (unlocks HRV, resting heart rate and a status: push, auto-regulate, or rest), plus up to 4 one-tap keystones: morning protocol done, fuel target hit, deep work blocks done, and body weight.
-- **Today:** today's session and last night's recovery.
-- **4 lead-versus-lag cards:** lean bulk (7-day rolling median weight; lead: days on calorie target), strength (4-week change in estimated one-rep max on anchor lifts; lead: sessions done), aerobic engine (Zone 2 efficiency; lead: Zone 2 minutes), deep work (focused hours; lead: weekly big rocks done). Each has a 14-day sparkline.
-- **Hybrid load timeline:** 14 days of muscular load (hard sets) and cardio load, with the 7-day HRV line in its normal band. A dot marks a run within 12 to 24 hours of heavy legs.
-- **This week's focus:** the 3 big rocks (checkable) and up to 2 if-then rules from Week start.
-- **12-week consistency map:** toggleable rows for lifts, cardio, morning protocol, calories and deep work, without punishing one missed day.
+## Trends
 
-### 2. Lifts
+The detail behind Home: the Lifts and Heart sections below, one under the other.
+
+## Week
+
+Week start and Week end, described below, switched at the top of the tab.
+
+### Lifts
 
 - **Anchor lifts:** estimated one-rep max (Epley: weight × (1 + reps / 30)) over time, with the top set (weight × reps @ RPE) and personal record badges. Toggle absolute kg or kg per body weight.
 - **Bulk efficiency:** 7-day body weight next to a combined strength index, to check that weight gain becomes strength.
@@ -42,7 +49,7 @@ A 30-second morning and evening check.
 - **Recent sessions:** date, split, duration, working sets, average RPE and records. A row opens to show every set.
 - Timeframe: 4 weeks, 12 weeks, 6 months or all. Import from LiftTrack.
 
-### 3. Heart
+### Heart
 
 - **Aerobic efficiency:** speed per heartbeat on steady Zone 2 runs over 25 minutes, with a 4-week trend.
 - **Cardiac drift:** first half versus second half of steady runs over 30 minutes, against a 5% line. Runs on lifting days are tagged.
@@ -51,18 +58,18 @@ A 30-second morning and evening check.
 - **Swim:** distance, pace per 100 m and drill tags. **Milestones:** longest run, longest swim and monthly aerobic volume toward long-term events.
 - Filters: sport (all, run, swim) and timeframe.
 
-### 4. Week start (under 10 minutes)
+### Week start (under 10 minutes)
 
 Four steps in one column, with a timer:
 
 1. **Reality check:** chips for the week's friction (normal, heavy work or commute, travel or duty, late nights, deload) and a line on which days are tight.
 2. **3 big rocks:** one each for work or study, training and fuel, and personal life. Never more than 3.
 3. **If-then rules:** at most 2, each an obstacle with a concrete fallback.
-4. **Targets:** lifting sessions, cardio sessions, daily calories and deep work blocks, pre-filled from last week. Then lock the week; it shows on Overview. Workouts go to Google Calendar only after the owner confirms them.
+4. **Targets:** lifting sessions, cardio sessions, daily calories and deep work blocks, pre-filled from last week. Then lock the week. Workouts go to Google Calendar only after the owner confirms them.
 
 Last week's "one system upgrade" shows at the top.
 
-### 5. Week end (under 10 minutes)
+### Week end (under 10 minutes)
 
 1. **Scorecard (automatic):** lifts and records, muscle groups under target, Zone 2 versus harder minutes, efficiency and drift, 7-day weight and change, calorie compliance, HRV against baseline, keystone %, big rocks done.
 2. **Diagnosis:** energy, training quality and focus, 1 to 5 each, and 2 or 3 sentences on what collided.

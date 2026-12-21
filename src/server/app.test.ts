@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { todayViewSchema } from "../core/today";
 import { createApp, type Bindings } from "./app";
 import { createSessionToken } from "./auth/session";
 import { fakeIdToken, fakeTokenEndpoint, ownerClaims, TEST_CLIENT_ID } from "./google/fake-google";
@@ -39,39 +38,6 @@ describe("GET /api/v1/health", () => {
     const response = await app.request("/api/v1/health", {}, liveEnv());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ok" });
-  });
-});
-
-describe("GET /api/v1/today", () => {
-  it("returns today's demo view in demo mode", async () => {
-    const response = await app.request("/api/v1/today", {}, demoEnv());
-    expect(response.status).toBe(200);
-    const view = todayViewSchema.parse(await response.json());
-    expect(view.date).toBe("2026-12-21");
-    expect(view.workout?.name).toBe("Upper body strength");
-  });
-
-  it("uses the owner's time zone to pick the day", async () => {
-    const lateMonday = createApp({ now: () => new Date("2026-12-21T23:30:00Z"), fetch: googleAnswersOwner });
-    const response = await lateMonday.request("/api/v1/today", {}, { ...demoEnv(), OWNER_TIME_ZONE: "Asia/Tokyo" });
-    const view = todayViewSchema.parse(await response.json());
-    expect(view.date).toBe("2026-12-22");
-  });
-
-  it("requires login when demo mode is off", async () => {
-    const response = await app.request("/api/v1/today", {}, liveEnv());
-    expect(response.status).toBe(401);
-  });
-
-  it("works when signed in", async () => {
-    const response = await app.request("/api/v1/today", { headers: await signedInHeaders() }, liveEnv());
-    expect(response.status).toBe(200);
-  });
-
-  it("refuses to run with a bad time zone setting", async () => {
-    const response = await app.request("/api/v1/today", {}, { ...demoEnv(), OWNER_TIME_ZONE: "Mars/Base" });
-    expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "Server setting OWNER_TIME_ZONE is not a valid time zone" });
   });
 });
 

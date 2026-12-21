@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("the daily check-in reveals readiness after one tap and is still there after a reload", async ({ page }) => {
   await page.goto("/");
-  // Overview also has a "Morning protocol" chip in the consistency map, so look inside the check-in only.
+  // Look inside the check-in only, so a word elsewhere on Home can't match.
   const checkIn = page.getByRole("region", { name: /Check-in/ });
   await expect(page.getByText("Tap how you feel first")).toBeVisible();
 

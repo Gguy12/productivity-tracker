@@ -6,7 +6,6 @@ import { percentChange, readinessFor, type ReadinessStatus, type RecoveryBaselin
 import { CheckInRejectedError, fetchCheckIn, saveCheckIn } from "../api";
 import { flushOutbox, pendingPatches, queuePatch } from "../checkin-outbox";
 import { ScorePicker } from "../components/ScorePicker";
-import { Stepper } from "../components/Stepper";
 import { SyncNote, type SyncState } from "../components/SyncNote";
 
 const MIN_WEIGHT_KG = 20;
@@ -236,18 +235,6 @@ function Keystones({ checkIn, onChange }: { checkIn: CheckIn; onChange: (patch: 
         <Toggle label="Morning protocol" on={checkIn.morningProtocolDone === true} onToggle={(on) => { onChange({ morningProtocolDone: on }); }} />
         <Toggle label="Fuel target hit" on={checkIn.fuelTargetHit === true} onToggle={(on) => { onChange({ fuelTargetHit: on }); }} />
       </div>
-      <Stepper
-        label={
-          <>
-            <span className="text-protocol">Deep work</span> blocks
-          </>
-        }
-        value={checkIn.deepWorkBlocks ?? 0}
-        max={24}
-        onChange={(deepWorkBlocks) => {
-          onChange({ deepWorkBlocks });
-        }}
-      />
       <WeightInput
         weightKg={checkIn.bodyweightKg}
         onSave={(bodyweightKg) => {

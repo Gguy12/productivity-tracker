@@ -22,7 +22,8 @@ test("a Garmin sync fills the Heart tab, and syncing again adds nothing", async 
   await page.getByRole("button", { name: "Swim" }).click();
   expect(await page.getByRole("region", { name: /Recent swims/ }).getByRole("row").count()).toBe(swimRows);
 
-  await page.getByRole("button", { name: "All", exact: true }).click();
+  // Trends also holds the Lifts timeframe, which has its own "All".
+  await page.getByRole("group", { name: "Sport" }).getByRole("button", { name: "All", exact: true }).click();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

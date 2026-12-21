@@ -17,32 +17,45 @@ afterEach(() => {
 });
 
 describe("App navigation", () => {
-  it("opens on Overview and marks it as the current tab", () => {
+  it("opens on Home and marks it as the current tab", () => {
     render(<App />);
-    const overviewLinks = screen.getAllByRole("link", { name: "Overview" });
-    for (const link of overviewLinks) expect(link).toHaveAttribute("aria-current", "page");
-    expect(screen.getByText("Loading today…")).toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: "Home" })) expect(link).toHaveAttribute("aria-current", "page");
+    expect(screen.getByText("Loading trends…")).toBeInTheDocument();
   });
 
-  it("switches to another tab and marks it as current", async () => {
+  it("has exactly three tabs: Home, Trends and Week", () => {
     render(<App />);
-    const [firstHeartLink] = screen.getAllByRole("link", { name: "Heart" });
-    if (firstHeartLink === undefined) throw new Error("No Heart link");
-    await userEvent.click(firstHeartLink);
+    const tabs = within(screen.getByRole("navigation", { name: "Tabs" })).getAllByRole("link");
+    expect(tabs.map((link) => link.textContent)).toEqual(["Home", "Trends", "Week"]);
+  });
+
+  it("switches to Trends, which holds lifts and heart, and marks it as current", async () => {
+    render(<App />);
+    const [firstTrendsLink] = screen.getAllByRole("link", { name: "Trends" });
+    if (firstTrendsLink === undefined) throw new Error("No Trends link");
+    await userEvent.click(firstTrendsLink);
+    expect(screen.getByText("Loading lifts…")).toBeInTheDocument();
     expect(screen.getByText("Loading heart data…")).toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: "Heart" })) expect(link).toHaveAttribute("aria-current", "page");
+    for (const link of screen.getAllByRole("link", { name: "Trends" })) expect(link).toHaveAttribute("aria-current", "page");
   });
 
-  it("opens the tab named in the address", () => {
+  it("opens Week start or Week end from their addresses", () => {
+    window.location.hash = "#end";
+    render(<App />);
+    expect(screen.getByRole("link", { name: "Week end" })).toHaveAttribute("aria-current", "page");
+    for (const link of screen.getAllByRole("link", { name: "Week" })) expect(link).toHaveAttribute("aria-current", "page");
+  });
+
+  it("still opens old addresses on the tab that now holds them", () => {
     window.location.hash = "#heart";
     render(<App />);
     expect(screen.getByText("Loading heart data…")).toBeInTheDocument();
   });
 
-  it("falls back to Overview for an unknown address", () => {
+  it("falls back to Home for an unknown address", () => {
     window.location.hash = "#nothing";
     render(<App />);
-    expect(screen.getByText("Loading today…")).toBeInTheDocument();
+    expect(screen.getByText("Loading trends…")).toBeInTheDocument();
   });
 
   it("opens the account screen from the account link", async () => {
@@ -51,24 +64,24 @@ describe("App navigation", () => {
     if (accountLink === undefined) throw new Error("No Account link");
     await userEvent.click(accountLink);
     expect(screen.getByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: "Overview" })) expect(link).not.toHaveAttribute("aria-current");
+    for (const link of screen.getAllByRole("link", { name: "Home" })) expect(link).not.toHaveAttribute("aria-current");
   });
 });
 
 describe("App keyboard shortcuts", () => {
   it("switches tabs with the number keys", async () => {
     render(<App />);
-    await userEvent.keyboard("3");
-    expect(window.location.hash).toBe("#heart");
+    await userEvent.keyboard("2");
+    expect(window.location.hash).toBe("#trends");
     expect(await screen.findByText("Loading heart data…")).toBeInTheDocument();
   });
 
-  it("opens Overview from another tab with C", async () => {
-    window.location.hash = "#lifts";
+  it("opens Home from another tab with C", async () => {
+    window.location.hash = "#trends";
     render(<App />);
     await userEvent.keyboard("c");
     expect(window.location.hash).toBe("#checkin");
-    expect(await screen.findByText("Loading today…")).toBeInTheDocument();
+    expect(await screen.findByText("Loading trends…")).toBeInTheDocument();
   });
 });
 
@@ -77,8 +90,8 @@ describe("App sidebar", () => {
     render(<App />);
     const main = screen.getByRole("navigation", { name: "Main" });
     await userEvent.click(within(main).getByRole("button", { name: "Collapse menu" }));
-    expect(within(main).queryByText("Overview")).not.toBeInTheDocument();
-    expect(within(main).getByRole("link", { name: "Overview" })).toBeInTheDocument();
+    expect(within(main).queryByText("Home")).not.toBeInTheDocument();
+    expect(within(main).getByRole("link", { name: "Home" })).toBeInTheDocument();
     cleanup();
     render(<App />);
     expect(screen.getByRole("button", { name: "Expand menu" })).toBeInTheDocument();

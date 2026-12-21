@@ -2,10 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("number keys switch tabs and C puts focus on the check-in", async ({ page }) => {
-  await page.goto("/#lifts");
+  await page.goto("/#trends");
   await expect(page.getByRole("navigation").first()).toBeVisible();
   await page.keyboard.press("3");
-  await expect(page).toHaveURL(/#heart$/);
+  await expect(page).toHaveURL(/#week$/);
   await page.keyboard.press("c");
   await expect(page).toHaveURL(/#checkin$/);
   const checkIn = page.getByRole("region", { name: /Check-in/ });
@@ -20,8 +20,8 @@ test("light mode stays on after a reload and passes the accessibility check", as
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const screens = [
-    ["#overview", /Check-in/],
-    ["#heart", /Heart progress/],
+    ["#home", /Check-in/],
+    ["#trends", /Heart progress/],
     ["#end", /Week over week/],
   ] as const;
   for (const [hash, heading] of screens) {

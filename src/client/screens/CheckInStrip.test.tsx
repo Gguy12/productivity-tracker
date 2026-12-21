@@ -98,16 +98,11 @@ describe("CheckInStrip", () => {
     expect(puts()).toEqual([["/api/v1/checkin/2026-12-21", { morningProtocolDone: true }]]);
   });
 
-  it("counts deep work blocks up and down, never below zero", async () => {
+  it("leaves deep work off the daily check-in, which stays about training", async () => {
     serverWith(view);
     render(<CheckInStrip />);
-    const group = await screen.findByRole("group", { name: "Deep work blocks" });
-    await userEvent.click(within(group).getByRole("button", { name: "One less" }));
-    expect(within(group).getByText("0")).toBeInTheDocument();
-    await userEvent.click(within(group).getByRole("button", { name: "One more" }));
-    await userEvent.click(within(group).getByRole("button", { name: "One more" }));
-    expect(within(group).getByText("2")).toBeInTheDocument();
-    expect(puts().at(-1)).toEqual(["/api/v1/checkin/2026-12-21", { deepWorkBlocks: 2 }]);
+    await screen.findByRole("button", { name: "Morning protocol" });
+    expect(screen.queryByRole("group", { name: /Deep work/ })).not.toBeInTheDocument();
   });
 
   it("saves body weight when leaving the field", async () => {
