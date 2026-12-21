@@ -208,7 +208,20 @@ describe("export and delete", () => {
     const body = await response.json<{ exportedAtUtc: string; tables: Record<string, unknown[]> }>();
     expect(body.exportedAtUtc).toBe("2026-12-21T09:00:00.000Z");
     expect(Object.keys(body.tables).sort()).toEqual(
-      ["cardio_sessions", "daily_logs", "exercise_muscle_groups", "lift_sets", "muscle_targets", "sync_runs", "week_plans", "week_reviews"],
+      [
+        "cardio_sessions",
+        "daily_logs",
+        "exercise_muscle_groups",
+        "lift_sessions",
+        "lift_sets",
+        "lift_targets",
+        "muscle_targets",
+        "scheduled_workouts",
+        "sync_runs",
+        "week_plans",
+        "week_reviews",
+        "workout_goals",
+      ],
     );
     expect(body.tables.daily_logs).toHaveLength(1);
   });

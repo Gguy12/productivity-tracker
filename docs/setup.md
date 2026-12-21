@@ -56,6 +56,10 @@ Set these as Worker secrets in Cloudflare, never in a file in this repo:
 
 Until the first four are set, the sign-in button answers that sign-in is not set up.
 
+## LiftTrack (automatic)
+
+On the Account screen, press **Connect LiftTrack** and approve the app in LiftTrack. The app registers itself with LiftTrack's server (no key to copy), keeps a sealed refresh token, and pulls new strength sessions, their planned sets, the schedule and the weekly goal every 3 hours. The first pull brings 120 days of history. **Sync now** pulls at once; **Disconnect** forgets the link. The CSV import on the Lifts tab still works as a backup.
+
 ## Garmin sync
 
 The sync job (`garmin-sync/sync.ts`) runs on the owner's PC, because Garmin refuses tokens to many cloud servers. It pulls the last 7 days from Garmin's official Personal API and sends Garmin's JSON to `POST /api/v1/sync/garmin`. The app reads it and answers with how many days and sessions it stored and anything it could not read.

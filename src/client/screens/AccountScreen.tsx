@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { deleteAllData, signOut } from "../api";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { LiftTrackCard } from "./LiftTrackCard";
 import { CARD, DANGER_BUTTON, SECONDARY_BUTTON } from "../styles";
 
 const CONFIRM_WORD = "DELETE";
+const nowMs = () => Date.now();
 
 type DeleteState = "idle" | "deleting" | "deleted" | "failed";
 
@@ -11,6 +13,7 @@ export function AccountScreen({ reload }: { reload: () => void }) {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-bold">Account</h1>
+      <LiftTrackCard nowMs={nowMs} />
       <section aria-labelledby="export-heading" className={CARD}>
         <h2 id="export-heading" className="text-sm font-bold tracking-wide uppercase">
           Your data

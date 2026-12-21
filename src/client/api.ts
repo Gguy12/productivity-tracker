@@ -4,6 +4,12 @@ import { weekHistorySchema, type WeekHistoryEntry, type WeekPlan } from "../core
 import { overviewViewSchema, type OverviewView } from "../core/overview-view";
 import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
+import {
+  liftTrackStatusSchema,
+  liftTrackSyncResultSchema,
+  type LiftTrackStatus,
+  type LiftTrackSyncResult,
+} from "../core/lifttrack-view";
 import { checkInSchema, checkInViewSchema, type CheckIn, type CheckInPatch, type CheckInView } from "../core/checkin";
 import { importResultSchema, liftsViewSchema, type ImportResult, type LiftsView } from "../core/lifts-view";
 import type { MuscleGroup, TargetBand } from "../core/lifts";
@@ -152,4 +158,21 @@ export async function fetchWeekHistory(): Promise<WeekHistoryEntry[]> {
   const response = await fetch("/api/v1/weeks/history");
   if (!response.ok) throw new Error(`Week history request failed with status ${response.status}`);
   return weekHistorySchema.parse(await response.json()).weeks;
+}
+
+export async function fetchLiftTrackStatus(): Promise<LiftTrackStatus> {
+  const response = await fetch("/api/v1/lifttrack/status");
+  if (!response.ok) throw new Error(`LiftTrack status request failed with status ${response.status}`);
+  return liftTrackStatusSchema.parse(await response.json());
+}
+
+export async function syncLiftTrackNow(): Promise<LiftTrackSyncResult> {
+  const response = await fetch("/api/v1/lifttrack/sync", { method: "POST" });
+  if (!response.ok) throw new Error(`LiftTrack sync request failed with status ${response.status}`);
+  return liftTrackSyncResultSchema.parse(await response.json());
+}
+
+export async function disconnectLiftTrack(): Promise<void> {
+  const response = await fetch("/api/v1/lifttrack/link", { method: "DELETE" });
+  if (!response.ok) throw new Error(`LiftTrack disconnect failed with status ${response.status}`);
 }

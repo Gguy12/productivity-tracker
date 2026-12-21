@@ -37,7 +37,7 @@ export function liftRoutes(now: () => Date) {
     if (text.length > MAX_IMPORT_BYTES) return c.json({ error: "The file is over 2 MB" }, 413);
     const { sets, errors } = parseLiftTrackCsv(text);
     if (sets.length === 0) return c.json({ error: "No sets could be read", errors: errors.slice(0, ERRORS_SHOWN) }, 400);
-    await upsertSets(c.env.DB, sets);
+    await upsertSets(c.env.DB, sets, "lifttrack-csv");
     await recordSync(c.env.DB, LIFTTRACK, now());
     const result: ImportResult = { imported: sets.length, errorCount: errors.length, errors: errors.slice(0, ERRORS_SHOWN) };
     return c.json(result);

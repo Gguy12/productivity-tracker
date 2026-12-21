@@ -19,6 +19,7 @@ import { isPublicRoute } from "./public-routes";
 import { calendarRoutes, forgetCalendar } from "./routes/calendar";
 import { heartRoutes } from "./routes/heart";
 import { liftRoutes } from "./routes/lifts";
+import { liftTrackRoutes } from "./routes/lifttrack";
 import { overviewRoutes } from "./routes/overview";
 import { weekRoutes } from "./routes/weeks";
 
@@ -183,6 +184,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/", heartRoutes(now));
   app.route("/overview", overviewRoutes(now));
   app.route("/", calendarRoutes({ now, fetch }));
+  app.route("/", liftTrackRoutes({ now, fetch }));
 
   app.get("/export", async (c) => {
     const instant = now();
