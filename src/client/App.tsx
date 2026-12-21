@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Brand } from "./Brand";
 import { AccountScreen } from "./screens/AccountScreen";
 import { NotBuiltScreen } from "./screens/NotBuiltScreen";
-import { TodayScreen } from "./screens/TodayScreen";
+import { OverviewScreen } from "./screens/OverviewScreen";
 import { TABS, tabFromHash, type Tab } from "./tabs";
 
 const ACCOUNT_HASH = "#account";
@@ -45,7 +45,7 @@ export function App() {
           {onAccount ? (
             <AccountScreen reload={reloadPage} />
           ) : tab.milestone === null ? (
-            <TodayScreen />
+            <OverviewScreen />
           ) : (
             <NotBuiltScreen tab={tab} />
           )}

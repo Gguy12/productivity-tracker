@@ -17,11 +17,11 @@ One milestone per session where possible. Each ends tested and usable. The boxes
    - [x] Owner-only login (Sign in with Google, one allowed account); `DEMO_MODE` is on only in `npm run dev`
    - [x] Tables: daily logs (feel, HRV, resting HR, sleep, weight, calories, protein, morning protocol, deep work blocks), lift sets, cardio sessions, week plans, week reviews
    - [x] Export and delete all data
-4. [ ] **Daily check-in (Overview top strip)**
-   - [ ] Feel 1 to 5 in one tap; HRV and resting HR stay blurred until then
-   - [ ] Status badge: push, auto-regulate or rest, with the numbers behind it
-   - [ ] Keystones: morning protocol, fuel target hit, deep work blocks (done/planned), body weight input
-   - [ ] Whole check-in under 15 seconds; works offline and syncs later
+4. [x] **Daily check-in (Overview top strip)**
+   - [x] Feel 1 to 5 in one tap; HRV and resting HR stay blurred until then
+   - [x] Status badge: push, auto-regulate or rest, with the numbers behind it
+   - [x] Keystones: morning protocol, fuel target hit, deep work blocks (done; planned count comes with week start), body weight input
+   - [x] Whole check-in under 15 seconds; works offline and syncs later
 5. [ ] **Week start and week end**
    - [ ] Shared wizard: one 720 px column, 4-step progress bar, elapsed timer with target
    - [ ] Start 1: friction chips and a line on tight days
@@ -69,3 +69,4 @@ Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 
 - **1 Foundation (2026-12-21):** app shell with the 5-tab navigation (bottom bar on phones, sidebar on desktop) in the PRD look. Overview shows today's session, last night's recovery and data age on demo data; the other tabs say which milestone builds them. API at `/api/v1`; `/health` is the only public route (`src/server/public-routes.ts`). Every other route answers 401 unless `DEMO_MODE` is `"true"`, which it is for now; milestone 3 must turn it off once login exists. Not deployed yet.
 - **3 Login and database (2026-12-21):** Sign in with Google, limited to `OWNER_EMAIL`; a signed cookie keeps a device signed in for 30 days. Setup steps and secrets are in `docs/setup.md`. Tables are in `migrations/0001_initial.sql`. Server code takes a small `SqlDatabase` interface (`src/server/db/sql.ts`), so API tests run against a real in-memory SQLite with the same migrations (`src/server/testing/test-database.ts`). Account screen (`#account`): export as JSON, delete all after typing DELETE, sign out. Not deployed yet: needs the Google client and secrets first.
+- **4 Daily check-in (2026-12-21):** top of Overview (`CheckInStrip`). Status rule in `src/core/readiness.ts`: one warning sign means auto-regulate, two mean rest. Signs: feel 2 or less, 7-day HRV more than 7% under its 30-day mean, resting HR 5+ bpm over its 30-day mean. Needs 3 HRV readings in 7 days and 10 in 30, otherwise the number shows as missing. API: `GET /api/v1/checkin/today`, `PUT /api/v1/checkin/:date` (partial, today or earlier). Offline: changes wait in `localStorage` (`checkin-outbox.ts`) and are sent when back online. HRV and resting HR stay missing until the Garmin sync (milestone 7); demo mode shows made-up ones. The fuel target number and planned deep work blocks come from the week plan (milestone 5).

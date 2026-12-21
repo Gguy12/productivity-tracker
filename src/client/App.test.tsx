@@ -19,7 +19,7 @@ describe("App navigation", () => {
     render(<App />);
     const overviewLinks = screen.getAllByRole("link", { name: "Overview" });
     for (const link of overviewLinks) expect(link).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("status")).toHaveTextContent("Loading today");
+    expect(screen.getByText("Loading today…")).toBeInTheDocument();
   });
 
   it("switches to another tab and says when that screen is not built yet", async () => {
@@ -41,7 +41,7 @@ describe("App navigation", () => {
   it("falls back to Overview for an unknown address", () => {
     window.location.hash = "#nothing";
     render(<App />);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading today");
+    expect(screen.getByText("Loading today…")).toBeInTheDocument();
   });
 
   it("opens the account screen from the account link", async () => {

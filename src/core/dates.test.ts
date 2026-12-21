@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidTimeZone, isoWeekOf, localDateKey, weekdayOf } from "./dates";
+import { addDays, isDateKey, isValidTimeZone, isoWeekOf, localDateKey, weekdayOf } from "./dates";
 
 describe("localDateKey", () => {
   it("gives the owner's local day, not the UTC day", () => {
@@ -59,5 +59,25 @@ describe("isoWeekOf", () => {
 
   it("puts late December days in week 1 of next year when needed", () => {
     expect(isoWeekOf("2025-12-29")).toBe(1);
+  });
+});
+
+describe("addDays", () => {
+  it("crosses month and year ends", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+  });
+
+  it("counts calendar days across a daylight saving change", () => {
+    expect(addDays("2026-03-28", 2)).toBe("2026-03-30");
+  });
+});
+
+describe("isDateKey", () => {
+  it("accepts real days only", () => {
+    expect(isDateKey("2028-02-29")).toBe(true);
+    expect(isDateKey("2026-02-29")).toBe(false);
+    expect(isDateKey("2026-13-01")).toBe(false);
+    expect(isDateKey("today")).toBe(false);
   });
 });

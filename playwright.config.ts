@@ -5,6 +5,8 @@ const port = 5173;
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: !!process.env.CI,
+  // The tests share one local database, so they run one at a time.
+  workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "off" },
   projects: [
