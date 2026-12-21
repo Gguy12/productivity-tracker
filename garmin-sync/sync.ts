@@ -3,6 +3,8 @@
 // Laps are the exception: Garmin's JSON has none, so they are read from each activity's original FIT file.
 //
 // Run: node garmin-sync/sync.ts   (Node 22.18 or newer runs TypeScript directly)
+// With --if-due it first asks the app whether the gap the owner chose has passed, and stops if not, so the PC can run
+// it every hour and the owner changes how often it syncs from the app.
 // Needs in the environment: GARMIN_API_KEY, APP_URL (e.g. https://your-app.workers.dev), SYNC_TOKEN. Optional: SYNC_DAYS (default 7).
 //
 // The endpoint paths and answer shapes below were checked against a live account on 2026-12-21. The app answers with
@@ -60,7 +62,17 @@ async function lapsOf(activityId: string, headers: Record<string, string>): Prom
   }
 }
 
+/** Whether the app wants a Garmin sync now, per the owner's chosen gap. */
+async function syncIsDue(): Promise<boolean> {
+  const answer = await getJson(`${required("APP_URL")}/api/v1/sync/garmin/due`, { headers: { Authorization: `Bearer ${required("SYNC_TOKEN")}` } });
+  return (answer as { due?: unknown }).due === true;
+}
+
 async function main() {
+  if (process.argv.includes("--if-due") && !(await syncIsDue())) {
+    console.log("Not due yet");
+    return;
+  }
   const days = Number(process.env.SYNC_DAYS ?? "7");
   const from = dateKey(days);
   const to = dateKey(0);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SCHEDULE } from "../core/schedule";
 import { remindersViewSchema, sentRemindersSchema } from "../core/reminders-view";
 import { saveSchedule } from "./db/lifttrack";
 import { testVapidKeys } from "./push/test-vapid-keys";
@@ -81,6 +82,13 @@ describe("runReminders", () => {
   it("sends nothing before 08:00 local time", async () => {
     const app = await appWithDevice(new Date("2026-12-24T05:30:00Z"));
     expect(await runReminders(app.env, pushService().fetcher, new Date("2026-12-24T05:30:00Z"))).toEqual({ status: "nothing-due" });
+  });
+
+  it("follows the weigh-in time the owner set", async () => {
+    const early = new Date("2026-12-24T05:30:00Z");
+    const app = await appWithDevice(early);
+    await app.put("/api/v1/schedule", { ...DEFAULT_SCHEDULE, reminderTimes: { ...DEFAULT_SCHEDULE.reminderTimes, "weigh-in": { hour: 7 } } });
+    expect(await runReminders(app.env, pushService().fetcher, early)).toEqual({ status: "sent", reminders: 1, devices: 1 });
   });
 
   it("skips the weigh-in once one is logged", async () => {

@@ -1,10 +1,12 @@
 import { Hono } from "hono";
 import { addDays } from "../../core/dates";
+import { garminSyncDue } from "../../core/schedule";
 import type { GarminSyncResult, HeartView, SyncStatus } from "../../core/heart-view";
 import type { Bindings } from "../app";
 import { bytesEqual } from "../auth/encoding";
 import { loadRecoveryHistory } from "../db/checkins";
 import { lastSyncedAt, loadCardioSessions, loadLiftDates, recordSync, upsertCardioSessions, upsertRecoveryDays } from "../db/heart";
+import { loadUpdateSchedule } from "../db/update-schedule";
 import { garminPayloadSchema, readGarminPayload } from "../garmin/garmin-payload";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
 
@@ -12,7 +14,7 @@ import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
 const RECOVERY_DAYS_LOADED = 60;
 const MAX_SYNC_BYTES = 5 * 1024 * 1024;
 const MIN_SYNC_TOKEN_LENGTH = 32;
-const GARMIN = "garmin";
+export const GARMIN = "garmin";
 export const LIFTTRACK = "lifttrack";
 
 /** The sync job proves itself with SYNC_TOKEN, not the owner's cookie, because it runs unattended on the owner's PC. */
@@ -57,6 +59,12 @@ export function heartRoutes(now: () => Date) {
       liftsImportedAtUtc: lifttrack,
     };
     return c.json(status);
+  });
+
+  routes.get("/sync/garmin/due", async (c) => {
+    if (!hasSyncToken(c)) return c.json({ error: "Sync token missing or wrong" }, 401);
+    const [schedule, lastSync] = await Promise.all([loadUpdateSchedule(c.env.DB), lastSyncedAt(c.env.DB, GARMIN)]);
+    return c.json({ due: garminSyncDue(lastSync, now(), schedule.garminEveryHours), everyHours: schedule.garminEveryHours });
   });
 
   routes.post("/sync/garmin", async (c) => {

@@ -16,6 +16,7 @@ export const OWNER_DATA_TABLES = [
   "workout_goals",
   "reminder_settings",
   "reminders_sent",
+  "schedule_settings",
 ] as const;
 
 export type OwnerDataExport = {

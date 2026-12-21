@@ -3,6 +3,7 @@ import { calendarWeekSchema, createdEventSchema, type CalendarWeek } from "../co
 import { weekHistorySchema, type WeekHistoryEntry } from "../core/week";
 import { homeViewSchema, type HomeView } from "../core/home-view";
 import type { ReminderSettings } from "../core/reminders";
+import { refreshResultSchema, scheduleSchema, type RefreshResult, type Schedule } from "../core/schedule";
 import { remindersViewSchema, type RemindersView } from "../core/reminders-view";
 import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
@@ -183,3 +184,19 @@ async function sendDevice(method: "POST" | "DELETE", endpoint: string): Promise<
 
 export const addReminderDevice = (endpoint: string) => sendDevice("POST", endpoint);
 export const removeReminderDevice = (endpoint: string) => sendDevice("DELETE", endpoint);
+
+export async function fetchSchedule(): Promise<Schedule> {
+  const response = await fetch("/api/v1/schedule");
+  if (!response.ok) throw new Error(`Update times request failed with status ${response.status}`);
+  return scheduleSchema.parse(await response.json());
+}
+
+export function saveSchedule(schedule: Schedule): Promise<void> {
+  return putJson("/api/v1/schedule", schedule);
+}
+
+export async function refreshAll(): Promise<RefreshResult> {
+  const response = await fetch("/api/v1/sync/refresh", { method: "POST" });
+  if (!response.ok) throw new Error(`Refresh failed with status ${response.status}`);
+  return refreshResultSchema.parse(await response.json());
+}
