@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { emptyPlan, emptyReview, weekHistorySchema, withRock, type WeekPlan } from "../core/week";
+import { addDays } from "../core/dates";
+import { emptyPlan, emptyReview, weekHistorySchema, withRock, type WeekPlan, type WeekReview } from "../core/week";
+import { saveSchedule, saveWorkoutGoal } from "./db/lifttrack";
 import { testApp } from "./testing/test-app";
 
 const friday = new Date("2026-12-25T09:00:00Z");
@@ -41,7 +43,7 @@ describe("week plans", () => {
   it("starts an unsaved week empty, with starter targets and no upgrade hint", async () => {
     const { get } = testApp(friday);
     const body = await (await get("/api/v1/weeks/2026-12-21/plan")).json();
-    expect(body).toEqual({ plan: emptyPlan("2026-12-21"), lastUpgrade: null });
+    expect(body).toMatchObject({ plan: emptyPlan("2026-12-21"), lastUpgrade: null, coach: { suggestion: null, recurring: [] } });
   });
 
   it("saves and returns a locked plan", async () => {
@@ -58,7 +60,7 @@ describe("week plans", () => {
       nextWeekUpgrade: "Pack the bag",
     });
     const body = await (await get("/api/v1/weeks/2026-12-28/plan")).json();
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       plan: emptyPlan("2026-12-28", lockedPlan.targets),
       lastUpgrade: "Pack the bag",
     });
@@ -141,5 +143,51 @@ describe("GET /api/v1/weeks/history", () => {
     expect(body.weeks[0]?.scores?.energy).toBe(4);
     expect(body.weeks[0]?.scorecard.morningProtocolDays).toBe(1);
     expect(body.weeks[1]?.scores).toBeNull();
+  });
+});
+
+describe("week coaching", () => {
+  const csv = (rows: string[]) => ["date,workout_name,exercise_name,reps,weight", ...rows].join("\n");
+
+  it("pre-fills Week end with the workouts missed this week, and keeps a reason once given", async () => {
+    const app = testApp(friday);
+    await saveSchedule(app.env.DB, "2026-12-21", [{ date: "2026-12-22", workoutName: "Legs" }, { date: "2026-12-23", workoutName: "Push" }]);
+    await app.post("/api/v1/lifts/import", csv(["2026-12-23,Push,Bench Press,5,80"]), "text/csv");
+
+    const first = await (await app.get("/api/v1/weeks/2026-12-21/review")).json<{ review: WeekReview; training: unknown }>();
+    expect(first.review.misses).toEqual([{ date: "2026-12-22", workoutName: "Legs", reason: null, note: "" }]);
+    expect(first.training).toEqual({ weekStart: "2026-12-21", done: 1, liftSessions: 1, goal: null, missed: [{ date: "2026-12-22", workoutName: "Legs" }] });
+
+    const answered = { ...first.review, misses: [{ date: "2026-12-22", workoutName: "Legs", reason: "work", note: "Late meeting" }] };
+    expect((await app.put("/api/v1/weeks/2026-12-21/review", answered)).status).toBe(200);
+    const again = await (await app.get("/api/v1/weeks/2026-12-21/review")).json<{ review: WeekReview }>();
+    expect(again.review.misses).toEqual(answered.misses);
+  });
+
+  it("refuses a miss reason it doesn't know", async () => {
+    const review = { ...emptyReview("2026-12-21", 0), misses: [{ date: "2026-12-22", workoutName: "Legs", reason: "aliens", note: "" }] };
+    expect((await testApp(friday).put("/api/v1/weeks/2026-12-21/review", review)).status).toBe(400);
+  });
+
+  it("suggests a realistic number of lifting sessions from recent weeks, below the LiftTrack goal", async () => {
+    // Monday 2026-12-28 is planned on Saturday 2026-12-26. Lifting: 2 sessions in each of the 4 weeks before.
+    const app = testApp(new Date("2026-12-26T09:00:00Z"));
+    const mondays = ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"];
+    await app.post("/api/v1/lifts/import", csv(mondays.flatMap((m) => [`${m},A,Squat,5,100`, `${addDays(m, 2)},B,Squat,5,100`])), "text/csv");
+    await saveWorkoutGoal(app.env.DB, "2026-12-21", 5);
+
+    const body = await (await app.get("/api/v1/weeks/2026-12-28/plan")).json<{ coach: { suggestion: unknown; lastWeek: { done: number; goal: number } } }>();
+    expect(body.coach.suggestion).toEqual({ workouts: 3, why: "Last 4 weeks: 2, 2, 2, 2. Aim one above your usual, building back to 5." });
+    expect(body.coach.lastWeek).toMatchObject({ done: 2, goal: 5 });
+  });
+
+  it("names miss reasons that keep coming back", async () => {
+    const app = testApp(new Date("2026-12-26T09:00:00Z"));
+    for (const week of ["2026-12-07", "2026-12-14"]) {
+      const misses = [{ date: addDays(week, 1), workoutName: "Legs", reason: "tired", note: "" }];
+      await app.put(`/api/v1/weeks/${week}/review`, { ...emptyReview(week, 0), misses });
+    }
+    const body = await (await app.get("/api/v1/weeks/2026-12-28/plan")).json<{ coach: { recurring: unknown } }>();
+    expect(body.coach.recurring).toEqual([{ reason: "tired", count: 2 }]);
   });
 });

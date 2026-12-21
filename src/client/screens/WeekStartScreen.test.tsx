@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { emptyPlan } from "../../core/week";
@@ -95,5 +95,48 @@ describe("WeekStartScreen", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     render(<WeekStartScreen />);
     expect(await screen.findByRole("heading", { name: /Reality check/ })).toBeInTheDocument();
+  });
+});
+
+describe("WeekStartScreen coaching", () => {
+  const coach = {
+    lastWeek: { weekStart: "2026-12-21", done: 2, liftSessions: 2, goal: 5, missed: [{ date: "2026-12-22", workoutName: "Legs" }] },
+    // The starter target is 3 lifting sessions, so a suggestion of 4 differs from it.
+    suggestion: { workouts: 4, why: "Last 4 weeks: 3, 4, 2, 3. Aim one above your usual, building back to 5." },
+    recurring: [{ reason: "tired", count: 3 }],
+  };
+  const serveCoach = () =>
+    fakeWeekServer({
+      "/api/v1/weeks/current": current,
+      "/api/v1/weeks/2026-12-28/plan": { plan: emptyPlan("2026-12-28"), lastUpgrade: null, coach },
+    });
+
+  it("opens with last week's numbers and the miss reason that keeps coming back", async () => {
+    serveCoach();
+    render(<WeekStartScreen />);
+    const numbers = await screen.findByRole("region", { name: "Your numbers" });
+    expect(numbers).toHaveTextContent("Last week: 2/5 workouts, 1 planned missed.");
+    expect(numbers).toHaveTextContent("Misses keep coming from: too tired (3).");
+  });
+
+  it("plans a backup for the hardest day", async () => {
+    const { puts } = serveCoach();
+    render(<WeekStartScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: "Wed" }));
+    await userEvent.type(screen.getByLabelText("If that day goes wrong, my short backup workout is"), "Squats only");
+    await vi.waitFor(() => {
+      expect(puts.at(-1)?.body).toMatchObject({ hardestDay: "wednesday", backupPlan: "Squats only" });
+    });
+  });
+
+  it("offers a realistic number of lifting sessions and uses it on request", async () => {
+    serveCoach();
+    render(<WeekStartScreen />);
+    await screen.findByRole("region", { name: "Your numbers" });
+    await goToStep("Targets");
+    expect(screen.getByText(/Aim one above your usual, building back to 5/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Use 4" }));
+    expect(within(screen.getByRole("group", { name: "Lifting sessions" })).getByText("4")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use 4" })).not.toBeInTheDocument();
   });
 });

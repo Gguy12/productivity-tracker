@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, isoWeekOf, mondayOf, weekdayOf, type DateKey } from "./dates";
+import { addDays, isoWeekOf, mondayOf, weekdayOf, WEEKDAYS, type DateKey } from "./dates";
 import { percentChange } from "./readiness";
 
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -9,6 +9,9 @@ export const CONSTRAINT_TAGS = ["normal", "heavy-work", "travel-or-duty", "late-
 export const ROCK_AREAS = ["work", "training", "personal"] as const;
 export const RULE_VERDICTS = ["keep", "tweak", "drop"] as const;
 export const MAX_RULES = 2;
+// Why a planned workout didn't happen. Kept short so a pattern shows up over weeks.
+export const MISS_REASONS = ["work", "tired", "sore-or-sick", "travel", "schedule", "motivation", "other"] as const;
+export type MissReason = (typeof MISS_REASONS)[number];
 
 const bigRockSchema = z.object({
   area: z.enum(ROCK_AREAS),
@@ -36,8 +39,19 @@ export const weekPlanSchema = z.object({
   bigRocks: z.tuple([bigRockSchema, bigRockSchema, bigRockSchema]),
   ifThenRules: z.array(ifThenRuleSchema).max(MAX_RULES),
   targets: weekTargetsSchema,
+  // The day most likely to go wrong, and the shorter workout to do if it does. Plans saved before these existed get the defaults.
+  hardestDay: z.enum(WEEKDAYS).nullable().default(null),
+  backupPlan: shortText.default(""),
   lockedAtUtc: z.iso.datetime().nullable(),
 });
+
+export const missSchema = z.object({
+  date: dateKeySchema,
+  workoutName: z.string().max(120),
+  reason: z.enum(MISS_REASONS).nullable(),
+  note: shortText,
+});
+export type Miss = z.infer<typeof missSchema>;
 
 export const weekReviewSchema = z.object({
   weekStart: dateKeySchema,
@@ -50,6 +64,8 @@ export const weekReviewSchema = z.object({
   biggestWin: z.string().max(280),
   biggestFriction: z.string().max(280),
   nextWeekUpgrade: z.string().max(280),
+  // One entry per planned workout missed this week, with the owner's reason.
+  misses: z.array(missSchema).max(21).default([]),
   savedAtUtc: z.iso.datetime().nullable(),
 });
 
@@ -109,6 +125,8 @@ export function emptyPlan(weekStart: DateKey, targets: WeekTargets = STARTER_TAR
     ],
     ifThenRules: [],
     targets,
+    hardestDay: null,
+    backupPlan: "",
     lockedAtUtc: null,
   };
 }
@@ -134,6 +152,7 @@ export function emptyReview(weekStart: DateKey, ruleCount: number): WeekReview {
     biggestWin: "",
     biggestFriction: "",
     nextWeekUpgrade: "",
+    misses: [],
     savedAtUtc: null,
   };
 }

@@ -12,13 +12,18 @@ import {
   weekToPlan,
   weekToReview,
 } from "../../core/week";
+import { weekTraining } from "../../core/signals";
+import { recurringReasons, suggestWorkouts, withMissed, type PlanCoach } from "../../core/week-coach";
 import type { Bindings } from "../app";
+import { loadTrainingInputs } from "../db/training";
 import { loadDayLogs, loadPlan, loadPlanBefore, loadReview, savePlan, saveReview } from "../db/weeks";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
 
 // Enough days before the week for the 30-day HRV baseline.
 const BASELINE_DAYS = 30;
 const HISTORY_WEEKS = 8;
+// Weeks looked back on for the workout suggestion and for miss reasons that keep coming back.
+const COACH_WEEKS = 8;
 
 function isMonday(weekStart: string): boolean {
   return isDateKey(weekStart) && mondayOf(weekStart) === weekStart;
@@ -30,6 +35,11 @@ function badRequest(c: AppContext, message: string, issues?: z.core.$ZodIssue[])
 
 async function bodyOf(c: AppContext): Promise<unknown> {
   return c.req.json().catch(() => null);
+}
+
+/** Weeks before the first lift on record are unknown, not weeks of zero sessions. */
+function firstLiftOn(sets: { date: DateKey }[]): DateKey | null {
+  return sets.reduce<DateKey | null>((first, s) => (first === null || s.date < first ? s.date : first), null);
 }
 
 export function weekRoutes(now: () => Date) {
@@ -48,14 +58,30 @@ export function weekRoutes(now: () => Date) {
     const weekStart = c.req.param("weekStart");
     if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
     const previousWeek: DateKey = addDays(weekStart, -7);
-    const [stored, earlier, lastReview] = await Promise.all([
+    const today = ownerDay(c, now());
+    if (today === null) return c.json(BAD_TIME_ZONE, 500);
+    const pastWeeks = Array.from({ length: COACH_WEEKS }, (_, i) => addDays(weekStart, -7 * (COACH_WEEKS - i)));
+    const [stored, earlier, lastReview, inputs, reviews] = await Promise.all([
       loadPlan(c.env.DB, weekStart),
       loadPlanBefore(c.env.DB, weekStart),
       loadReview(c.env.DB, previousWeek),
+      loadTrainingInputs(c.env.DB, today, pastWeeks[0] ?? weekStart),
+      Promise.all(pastWeeks.map((w) => loadReview(c.env.DB, w))),
     ]);
+    const weeks = pastWeeks.map((w) => weekTraining(inputs, inputs.goals, w));
+    // The goal for the week being planned may not exist in LiftTrack yet; the latest known one stands in.
+    const goal = inputs.goals.find((g) => g.weekStart === weekStart)?.goal ?? inputs.goals.at(-1)?.goal ?? null;
+    const firstLift = firstLiftOn(inputs.sets);
+    const liftsByWeek = weeks.map((w) => (firstLift === null || addDays(w.weekStart, 6) < firstLift ? null : w.liftSessions));
+    const coach: PlanCoach = {
+      lastWeek: weeks.at(-1) ?? weekTraining(inputs, inputs.goals, previousWeek),
+      suggestion: suggestWorkouts(liftsByWeek, goal),
+      recurring: recurringReasons(reviews.flatMap((r) => r?.misses ?? [])),
+    };
     return c.json({
       plan: stored ?? emptyPlan(weekStart, earlier?.targets),
       lastUpgrade: lastReview?.nextWeekUpgrade.trim() ? lastReview.nextWeekUpgrade : null,
+      coach,
     });
   });
 
@@ -104,15 +130,22 @@ export function weekRoutes(now: () => Date) {
   routes.get("/:weekStart/review", async (c) => {
     const weekStart = c.req.param("weekStart");
     if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
-    const [plan, stored, days] = await Promise.all([
+    const today = ownerDay(c, now());
+    if (today === null) return c.json(BAD_TIME_ZONE, 500);
+    const [plan, stored, days, inputs] = await Promise.all([
       loadPlan(c.env.DB, weekStart),
       loadReview(c.env.DB, weekStart),
       loadDayLogs(c.env.DB, addDays(weekStart, -BASELINE_DAYS), addDays(weekStart, 6)),
+      loadTrainingInputs(c.env.DB, today, weekStart),
     ]);
+    const training = weekTraining(inputs, inputs.goals, weekStart);
+    const review = stored ?? emptyReview(weekStart, plan?.ifThenRules.length ?? 0);
     return c.json({
-      review: stored ?? emptyReview(weekStart, plan?.ifThenRules.length ?? 0),
+      // Pre-filled with this week's missed workouts, so only the reasons are left to give.
+      review: { ...review, misses: withMissed(review.misses, training.missed) },
       plan,
       scorecard: scorecardFor(weekStart, days, plan),
+      training,
     });
   });
 

@@ -12,7 +12,10 @@ import {
   type WeekPlan,
   type WeekReview,
 } from "../../core/week";
-import { Chip, TextArea } from "../components/fields";
+import { CHANGE_IDEAS, MISS_REASON_LABELS, reasonCounts, weekTrainingSchema } from "../../core/week-coach";
+import { MISS_REASONS, type Miss } from "../../core/week";
+import { Chip, TextArea, TextField } from "../components/fields";
+import { formatWeekday } from "../format";
 import { ScorePicker } from "../components/ScorePicker";
 import { WeekHistory } from "./WeekHistory";
 import { Wizard } from "../components/Wizard";
@@ -20,7 +23,13 @@ import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
 import { useWeekDocument } from "../week-sync";
 import { weekLabel } from "./WeekStartScreen";
 
-const answerSchema = z.object({ review: weekReviewSchema, plan: weekPlanSchema.nullable(), scorecard: scorecardSchema.nullable() });
+const answerSchema = z.object({
+  review: weekReviewSchema,
+  plan: weekPlanSchema.nullable(),
+  scorecard: scorecardSchema.nullable(),
+  // Missing offline: the scorecard step then says it needs a connection.
+  training: weekTrainingSchema.nullable().default(null),
+});
 type Answer = z.infer<typeof answerSchema>;
 
 const VERDICT_LABELS: Record<(typeof RULE_VERDICTS)[number], string> = { keep: "Worked, keep", tweak: "Tweak trigger", drop: "Drop" };
@@ -36,6 +45,7 @@ export function WeekEndScreen() {
       review: emptyReview(weekStart, 0),
       plan: null,
       scorecard: null,
+      training: null,
     }),
   });
 
@@ -47,7 +57,7 @@ export function WeekEndScreen() {
     );
   }
 
-  const { plan, scorecard } = state.answer;
+  const { plan, scorecard, training } = state.answer;
   const set = (changes: Partial<WeekReview>) => {
     update({ ...review, ...changes });
   };
@@ -61,7 +71,8 @@ export function WeekEndScreen() {
         targetMin={10}
         sync={sync}
         steps={[
-          { title: "Scorecard", content: <ScorecardStep scorecard={scorecard} plan={plan} /> },
+          { title: "Scorecard", content: <ScorecardStep scorecard={scorecard} plan={plan} training={training} /> },
+          { title: "Misses", content: <MissesStep misses={review.misses} onChange={(misses) => { set({ misses }); }} /> },
           {
             title: "Diagnosis",
             content: (
@@ -119,19 +130,17 @@ function signed(value: number, unit: string): string {
   return `${value < 0 ? "−" : "+"}${Math.abs(value)}${unit}`;
 }
 
-function ScorecardStep({ scorecard, plan }: { scorecard: Scorecard | null; plan: WeekPlan | null }) {
+function ScorecardStep({ scorecard, plan, training }: { scorecard: Scorecard | null; plan: WeekPlan | null; training: Answer["training"] }) {
   if (scorecard === null) {
     return <p className="text-sm text-muted">The scorecard needs a connection. Your answers in the next steps are kept on this device.</p>;
   }
   const { hrvAvgMs, hrvBaselineMs, weightMedianKg, weightChangeKg, deepWorkBlocks, fuelTargetDays } = scorecard;
   return (
     <dl className="flex flex-col">
-      <Row label="Lifts and records">
-        <Missing why="comes with LiftTrack import" />
+      <Row label="Workouts done">
+        {training === null ? <Missing why="needs a connection" /> : `${training.done}${training.goal === null ? "" : `/${training.goal}`}`}
       </Row>
-      <Row label="Zone 2 vs harder minutes">
-        <Missing why="comes with Garmin sync" />
-      </Row>
+      <Row label="Planned workouts missed">{training === null ? <Missing why="needs a connection" /> : training.missed.length}</Row>
       <Row label="7-day median weight">
         {weightMedianKg === null ? (
           <Missing why="no weigh-ins" />
@@ -189,13 +198,14 @@ function ReflectionStep({ review, plan, set }: { review: WeekReview; plan: WeekP
       <TextArea label="Biggest win" value={review.biggestWin} maxLength={280} onChange={(biggestWin) => { set({ biggestWin }); }} />
       <TextArea label="Biggest friction" value={review.biggestFriction} maxLength={280} onChange={(biggestFriction) => { set({ biggestFriction }); }} />
       <TextArea
-        label="One system upgrade for next week"
+        label="One change for next week"
         value={review.nextWeekUpgrade}
         maxLength={280}
         onChange={(nextWeekUpgrade) => {
           set({ nextWeekUpgrade });
         }}
       />
+      <ChangeIdeas misses={review.misses} onPick={(nextWeekUpgrade) => { set({ nextWeekUpgrade }); }} />
     </>
   );
 }
@@ -206,7 +216,7 @@ function CloseStep({ review, plan, scorecard }: { review: WeekReview; plan: Week
   return (
     <>
       <p className="text-sm text-muted">
-        {review.savedAtUtc === null ? "Save to archive this week." : "Saved. Next week's start will show your system upgrade."}
+        {review.savedAtUtc === null ? "Save to archive this week." : "Saved. Next week's start will show your one change."}
       </p>
       {markdown !== null && (
         <button
@@ -238,5 +248,44 @@ function CloseStep({ review, plan, scorecard }: { review: WeekReview; plan: Week
         </p>
       )}
     </>
+  );
+}
+
+function MissesStep({ misses, onChange }: { misses: Miss[]; onChange: (misses: Miss[]) => void }) {
+  if (misses.length === 0) return <p className="text-sm text-muted">No planned workout was missed this week.</p>;
+  const setMiss = (index: number, changes: Partial<Miss>) => {
+    onChange(misses.map((m, i) => (i === index ? { ...m, ...changes } : m)));
+  };
+  return (
+    <>
+      <p className="text-sm text-muted">One tap each. Over weeks, the reasons that keep coming back show up at Week start.</p>
+      {misses.map((miss, i) => (
+        <fieldset key={`${miss.date}-${miss.workoutName}`} className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold">
+            {miss.workoutName}, {formatWeekday(miss.date)}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {MISS_REASONS.map((reason) => (
+              <Chip key={reason} label={MISS_REASON_LABELS[reason]} pressed={miss.reason === reason} onToggle={() => { setMiss(i, { reason: miss.reason === reason ? null : reason }); }} />
+            ))}
+          </div>
+          <TextField label="Note (optional)" value={miss.note} maxLength={200} onChange={(note) => { setMiss(i, { note }); }} />
+        </fieldset>
+      ))}
+    </>
+  );
+}
+
+/** Ideas for the one change, from this week's most common miss reason. */
+function ChangeIdeas({ misses, onPick }: { misses: Miss[]; onPick: (idea: string) => void }) {
+  const [top] = reasonCounts(misses);
+  if (top === undefined) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted">Most misses this week: {MISS_REASON_LABELS[top.reason].toLowerCase()}. An idea:</p>
+      <button type="button" className={`self-start text-left ${SECONDARY_BUTTON}`} onClick={() => { onPick(CHANGE_IDEAS[top.reason]); }}>
+        {CHANGE_IDEAS[top.reason]}
+      </button>
+    </div>
   );
 }

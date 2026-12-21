@@ -134,6 +134,7 @@ describe("weekReviewMarkdown", () => {
     biggestWin: "Never missed the morning protocol",
     biggestFriction: "Commute",
     nextWeekUpgrade: "Pack the gym bag the night before",
+    misses: [],
     savedAtUtc: "2026-12-26T10:00:00.000Z",
   };
 
