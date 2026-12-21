@@ -1,10 +1,12 @@
+import { ChangesScreen } from "./ChangesScreen";
 import { HeartScreen } from "./HeartScreen";
 import { LiftsScreen } from "./LiftsScreen";
 
-/** The detail behind Home's signals: lifting progress, then heart and recovery. */
+/** What is changing against the owner's usual weeks, then lifting progress, then heart and recovery. */
 export function TrendsScreen() {
   return (
     <div className="flex flex-col gap-10">
+      <ChangesScreen />
       <LiftsScreen />
       <HeartScreen />
     </div>

@@ -21,21 +21,20 @@ Dark, dense and calm, like Linear, Grafana or Whoop: near-black background, 1 px
 
 Navigation has 3 tabs: Home, Trends and Week. A bottom tab bar on phones and a slim, collapsible sidebar on desktop with sync status at the bottom. Dark by default; a light mode is optional.
 
-The goal is consistency, not a dashboard of everything. Home shows only what helps do the next workout, shows something slipping, or shows something exceptional against the owner's own normal.
+The goal is consistency, not a dashboard of everything. Home shows readiness, what to focus on this week and planned against done. Trend charts live in Trends.
 
 ## Home
 
 - **Daily check-in:** feel 1 to 5 (unlocks HRV, resting heart rate and a status: push, auto-regulate, or rest) and body weight.
+- **Focus on:** the goals this week is behind on, furthest behind first, with the numbers (`src/core/focus.ts`): Kickoff targets (lifting, cardio, deep work) behind the pace that reaches them by Saturday, big rocks still open from Wednesday, muscle groups under their weekly band, and body weight off the lean-bulk pace. No Kickoff links to Kickoff.
 - **This week:** workouts done against the LiftTrack weekly goal, days left, and the next planned workout.
 - **Get back on track:** each workout missed this week, with the first free day to move it to.
-- **Slipping and Exceptional:** up to 3 trends each, worst or best first. Each trend compares the last 2 finished weeks with the 6 weeks before them, and shows the numbers. Trends: workouts done, planned workouts missed, working sets, volume per lift session, sets per muscle group, cardio minutes, days weighed in, body weight (judged by its lean-bulk rate), resting heart rate and HRV (`src/core/signals.ts`).
 - **Consistency:** workouts done against the goal for the last 12 weeks.
-- **Numbers to check:** sessions that can't be right (for example a Zone 2 run at a racing pace), kept out of the trends.
-- Steady trends and those without enough data fold away.
 
 ## Trends
 
-The detail behind Home: the Lifts and Heart sections below, one under the other.
+- **Changes:** Slipping and Exceptional, up to 3 trends each, worst or best first. Each trend compares the last 2 finished weeks with the 6 weeks before them, and shows the numbers. Trends: estimated 1RM of the 3 most-trained lifts, workouts done, planned workouts missed, working sets, volume per lift session, sets per muscle group, cardio minutes, days weighed in, body weight (judged by its lean-bulk rate), resting heart rate and HRV (`src/core/signals.ts`). Steady trends and those without enough data fold away. Numbers to check lists sessions that can't be right.
+- Then the Lifts and Heart sections below.
 
 ## Week
 

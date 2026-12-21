@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { homeViewSchema } from "../core/home-view";
+import { DEFAULT_TARGET_BANDS } from "../core/lifts";
+import { emptyPlan } from "../core/week";
 import { saveSchedule, saveWorkoutGoal } from "./db/lifttrack";
 import { testApp } from "./testing/test-app";
 
@@ -13,7 +15,10 @@ async function view(app: ReturnType<typeof testApp>) {
 
 describe("GET /api/v1/home", () => {
   it("is empty with no data yet", async () => {
-    expect(await view(testApp(now))).toEqual({ today: "2026-12-24", sets: [], sessions: [], days: [], scheduled: [], goals: [], muscleGroups: {} });
+    expect(await view(testApp(now))).toEqual({
+      today: "2026-12-24", sets: [], sessions: [], days: [], scheduled: [], goals: [], muscleGroups: {},
+      plan: null, muscleTargets: DEFAULT_TARGET_BANDS, deepWorkBlocksThisWeek: 0,
+    });
   });
 
   it("returns the trend window's lifts, weigh-ins, schedule and goals", async () => {
@@ -29,6 +34,22 @@ describe("GET /api/v1/home", () => {
     expect(home.muscleGroups).toEqual({ "Back Squat": "quads" });
     expect(home.scheduled).toEqual([{ date: "2026-12-22", workoutName: "Legs" }]);
     expect(home.goals).toEqual([{ weekStart: "2026-12-21", goal: 5 }]);
+  });
+
+  it("gives this week's Kickoff targets and rocks, muscle bands and deep work so far, for the focus list", async () => {
+    const app = testApp(now);
+    const plan = emptyPlan("2026-12-20", { liftingSessions: 4, cardioSessions: 2, deepWorkBlocks: 10 });
+    await app.put("/api/v1/weeks/2026-12-20/plan", plan);
+    await app.put("/api/v1/weeks/2026-12-13/plan", emptyPlan("2026-12-13", { liftingSessions: 9, cardioSessions: 0, deepWorkBlocks: 0 }));
+    await app.put("/api/v1/lifts/targets/quads", { minSets: 12, maxSets: 18 });
+    await app.put("/api/v1/checkin/2026-12-21", { deepWorkBlocks: 2 });
+    await app.put("/api/v1/checkin/2026-12-23", { deepWorkBlocks: 1 });
+    await app.put("/api/v1/checkin/2026-12-19", { deepWorkBlocks: 5 }); // last week
+
+    const home = await view(app);
+    expect(home.plan).toEqual({ targets: plan.targets, bigRocks: plan.bigRocks });
+    expect(home.muscleTargets.quads).toEqual({ minSets: 12, maxSets: 18 });
+    expect(home.deepWorkBlocksThisWeek).toBe(3);
   });
 
   it("picks today in the owner's time zone", async () => {
