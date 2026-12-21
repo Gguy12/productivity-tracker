@@ -17,6 +17,7 @@ import { BAD_TIME_ZONE, ownerDay, type AppContext } from "./owner-day";
 import { isPublicRoute } from "./public-routes";
 import { heartRoutes } from "./routes/heart";
 import { liftRoutes } from "./routes/lifts";
+import { overviewRoutes } from "./routes/overview";
 import { weekRoutes } from "./routes/weeks";
 
 export type Bindings = {
@@ -188,6 +189,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/weeks", weekRoutes(now));
   app.route("/lifts", liftRoutes(now));
   app.route("/", heartRoutes(now));
+  app.route("/overview", overviewRoutes(now));
 
   app.get("/export", async (c) => {
     const instant = now();

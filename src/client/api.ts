@@ -1,3 +1,5 @@
+import type { WeekPlan } from "../core/week";
+import { overviewViewSchema, type OverviewView } from "../core/overview-view";
 import { heartViewSchema, type HeartView } from "../core/heart-view";
 import { z } from "zod";
 import { checkInSchema, checkInViewSchema, type CheckIn, type CheckInPatch, type CheckInView } from "../core/checkin";
@@ -93,4 +95,14 @@ export async function fetchHeart(): Promise<HeartView> {
   const response = await fetch("/api/v1/heart");
   if (!response.ok) throw new Error(`Heart request failed with status ${response.status}`);
   return heartViewSchema.parse(await response.json());
+}
+
+export async function fetchOverview(): Promise<OverviewView> {
+  const response = await fetch("/api/v1/overview");
+  if (!response.ok) throw new Error(`Overview request failed with status ${response.status}`);
+  return overviewViewSchema.parse(await response.json());
+}
+
+export function saveWeekPlan(plan: WeekPlan): Promise<void> {
+  return putJson(`/api/v1/weeks/${plan.weekStart}/plan`, plan);
 }
