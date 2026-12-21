@@ -164,6 +164,25 @@ describe("signals", () => {
   });
 });
 
+describe("strength signals", () => {
+  const benchWeeks = (kgByWeek: number[]) => kgByWeek.map((kg, i) => set(WEEKS[i] ?? "", { weightKg: kg, reps: 5 }));
+
+  it("tracks the weekly best estimated 1RM of the most-trained lifts and calls a clear rise exceptional", () => {
+    const all = signals(inputs({ sets: benchWeeks([80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 90, 92]) }));
+    const bench = find(all, "e1rm-Bench Press");
+    expect(bench.label).toBe("Bench Press, estimated 1RM");
+    expect(bench.weeks.at(-1)?.value).toBe(107.3);
+    expect(bench.verdict).toBe("exceptional");
+  });
+
+  it("calls a drop in a lift slipping, and skips weeks it wasn't trained", () => {
+    const sets = benchWeeks([100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 85]).filter((_, i) => i !== 5);
+    const bench = find(signals(inputs({ sets })), "e1rm-Bench Press");
+    expect(bench.weeks[5]?.value).toBeNull();
+    expect(bench.verdict).toBe("slipping");
+  });
+});
+
 describe("weightSignal", () => {
   const weighed = (kgByWeek: (number | null)[]) =>
     kgByWeek.flatMap((kg, i) => (kg === null ? [] : [reading(WEEKS[i] ?? "", { bodyweightKg: kg }), reading(addDays(WEEKS[i] ?? "", 3), { bodyweightKg: kg })]));
@@ -176,6 +195,15 @@ describe("weightSignal", () => {
 
   it("calls gaining faster than a lean bulk slipping", () => {
     expect(weightSignal(weighed([...Array<null>(9).fill(null), 70, 71, 72]), WEEKS).why).toMatch(/faster than a lean bulk/);
+  });
+
+  it("calls weight that barely moves on a bulk slipping", () => {
+    expect(weightSignal(weighed([...Array<null>(9).fill(null), 70, 70, 70.05]), WEEKS).why).toMatch(/Barely gaining/);
+  });
+
+  it("calls over 0.5% a week faster than a lean bulk", () => {
+    // 70 to 71 kg in 2 weeks is 0.71% a week.
+    expect(weightSignal(weighed([...Array<null>(9).fill(null), 70, 70.5, 71]), WEEKS).why).toMatch(/faster than a lean bulk/);
   });
 
   it("is steady at a lean-bulk pace", () => {
@@ -216,6 +244,12 @@ describe("this week", () => {
     const week = thisWeek(inputs({ scheduled, sets: [set(monday)], sessions: [run("2026-12-23")] }), [{ weekStart: monday, goal: 5 }]);
     expect(week).toMatchObject({ weekStart: monday, done: 2, goal: 5, daysLeft: 4, next: { date: TODAY, workoutName: "Pull" } });
     expect(week.missed).toEqual([{ date: "2026-12-22", workoutName: "Legs" }]);
+  });
+
+  it("warns not to miss twice when last week was under its goal", () => {
+    const goals = [{ weekStart: "2026-12-14", goal: 4 }, { weekStart: monday, goal: 4 }];
+    expect(thisWeek(inputs({ sets: [set("2026-12-15")] }), goals).lastWeek).toEqual({ done: 1, goal: 4 });
+    expect(thisWeek(inputs(), [{ weekStart: monday, goal: 4 }]).lastWeek).toEqual({ done: 0, goal: null });
   });
 
   it("leaves the goal missing when LiftTrack gave none", () => {

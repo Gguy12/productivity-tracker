@@ -29,6 +29,7 @@ const answerSchema = z.object({
   scorecard: scorecardSchema.nullable(),
   // Missing offline: the scorecard step then says it needs a connection.
   training: weekTrainingSchema.nullable().default(null),
+  sleep: z.object({ avgHours: z.number().nullable(), nights: z.number().int() }).nullable().default(null),
 });
 type Answer = z.infer<typeof answerSchema>;
 
@@ -46,6 +47,7 @@ export function WeekEndScreen() {
       plan: null,
       scorecard: null,
       training: null,
+      sleep: null,
     }),
   });
 
@@ -57,7 +59,7 @@ export function WeekEndScreen() {
     );
   }
 
-  const { plan, scorecard, training } = state.answer;
+  const { plan, scorecard, training, sleep } = state.answer;
   const set = (changes: Partial<WeekReview>) => {
     update({ ...review, ...changes });
   };
@@ -71,7 +73,7 @@ export function WeekEndScreen() {
         targetMin={10}
         sync={sync}
         steps={[
-          { title: "Scorecard", content: <ScorecardStep scorecard={scorecard} plan={plan} training={training} /> },
+          { title: "Scorecard", content: <ScorecardStep scorecard={scorecard} plan={plan} training={training} sleep={sleep} /> },
           { title: "Misses", content: <MissesStep misses={review.misses} onChange={(misses) => { set({ misses }); }} /> },
           {
             title: "Diagnosis",
@@ -80,6 +82,8 @@ export function WeekEndScreen() {
                 <ScorePicker label="Energy and recovery" value={review.energyScore} onPick={(energyScore) => { set({ energyScore }); }} />
                 <ScorePicker label="Training quality" value={review.trainingScore} onPick={(trainingScore) => { set({ trainingScore }); }} />
                 <ScorePicker label="Focus and discipline" value={review.focusScore} onPick={(focusScore) => { set({ focusScore }); }} />
+                <ScorePicker label="Stress outside training (5 is high)" value={review.stressScore} onPick={(stressScore) => { set({ stressScore }); }} />
+                <TextField label="Any pain or niggles?" placeholder="Left shoulder on bench" value={review.painNote} maxLength={200} onChange={(painNote) => { set({ painNote }); }} />
                 <TextArea
                   label="Did any input fail to give the result you expected, or did training and work collide?"
                   value={review.diagnosis}
@@ -130,7 +134,7 @@ function signed(value: number, unit: string): string {
   return `${value < 0 ? "−" : "+"}${Math.abs(value)}${unit}`;
 }
 
-function ScorecardStep({ scorecard, plan, training }: { scorecard: Scorecard | null; plan: WeekPlan | null; training: Answer["training"] }) {
+function ScorecardStep({ scorecard, plan, training, sleep }: { scorecard: Scorecard | null; plan: WeekPlan | null; training: Answer["training"]; sleep: Answer["sleep"] }) {
   if (scorecard === null) {
     return <p className="text-sm text-muted">The scorecard needs a connection. Your answers in the next steps are kept on this device.</p>;
   }
@@ -141,6 +145,9 @@ function ScorecardStep({ scorecard, plan, training }: { scorecard: Scorecard | n
         {training === null ? <Missing why="needs a connection" /> : `${training.done}${training.goal === null ? "" : `/${training.goal}`}`}
       </Row>
       <Row label="Planned workouts missed">{training === null ? <Missing why="needs a connection" /> : training.missed.length}</Row>
+      <Row label="Average sleep">
+        {sleep === null || sleep.avgHours === null ? <Missing why="no Garmin sleep this week" /> : `${sleep.avgHours} h (${sleep.nights} nights)`}
+      </Row>
       <Row label="7-day median weight">
         {weightMedianKg === null ? (
           <Missing why="no weigh-ins" />

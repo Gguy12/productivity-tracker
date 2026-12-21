@@ -28,7 +28,7 @@ const training = { weekStart: "2026-12-21", done: 4, liftSessions: 2, goal: 5, m
 function serve() {
   return fakeWeekServer({
     "/api/v1/weeks/current": { planWeekStart: "2026-12-28", reviewWeekStart: "2026-12-21" },
-    "/api/v1/weeks/2026-12-21/review": { review: { ...emptyReview("2026-12-21", 1), misses: [legsMissed] }, plan, scorecard, training },
+    "/api/v1/weeks/2026-12-21/review": { review: { ...emptyReview("2026-12-21", 1), misses: [legsMissed] }, plan, scorecard, training, sleep: { avgHours: 6.4, nights: 6 } },
   });
 }
 
@@ -51,6 +51,7 @@ describe("WeekEndScreen", () => {
     expect(screen.getByText("1/7 days")).toBeInTheDocument();
     expect(screen.getByText("2/3")).toBeInTheDocument();
     expect(screen.getByText("4/5")).toBeInTheDocument();
+    expect(screen.getByText("6.4 h (6 nights)")).toBeInTheDocument();
     expect(screen.getByText("Missing · not enough readings")).toBeInTheDocument();
   });
 
@@ -86,6 +87,8 @@ describe("WeekEndScreen", () => {
     await screen.findByText("70.2 kg");
     await next(2);
     await userEvent.click(within(screen.getByRole("radiogroup", { name: "Energy and recovery" })).getByRole("radio", { name: "4" }));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Stress outside training (5 is high)" })).getByRole("radio", { name: "2" }));
+    await userEvent.type(screen.getByLabelText("Any pain or niggles?"), "Left knee");
     await next(1);
     await userEvent.click(within(screen.getByRole("group", { name: "Rule 1" })).getByRole("button", { name: "Worked, keep" }));
     await userEvent.type(screen.getByLabelText("One change for next week"), "Pack the bag");
@@ -94,7 +97,7 @@ describe("WeekEndScreen", () => {
 
     const saved = puts.at(-1);
     expect(saved?.url).toBe("/api/v1/weeks/2026-12-21/review");
-    expect(saved?.body).toMatchObject({ energyScore: 4, ruleAudits: ["keep"], nextWeekUpgrade: "Pack the bag" });
+    expect(saved?.body).toMatchObject({ energyScore: 4, stressScore: 2, painNote: "Left knee", ruleAudits: ["keep"], nextWeekUpgrade: "Pack the bag" });
     expect((saved?.body as { savedAtUtc: string | null }).savedAtUtc).not.toBeNull();
   });
 

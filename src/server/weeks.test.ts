@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../core/dates";
 import { emptyPlan, emptyReview, weekHistorySchema, withRock, type WeekPlan, type WeekReview } from "../core/week";
+import { upsertRecoveryDays } from "./db/heart";
 import { saveSchedule, saveWorkoutGoal } from "./db/lifttrack";
 import { testApp } from "./testing/test-app";
 
@@ -189,5 +190,22 @@ describe("week coaching", () => {
     }
     const body = await (await app.get("/api/v1/weeks/2026-12-28/plan")).json<{ coach: { recurring: unknown } }>();
     expect(body.coach.recurring).toEqual([{ reason: "tired", count: 2 }]);
+  });
+});
+
+describe("week end checks", () => {
+  it("saves stress and pain, and gives the week's average sleep from Garmin", async () => {
+    const app = testApp(friday);
+    // Two nights in the week, one the week before that must not count.
+    await upsertRecoveryDays(app.env.DB, [{ date: "2026-12-21", sleepDurationSec: 6 * 3600 }, { date: "2026-12-22", sleepDurationSec: 7 * 3600 }, { date: "2026-12-20", sleepDurationSec: 3600 }], friday);
+    const review = { ...emptyReview("2026-12-21", 0), stressScore: 4, painNote: "Left knee" };
+    expect((await app.put("/api/v1/weeks/2026-12-21/review", review)).status).toBe(200);
+    const body = await (await app.get("/api/v1/weeks/2026-12-21/review")).json<{ review: WeekReview; sleep: unknown }>();
+    expect(body.review).toMatchObject({ stressScore: 4, painNote: "Left knee" });
+    expect(body.sleep).toEqual({ avgHours: 6.5, nights: 2 });
+  });
+
+  it("refuses a stress score outside 1 to 5", async () => {
+    expect((await testApp(friday).put("/api/v1/weeks/2026-12-21/review", { ...emptyReview("2026-12-21", 0), stressScore: 6 })).status).toBe(400);
   });
 });

@@ -1,6 +1,6 @@
 import { addDays, mondayOf, type DateKey } from "./dates";
 import { impossibleReasons, type CardioSession } from "./heart";
-import { median, MUSCLE_GROUPS, type LiftSet, type MuscleGroup } from "./lifts";
+import { epleyKg, median, MUSCLE_GROUPS, topExercises, type LiftSet, type MuscleGroup } from "./lifts";
 
 // Each signal compares the last 2 finished weeks with the owner's own 6 weeks before them.
 export const TREND_WEEKS = 12;
@@ -9,8 +9,11 @@ const BASELINE_WEEKS = 6;
 const MIN_BASELINE_WEEKS = 3;
 // A change smaller than this share of the usual level is noise, even when the weeks are very regular.
 const MIN_BAND_SHARE = 0.1;
-// Lean bulk: gaining faster than this (% of body weight a week) is mostly fat; losing at all misses the bulk.
-const FAST_GAIN_PCT_PER_WEEK = 0.75;
+// Lean bulk for trained lifters: 0.25 to 0.5% of body weight a week. Faster adds mostly fat; under 0.1% is no bulk.
+const FAST_GAIN_PCT_PER_WEEK = 0.5;
+const FLAT_GAIN_PCT_PER_WEEK = 0.1;
+// The lifts trained most, whose estimated 1RM shows whether the program is working.
+const STRENGTH_LIFTS = 3;
 
 export type Verdict = "slipping" | "exceptional" | "steady" | "not-enough-data";
 export type WeekValue = { weekStart: DateKey; value: number | null };
@@ -140,6 +143,9 @@ export function weightSignal(days: DayReading[], weeks: DateKey[]): Signal {
   if (ratePct > FAST_GAIN_PCT_PER_WEEK) {
     return { ...base, recent: round(now, 1), baseline: null, verdict: "slipping", severity: round(ratePct - FAST_GAIN_PCT_PER_WEEK, 2), why: `Gaining faster than a lean bulk: ${rate}.` };
   }
+  if (ratePct < FLAT_GAIN_PCT_PER_WEEK) {
+    return { ...base, recent: round(now, 1), baseline: null, verdict: "slipping", severity: round(FLAT_GAIN_PCT_PER_WEEK - ratePct, 2), why: `Barely gaining on a bulk: ${rate}.` };
+  }
   return { ...base, recent: round(now, 1), baseline: null, verdict: "steady", severity: 0, why: `On track for a lean bulk: ${rate}.` };
 }
 
@@ -176,7 +182,16 @@ export function signals(input: SignalInputs): Signal[] {
     return weekly(`sets-${group}`, `${group[0]?.toUpperCase() ?? ""}${group.slice(1)} sets`, "sets", "up", totalPerWeek(items, weeks), count);
   });
 
+  const strengthSignals = topExercises(working, STRENGTH_LIFTS).map((name) => {
+    const best = weeks.map((weekStart) => {
+      const estimates = known(working.filter((s) => s.exerciseName === name && inWeek(s.date, weekStart)).map((s) => epleyKg(s.weightKg, s.reps)));
+      return { weekStart, value: estimates.length === 0 ? null : round(Math.max(...estimates), 1) };
+    });
+    return weekly(`e1rm-${name}`, `${name}, estimated 1RM`, "kg", "up", best, (n) => `${round(n, 1)} kg`);
+  });
+
   return [
+    ...strengthSignals,
     weekly("workouts", "Workouts done", "workouts", "up", totalPerWeek(once([...lifts.map((s) => s.date), ...cardio.map((s) => s.date)]), weeks), count),
     // Counting starts at the first day LiftTrack's schedule was seen; before that nothing was known to be planned.
     weekly("missed", "Planned workouts missed", "workouts", "down", totalPerWeek([...once(missed), ...firstSeen(input.scheduled)], weeks), count),
@@ -229,7 +244,12 @@ export function weekTraining(input: SignalInputs, goals: WorkoutGoal[], weekStar
   };
 }
 
-export type ThisWeek = WeekTraining & { daysLeft: number; next: ScheduledWorkout | null };
+export type ThisWeek = WeekTraining & {
+  daysLeft: number;
+  next: ScheduledWorkout | null;
+  /** Last week's count and goal, to warn against a second week under goal in a row. */
+  lastWeek: { done: number; goal: number | null };
+};
 
 /** This week so far: workouts done against the goal, what was missed and the next planned workout. */
 export function thisWeek(input: SignalInputs, goals: WorkoutGoal[]): ThisWeek {
@@ -238,11 +258,13 @@ export function thisWeek(input: SignalInputs, goals: WorkoutGoal[]): ThisWeek {
   const upcoming = input.scheduled
     .filter((w) => w.date >= input.today && !lifts.some((s) => s.date === w.date && s.workoutName === w.workoutName))
     .sort((a, b) => a.date.localeCompare(b.date));
+  const previous = weekTraining(input, goals, addDays(weekStart, -7));
   return {
     ...weekTraining(input, goals, weekStart),
     // Today still counts as a day left.
     daysLeft: Math.round((Date.parse(`${addDays(weekStart, 6)}T00:00:00Z`) - Date.parse(`${input.today}T00:00:00Z`)) / 86_400_000) + 1,
     next: upcoming[0] ?? null,
+    lastWeek: { done: previous.done, goal: previous.goal },
   };
 }
 
