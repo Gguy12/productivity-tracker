@@ -17,6 +17,7 @@ import { recurringReasons, suggestWorkouts, withMissed, type PlanCoach } from ".
 import type { Bindings } from "../app";
 import { loadTrainingInputs } from "../db/training";
 import { loadDayLogs, loadPlan, loadPlanBefore, loadReview, loadSleep, savePlan, saveReview } from "../db/weeks";
+import { countDeepSessions } from "../db/work";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
 
 // Enough days before the week for the 30-day HRV baseline.
@@ -109,10 +110,14 @@ export function weekRoutes(now: () => Date) {
     const weekStarts = Array.from({ length: HISTORY_WEEKS }, (_, i) => addDays(lastWeek, -7 * i));
     const weeks = await Promise.all(
       weekStarts.map(async (weekStart) => {
-        const [plan, review] = await Promise.all([loadPlan(c.env.DB, weekStart), loadReview(c.env.DB, weekStart)]);
+        const [plan, review, deepDone] = await Promise.all([
+          loadPlan(c.env.DB, weekStart),
+          loadReview(c.env.DB, weekStart),
+          countDeepSessions(c.env.DB, weekStart),
+        ]);
         const entry: WeekHistoryEntry = {
           weekStart,
-          scorecard: scorecardFor(weekStart, days, plan),
+          scorecard: scorecardFor(weekStart, days, plan, deepDone),
           scores: review
             ? {
                 energy: review.energyScore,
@@ -132,12 +137,13 @@ export function weekRoutes(now: () => Date) {
     if (!isWeekStart(weekStart)) return badRequest(c, "The week must start on a Sunday, as YYYY-MM-DD");
     const today = ownerDay(c, now());
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
-    const [plan, stored, days, inputs, sleep] = await Promise.all([
+    const [plan, stored, days, inputs, sleep, deepDone] = await Promise.all([
       loadPlan(c.env.DB, weekStart),
       loadReview(c.env.DB, weekStart),
       loadDayLogs(c.env.DB, addDays(weekStart, -BASELINE_DAYS), addDays(weekStart, 6)),
       loadTrainingInputs(c.env.DB, today, weekStart),
       loadSleep(c.env.DB, weekStart, addDays(weekStart, 6)),
+      countDeepSessions(c.env.DB, weekStart),
     ]);
     const training = weekTraining(inputs, inputs.goals, weekStart);
     const review = stored ?? emptyReview(weekStart, plan?.ifThenRules.length ?? 0);
@@ -145,7 +151,7 @@ export function weekRoutes(now: () => Date) {
       // Pre-filled with this week's missed workouts, so only the reasons are left to give.
       review: { ...review, misses: withMissed(review.misses, training.missed) },
       plan,
-      scorecard: scorecardFor(weekStart, days, plan),
+      scorecard: scorecardFor(weekStart, days, plan, deepDone),
       training,
       sleep,
     });

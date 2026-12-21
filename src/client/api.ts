@@ -5,6 +5,7 @@ import { homeViewSchema, type HomeView } from "../core/home-view";
 import type { ReminderSettings } from "../core/reminders";
 import { refreshResultSchema, scheduleSchema, type RefreshResult, type Schedule } from "../core/schedule";
 import { weekBoardViewSchema, type WeekBoardView } from "../core/week-board";
+import { workSessionSchema, workViewSchema, type SessionReview, type WorkKind, type WorkSession, type WorkView } from "../core/work";
 import { remindersViewSchema, type RemindersView } from "../core/reminders-view";
 import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
@@ -218,4 +219,33 @@ export async function removeCalendarEvent(eventId: string): Promise<{ removed: t
   if (response.ok) return { removed: true };
   const body: unknown = await response.json().catch(() => null);
   return { error: z.object({ error: z.string() }).catch({ error: "Removing the event failed" }).parse(body).error };
+}
+
+export async function fetchWork(): Promise<WorkView> {
+  const response = await fetch("/api/v1/work");
+  if (!response.ok) throw new Error(`Work request failed with status ${response.status}`);
+  return workViewSchema.parse(await response.json());
+}
+
+/** Starts the timer of one planned session or task. A refusal, such as another timer running, comes back as its reason. */
+export async function startWork(start: { weekStart: string; kind: WorkKind; itemId: string }): Promise<WorkSession | { error: string }> {
+  const response = await fetch("/api/v1/work/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(start) });
+  const body: unknown = await response.json().catch(() => null);
+  if (response.ok) return workSessionSchema.parse(body);
+  return { error: z.object({ error: z.string() }).catch({ error: "Starting the timer failed" }).parse(body).error };
+}
+
+export async function finishWork(id: number): Promise<WorkSession> {
+  const response = await fetch(`/api/v1/work/sessions/${id}/finish`, { method: "POST" });
+  if (!response.ok) throw new Error(`Finishing the timer failed with status ${response.status}`);
+  return workSessionSchema.parse(await response.json());
+}
+
+export function saveWorkReview(id: number, review: SessionReview): Promise<void> {
+  return putJson(`/api/v1/work/sessions/${id}/review`, review);
+}
+
+export async function cancelWork(id: number): Promise<void> {
+  const response = await fetch(`/api/v1/work/sessions/${id}`, { method: "DELETE" });
+  if (!response.ok) throw new Error(`Cancelling the timer failed with status ${response.status}`);
 }

@@ -16,6 +16,7 @@ describe("keyboard shortcuts", () => {
     expect(shortcutHash(press("1"))).toBe("#home");
     expect(shortcutHash(press("2"))).toBe("#trends");
     expect(shortcutHash(press("3"))).toBe("#week");
+    expect(shortcutHash(press("4"))).toBe("#productivity");
   });
 
   it("opens the check-in on C, either case", () => {
@@ -24,7 +25,7 @@ describe("keyboard shortcuts", () => {
   });
 
   it("ignores numbers without a tab and other keys", () => {
-    expect(shortcutHash(press("4"))).toBeNull();
+    expect(shortcutHash(press("5"))).toBeNull();
     expect(shortcutHash(press("0"))).toBeNull();
     expect(shortcutHash(press("x"))).toBeNull();
   });

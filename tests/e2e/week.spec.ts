@@ -24,7 +24,7 @@ test("Kickoff: write 3 big rocks and lock the week", async ({ page }) => {
   await page.getByLabel("Work or study rock").fill("Ship the planner");
   await page.getByLabel("Training rock").fill("All lifts");
   await page.getByLabel("Personal rock").fill("Read");
-  await next(page, 2);
+  await next(page, 3);
   await page.getByRole("button", { name: "Lock week" }).click();
   await expect(page.getByRole("heading", { name: /Locked/ })).toBeVisible();
 

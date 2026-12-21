@@ -20,6 +20,7 @@ import { liftRoutes } from "./routes/lifts";
 import { liftTrackRoutes } from "./routes/lifttrack";
 import { homeRoutes } from "./routes/home";
 import { scheduleRoutes } from "./routes/schedule";
+import { workRoutes } from "./routes/work";
 import { reminderRoutes } from "./routes/reminders";
 import { weekRoutes } from "./routes/weeks";
 
@@ -177,6 +178,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/", liftTrackRoutes({ now, fetch }));
   app.route("/", reminderRoutes(now));
   app.route("/schedule", scheduleRoutes());
+  app.route("/", workRoutes(now));
 
   app.get("/export", async (c) => {
     const instant = now();

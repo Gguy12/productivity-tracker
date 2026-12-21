@@ -36,6 +36,29 @@ describe("WeekStartScreen", () => {
     expect(screen.getByRole("heading", { name: /Reality check/ })).toBeInTheDocument();
   });
 
+  it("plans titled deep work sessions and a shallow task, and the deep work target follows the sessions", async () => {
+    const { puts } = serve();
+    render(<WeekStartScreen />);
+    await screen.findByRole("heading", { name: /Reality check/ });
+    await goToStep("Deep and shallow work");
+    await userEvent.type(screen.getByLabelText("Deep work goal this week"), "Thesis draft");
+    await userEvent.click(screen.getByRole("button", { name: "Add deep work session" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add deep work session" }));
+    await userEvent.type(screen.getByLabelText("Deep work session 2"), "Chapter 3");
+    await userEvent.click(screen.getByRole("button", { name: "Add shallow task" }));
+    await userEvent.type(screen.getByLabelText("Task"), "Cook for the week");
+    await userEvent.click(screen.getByRole("button", { name: "45 min" }));
+    await goToStep("Targets");
+
+    expect(screen.getByText(/Deep work blocks/)).toHaveTextContent("Deep work blocks: 2");
+    await vi.waitFor(() => {
+      expect(puts.at(-1)?.body).toMatchObject({
+        work: { deepGoal: "Thesis draft", deepSessions: [{ title: "" }, { title: "Chapter 3" }], shallowTasks: [{ title: "Cook for the week", durationMin: 45 }] },
+        targets: { deepWorkBlocks: 2 },
+      });
+    });
+  });
+
   it("toggles friction chips", async () => {
     serve();
     render(<WeekStartScreen />);
@@ -51,8 +74,8 @@ describe("WeekStartScreen", () => {
     await goToStep("Targets");
     expect(screen.getByRole("button", { name: "Lock week" })).toBeDisabled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    // Back past Deep and shallow work and If-then rules to the rocks.
+    for (let i = 0; i < 3; i++) await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await userEvent.type(screen.getByLabelText("Work or study rock"), "Ship the week planner");
     await userEvent.type(screen.getByLabelText("Training rock"), "All lifts");
     await userEvent.type(screen.getByLabelText("Personal rock"), "Read 2 chapters");

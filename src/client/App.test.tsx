@@ -23,10 +23,10 @@ describe("App navigation", () => {
     expect(screen.getByText("Loading week…")).toBeInTheDocument();
   });
 
-  it("has exactly three tabs: Home, Trends and Week", () => {
+  it("has exactly four tabs: Home, Trends, Week and Productivity", () => {
     render(<App />);
     const tabs = within(screen.getByRole("navigation", { name: "Tabs" })).getAllByRole("link");
-    expect(tabs.map((link) => link.textContent)).toEqual(["Home", "Trends", "Week"]);
+    expect(tabs.map((link) => link.textContent)).toEqual(["Home", "Trends", "Week", "Productivity"]);
   });
 
   it("switches to Trends, which opens on Changes with tabs for Lifts and Heart, and marks it as current", async () => {

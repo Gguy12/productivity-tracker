@@ -189,6 +189,7 @@ describe("export and delete", () => {
         "sync_runs",
         "week_plans",
         "week_reviews",
+        "work_sessions",
         "workout_goals",
       ],
     );

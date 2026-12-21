@@ -6,6 +6,7 @@ import type { Bindings } from "../app";
 import { loadTargets } from "../db/lifts";
 import { loadTrainingInputs } from "../db/training";
 import { loadDayLogs, loadPlan } from "../db/weeks";
+import { countDeepSessions } from "../db/work";
 import { BAD_TIME_ZONE, ownerDay } from "../owner-day";
 
 export function homeRoutes(now: () => Date) {
@@ -16,11 +17,12 @@ export function homeRoutes(now: () => Date) {
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
     // The 12 trend weeks plus this week so far.
     const weekStart = weekStartOf(today);
-    const [inputs, plan, muscleTargets, weekDays] = await Promise.all([
+    const [inputs, plan, muscleTargets, weekDays, deepDone] = await Promise.all([
       loadTrainingInputs(c.env.DB, today, trendWeeks(today)[0] ?? today),
       loadPlan(c.env.DB, weekStart),
       loadTargets(c.env.DB),
       loadDayLogs(c.env.DB, weekStart, today),
+      countDeepSessions(c.env.DB, weekStart),
     ]);
     const view: HomeView = {
       ...inputs,
@@ -28,7 +30,8 @@ export function homeRoutes(now: () => Date) {
       scheduled: inputs.scheduled.filter((w) => w.date <= addDays(today, 14)),
       plan: plan === null ? null : { targets: plan.targets, bigRocks: plan.bigRocks },
       muscleTargets,
-      deepWorkBlocksThisWeek: weekDays.reduce((sum, d) => sum + (d.deepWorkBlocks ?? 0), 0),
+      // Blocks logged by hand before the Productivity tab existed, plus finished deep work timers.
+      deepWorkBlocksThisWeek: weekDays.reduce((sum, d) => sum + (d.deepWorkBlocks ?? 0), deepDone),
     };
     return c.json(view);
   });

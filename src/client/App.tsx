@@ -9,6 +9,7 @@ import { focusCheckIn } from "./screens/CheckInStrip";
 import { HomeScreen } from "./screens/HomeScreen";
 import { TrendsScreen } from "./screens/TrendsScreen";
 import { WeekScreen } from "./screens/WeekScreen";
+import { ProductivityScreen } from "./screens/ProductivityScreen";
 import { shortcutHash } from "./shortcuts";
 import { CHECKIN_HASH, TABS, tabFromHash, type Tab, type TabId } from "./tabs";
 
@@ -95,6 +96,7 @@ const SCREENS: Record<TabId, (hash: string) => ReactNode> = {
   home: () => <HomeScreen />,
   trends: (hash) => <TrendsScreen hash={hash} />,
   week: (hash) => <WeekScreen hash={hash} />,
+  productivity: () => <ProductivityScreen />,
 };
 
 function TabScreen({ tab, hash }: { tab: Tab; hash: string }) {
