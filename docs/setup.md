@@ -23,8 +23,19 @@ Set these as Worker secrets in Cloudflare, never in a file in this repo:
 | `GOOGLE_CLIENT_ID` | From step 4 |
 | `GOOGLE_CLIENT_SECRET` | From step 4 |
 | `SESSION_SECRET` | 32 or more random characters. Changing it signs out every device. |
+| `SYNC_TOKEN` | 32 or more random characters, shared with the Garmin sync job. Without it every sync is refused. |
 
-Until all four are set, the sign-in button answers that sign-in is not set up.
+Until the first four are set, the sign-in button answers that sign-in is not set up.
+
+## Garmin sync
+
+The sync job (`garmin-sync/sync.ts`) runs on the owner's PC, because Garmin refuses tokens to many cloud servers. It pulls the last 7 days from Garmin's official Personal API and sends Garmin's JSON to `POST /api/v1/sync/garmin`. The app reads it and answers with how many days and sessions it stored and anything it could not read.
+
+1. In Garmin Connect on the web, create a Personal API key (personal use, free).
+2. Run it with Node 22.18 or newer, with `GARMIN_API_KEY`, `APP_URL` and `SYNC_TOKEN` set: `node garmin-sync/sync.ts`. `SYNC_DAYS` changes how far back it looks.
+3. Schedule it once or twice a day (Task Scheduler on Windows, cron elsewhere).
+
+The Garmin endpoint paths and field names are not yet checked against a live account. On the first run, look at `skipped` in the answer and fix `src/server/garmin/garmin-payload.ts` or the paths in the job.
 
 ## Database
 

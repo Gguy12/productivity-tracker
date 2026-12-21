@@ -9,6 +9,7 @@ export const OWNER_DATA_TABLES = [
   "week_reviews",
   "exercise_muscle_groups",
   "muscle_targets",
+  "sync_runs",
 ] as const;
 
 export type OwnerDataExport = {

@@ -1,3 +1,4 @@
+import { heartViewSchema, type HeartView } from "../core/heart-view";
 import { z } from "zod";
 import { checkInSchema, checkInViewSchema, type CheckIn, type CheckInPatch, type CheckInView } from "../core/checkin";
 import { importResultSchema, liftsViewSchema, type ImportResult, type LiftsView } from "../core/lifts-view";
@@ -86,4 +87,10 @@ export function saveMuscleGroup(exerciseName: string, muscleGroup: MuscleGroup):
 
 export function saveTargetBand(group: MuscleGroup, band: TargetBand): Promise<void> {
   return putJson(`/api/v1/lifts/targets/${group}`, band);
+}
+
+export async function fetchHeart(): Promise<HeartView> {
+  const response = await fetch("/api/v1/heart");
+  if (!response.ok) throw new Error(`Heart request failed with status ${response.status}`);
+  return heartViewSchema.parse(await response.json());
 }

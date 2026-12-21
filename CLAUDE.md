@@ -2,7 +2,7 @@
 
 A personal telemetry dashboard (working title APEX-OS) for training, bulking, recovery and deep work. It combines Garmin, Google Calendar and lifting data, shows progress, and says what to do next. One owner per install; others can clone it and run their own.
 
-**Status:** milestones 1, 3, 4, 5 and 6 done (foundation; Google sign-in and database; daily check-in; week start and end; Lifts tab); 2 waits on the owner's Garmin key. See `docs/roadmap.md`.
+**Status:** milestones 1, 3 to 7 done (foundation; Google sign-in and database; daily check-in; week start and end; Lifts tab; Garmin sync and Heart tab); 2 waits on the owner's Garmin key. See `docs/roadmap.md`.
 
 ## Working with the owner
 
@@ -17,14 +17,14 @@ A personal telemetry dashboard (working title APEX-OS) for training, bulking, re
 - Hono API on Cloudflare Workers, D1 (SQLite) database. The website and API deploy together, on the free plan.
 - Cloudflare setup lives in `cloudflare.config.ts` (Vite plugin v2 and the `cf` CLI; Wrangler is not used).
 - Zod checks all outside data. Vitest for unit and API tests, Playwright for browser tests.
-- `garmin-sync/`: small Python job that fetches Garmin data and sends it to the API.
+- `garmin-sync/`: small TypeScript job, run on the owner's PC, that fetches Garmin data and sends it to the API.
 
 ## Layout
 
 - `src/core/`: training math and rules. Pure functions: no network, database, React, or reading the clock.
 - `src/server/`: API, database, and one adapter per outside service.
 - `src/client/`: screens and components.
-- `garmin-sync/`: Python sync job.
+- `garmin-sync/`: Garmin sync job (Node runs the TypeScript directly).
 - `tests/e2e/`: browser tests. Other tests sit beside the file they test.
 
 `client` and `server` may import `core`. `core` imports neither. `client` reaches `server` only through the API.

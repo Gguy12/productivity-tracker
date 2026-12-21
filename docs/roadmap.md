@@ -42,15 +42,16 @@ One milestone per session where possible. Each ends tested and usable. The boxes
    - [x] Working sets (RPE 7+) per muscle group in the last 7 days, against the owner's target bands; grey, blue, amber
    - [x] Recent sessions table; a row opens to every set
    - [x] Timeframe 4W, 12W, 6M, All
-7. [ ] **Garmin sync and Heart tab**
-   - [ ] Sync job pulls sleep, HRV, resting HR, runs and swims, including the split data drift needs; app shows data age
-   - [ ] Match activities that are in both LiftTrack and Garmin; never count one twice; flag impossible values
-   - [ ] Efficiency factor on Zone 2 runs over 25 min, dots plus 4-week trend
-   - [ ] Cardiac drift on steady runs over 30 min, 5% line, green or amber, lifting-day tag
-   - [ ] Weekly intensity split with the easy-share (80/20) badge
-   - [ ] HRV (7-day rolling, personal baseline band) and resting HR over 30 days; flag 2+ days below baseline
-   - [ ] Swim: distance, pace per 100 m, drill tags. Milestone ladder: longest run, longest swim, monthly aerobic volume
-   - [ ] Filters: sport (all, run, swim) and timeframe (4W, 12W, 6M, 1Y)
+7. [x] **Garmin sync and Heart tab**
+   - [x] Sync job pulls sleep, HRV, resting HR, runs and swims, including the split data drift needs; app shows data age
+   - [ ] Live test with the owner's Garmin key, then schedule the job on the owner's PC
+   - [x] Match activities that are in both LiftTrack and Garmin; never count one twice; flag impossible values
+   - [x] Efficiency factor on Zone 2 runs over 25 min, dots plus 4-week trend
+   - [x] Cardiac drift on steady runs over 30 min, 5% line, green or amber, lifting-day tag
+   - [x] Weekly intensity split with the easy-share (80/20) badge
+   - [x] HRV (7-day rolling, personal baseline band) and resting HR over 30 days; flag 2+ days below baseline
+   - [x] Swim: distance, pace per 100 m, drill tags. Milestone ladder: longest run, longest swim, monthly aerobic volume
+   - [x] Filters: sport (all, run, swim) and timeframe (4W, 12W, 6M, 1Y)
 8. [ ] **Overview cards and analytics**
    - [ ] 4 lead-versus-lag cards (lean bulk, strength velocity, aerobic engine, deep work), each with its lead bar and a 14-day sparkline
    - [ ] Hybrid load timeline: 14 days of hard sets and cardio load, HRV line in its band, interference dot after heavy legs plus a run
@@ -73,3 +74,4 @@ Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 - **4 Daily check-in (2026-12-21):** top of Overview (`CheckInStrip`). Status rule in `src/core/readiness.ts`: one warning sign means auto-regulate, two mean rest. Signs: feel 2 or less, 7-day HRV more than 7% under its 30-day mean, resting HR 5+ bpm over its 30-day mean. Needs 3 HRV readings in 7 days and 10 in 30, otherwise the number shows as missing. API: `GET /api/v1/checkin/today`, `PUT /api/v1/checkin/:date` (partial, today or earlier). Offline: changes wait in `localStorage` (`checkin-outbox.ts`) and are sent when back online. HRV and resting HR stay missing until the Garmin sync (milestone 7); demo mode shows made-up ones. The fuel target number and planned deep work blocks come from the week plan (milestone 5).
 - **5 Week start and week end (2026-12-21):** both tabs are 4-step wizards (`components/Wizard.tsx`) with a timer. Rules, scorecard and Markdown are in `src/core/week.ts`. Week start plans the coming week from Saturday on, otherwise this week. Week end reviews last week on Monday, otherwise this week. API: `GET /api/v1/weeks/current`, `GET|PUT /api/v1/weeks/:monday/plan` and `/review` (whole documents; a locked plan needs 3 rocks and complete rules). Edits save as you type, through a `localStorage` outbox (`week-sync.ts`, generic `outbox.ts`), and the last answers are cached for offline use. The scorecard shows lifts and cardio as missing until milestones 6 and 7 add them. Primary buttons now use dark text on purple for AA contrast.
 - **6 Lifts tab (2026-12-21):** LiftTrack CSV import (`src/server/lifttrack/csv.ts`; needs date, exercise_name, reps, weight; lb becomes kg) upserts into `lift_sets`, so a repeat import changes nothing. Math in `src/core/lifts.ts`: Epley e1RM from the best working set per day, per-kg uses the 7-day median body weight, muscle volume counts RPE 7+ sets in the last 7 days. Muscle groups are guessed from the exercise name until the owner sets one (`exercise_muscle_groups`); target bands start generic and are editable (`muscle_targets`). Charts use `components/LineChart.tsx` (one axis, crosshair, table view). Direct LiftTrack connection is not built yet.
+- **7 Garmin sync and Heart tab (2026-12-21):** `garmin-sync/sync.ts` (TypeScript, owner's PC) forwards Garmin JSON to `POST /api/v1/sync/garmin`, which checks `SYNC_TOKEN`. `src/server/garmin/garmin-payload.ts` is the only place that knows Garmin's format; efficiency and drift are worked out there from laps, and laps are not kept. Sessions are keyed by activity id, so a repeat sync changes nothing; Garmin writes only its own columns in `daily_logs`. Math in `src/core/heart.ts`: steady = 80% of time in zones 1–2; impossible sessions are listed and kept out of charts. `sync_runs` holds the last sync time. Not live-tested: endpoint paths and field names need the owner's key. LiftTrack runs are not imported, so no double counting can happen yet; when they are, match on activity id.

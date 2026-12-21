@@ -4,7 +4,7 @@
 Phone or browser -> Web app + API (Cloudflare) -> Database
                           |            ^
                    Google Calendar     |
-                                garmin-sync (Python) <- Garmin
+                                garmin-sync (owner's PC) <- Garmin
 ```
 
 ## Decisions (2026-12-21)
@@ -13,14 +13,14 @@ Phone or browser -> Web app + API (Cloudflare) -> Database
 - **Website and API in one project:** one language, one deploy.
 - **Cloudflare:** free plan covers site, API, database and scheduled jobs for one user. Limits checked 2026-12-21: Workers 100,000 requests a day and 10 ms CPU per request, 5 cron triggers per account; D1 5 million rows read and 100,000 written a day, 5 GB storage. The 10 ms CPU limit is the one to watch: keep heavy work in the sync job, not in requests.
 - **Cloudflare tooling:** configured in `cloudflare.config.ts`, built with the Cloudflare Vite plugin v2 and deployed with the `cf` CLI. Wrangler cannot deploy v2 builds, so it is not used.
-- **Python for Garmin only:** the best-known unofficial library is in Python.
+- **Garmin sync in TypeScript on the owner's PC:** Garmin's official Personal API is plain HTTPS, so no Python library is needed. The job only fetches and forwards Garmin's JSON; the app's adapter (`src/server/garmin/`) reads it, so the job could later move to a Worker cron unchanged in logic.
 - **Sign-in (owner's choice):** Sign in with Google, limited to one email. The app keeps no Google tokens for sign-in; a signed, HttpOnly cookie holds the session for 30 days.
 
 ## Integrations
 
 Each service has an adapter that turns its data into our own types. Nothing else knows the service's format, so a broken or replaced service affects one folder.
 
-- **Garmin:** unofficial, so it can break. The app must keep working with the last synced data and show its age. Where the job runs is open: Garmin may block cloud servers, so test that first. The fallback is the owner's PC.
+- **Garmin:** official Personal API with the owner's key. Since early December 2026 its token endpoint refuses many cloud servers, so the job runs on the owner's PC. The app keeps working with the last synced data and shows its age. Items in an unexpected shape are reported back as skipped, never guessed.
 - **Google Calendar:** ask for the smallest permission that works. While a Google project is in "Testing", logins can expire after 7 days, so plan for that.
 - **LiftTrack:** the source for exercises, sets, reps and planned sessions. It has an official MCP server with login; whether this app may connect to it directly is not yet checked. Fallbacks: import LiftTrack's own CSV export (Profile, App and data, Export to CSV), import through Claude Code, or log sets in this app. A CSV import is safe to repeat: match sets by date, exercise and set number.
 - **One source per fact:** LiftTrack for lifting; Garmin for sleep, recovery and cardio. LiftTrack activities also appear in Garmin, so match them by activity ID and never count one twice.

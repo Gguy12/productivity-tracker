@@ -1,6 +1,18 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
-export type Series = { name: string; values: (number | null)[]; strokeClass: string; dashed?: boolean };
+export type Series = {
+  name: string;
+  values: (number | null)[];
+  strokeClass: string;
+  dashed?: boolean;
+  /** Points only, no line: for separate events such as single runs. */
+  dotsOnly?: boolean;
+};
+
+/** A shaded range behind the lines, such as a personal baseline band. */
+export type Band = { name: string; low: (number | null)[]; high: (number | null)[] };
+/** A fixed horizontal line, such as a limit. */
+export type Reference = { value: number; label: string };
 
 type Props = {
   title: string;
@@ -12,6 +24,8 @@ type Props = {
   describe?: (index: number) => ReactNode;
   /** Positions that get a marker, such as personal records. */
   markers?: Set<number>;
+  band?: Band;
+  reference?: Reference;
 };
 
 const DEFAULT_WIDTH = 640;
@@ -44,14 +58,22 @@ function niceRange(values: number[]): [number, number] {
   return [min - pad, max + pad];
 }
 
+function bandText(band: Band, i: number, formatY: (value: number) => string): string {
+  const low = band.low[i];
+  const high = band.high[i];
+  return low === null || low === undefined || high === null || high === undefined ? "Missing" : `${formatY(low)}–${formatY(high)}`;
+}
+
 /** A line chart on one y-axis, with a crosshair tooltip by pointer or arrow keys, and a table view. */
-export function LineChart({ title, xLabels, series, formatY, describe, markers }: Props) {
+export function LineChart({ title, xLabels, series, formatY, describe, markers, band, reference }: Props) {
   const [active, setActive] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
   const tableId = useId();
   const [boxRef, WIDTH] = useWidth(DEFAULT_WIDTH);
-  const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
-  if (all.length === 0) return <p className="text-sm text-muted">No data in this timeframe.</p>;
+  const isNumber = (v: number | null | undefined): v is number => v !== null && v !== undefined;
+  const plotted = series.flatMap((s) => s.values.filter(isNumber));
+  const all = [...plotted, ...(band ? [...band.low, ...band.high].filter(isNumber) : []), ...(reference ? [reference.value] : [])];
+  if (plotted.length === 0) return <p className="text-sm text-muted">No data in this timeframe.</p>;
 
   const [yMin, yMax] = niceRange(all);
   const plotW = WIDTH - PAD.left - PAD.right;
@@ -69,6 +91,25 @@ export function LineChart({ title, xLabels, series, formatY, describe, markers }
         const startsSegment = i === 0 || values[i - 1] === null;
         return `${d}${startsSegment ? "M" : "L"}${point}`;
       }, "");
+
+  // The band is drawn only where both edges are known, as one shape per unbroken stretch.
+  const bandPath = (low: (number | null)[], high: (number | null)[]) => {
+    const stretches: number[][] = [];
+    low.forEach((v, i) => {
+      const known = isNumber(v) && isNumber(high[i]);
+      const last = stretches.at(-1);
+      if (!known) return;
+      if (last && last.at(-1) === i - 1) last.push(i);
+      else stretches.push([i]);
+    });
+    return stretches
+      .map((idx) => {
+        const top = idx.map((i) => `${x(i)},${y(high[i] ?? 0)}`);
+        const bottom = [...idx].reverse().map((i) => `${x(i)},${y(low[i] ?? 0)}`);
+        return `M${[...top, ...bottom].join("L")}Z`;
+      })
+      .join("");
+  };
 
   const onPointer = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -100,16 +141,36 @@ export function LineChart({ title, xLabels, series, formatY, describe, markers }
           {asTable ? "Show chart" : "Show table"}
         </button>
       </div>
-      {series.length > 1 && (
-        <ul className="flex gap-4 text-xs text-muted">
+      {(series.length > 1 || band || reference) && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
           {series.map((s) => (
             <li key={s.name} className="flex items-center gap-2">
-              <svg aria-hidden="true" width="16" height="4">
-                <line x1="0" y1="2" x2="16" y2="2" className={s.strokeClass} strokeWidth="2" strokeDasharray={s.dashed ? "4 3" : undefined} />
+              <svg aria-hidden="true" width="16" height="10">
+                {s.dotsOnly ? (
+                  <circle cx="8" cy="5" r="4" className={`fill-surface ${s.strokeClass}`} strokeWidth="2" />
+                ) : (
+                  <line x1="0" y1="5" x2="16" y2="5" className={s.strokeClass} strokeWidth="2" strokeDasharray={s.dashed ? "4 3" : undefined} />
+                )}
               </svg>
               {s.name}
             </li>
           ))}
+          {band && (
+            <li className="flex items-center gap-2">
+              <svg aria-hidden="true" width="16" height="10">
+                <rect width="16" height="10" rx="2" className="fill-text/10" />
+              </svg>
+              {band.name}
+            </li>
+          )}
+          {reference && (
+            <li className="flex items-center gap-2">
+              <svg aria-hidden="true" width="16" height="10">
+                <line x1="0" y1="5" x2="16" y2="5" className="stroke-warning" strokeWidth="1" strokeDasharray="2 2" />
+              </svg>
+              {reference.label}
+            </li>
+          )}
         </ul>
       )}
       {asTable ? (
@@ -123,6 +184,7 @@ export function LineChart({ title, xLabels, series, formatY, describe, markers }
                     {s.name}
                   </th>
                 ))}
+                {band && <th className="py-1 text-right font-normal">{band.name}</th>}
               </tr>
             </thead>
             <tbody className="font-mono tabular-nums">
@@ -137,6 +199,7 @@ export function LineChart({ title, xLabels, series, formatY, describe, markers }
                       </td>
                     );
                   })}
+                  {band && <td className="py-1 text-right">{bandText(band, i, formatY)}</td>}
                 </tr>
               ))}
             </tbody>
@@ -174,12 +237,18 @@ export function LineChart({ title, xLabels, series, formatY, describe, markers }
             <text x={WIDTH - PAD.right} y={HEIGHT - 6} textAnchor="end" className="fill-muted font-mono text-xs">
               {xLabels.at(-1)}
             </text>
+            {band && <path d={bandPath(band.low, band.high)} className="fill-text/10" />}
+            {reference && (
+              <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(reference.value)} y2={y(reference.value)} className="stroke-warning" strokeWidth="1" strokeDasharray="4 4" />
+            )}
             {active !== null && <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + plotH} className="stroke-muted" strokeWidth="1" />}
             {series.map((s) => (
               <g key={s.name}>
-                <path d={path(s.values)} fill="none" className={s.strokeClass} strokeWidth="2" strokeLinejoin="round" strokeDasharray={s.dashed ? "6 4" : undefined} />
+                {!s.dotsOnly && (
+                  <path d={path(s.values)} fill="none" className={s.strokeClass} strokeWidth="2" strokeLinejoin="round" strokeDasharray={s.dashed ? "6 4" : undefined} />
+                )}
                 {s.values.map((v, i) =>
-                  v !== null && (markers?.has(i) || active === i || s.values.length === 1) ? (
+                  v !== null && (s.dotsOnly || markers?.has(i) || active === i || s.values.length === 1) ? (
                     <circle key={i} cx={x(i)} cy={y(v)} r="4" className={`fill-surface ${s.strokeClass}`} strokeWidth="2" />
                   ) : null,
                 )}
@@ -196,6 +265,8 @@ export function LineChart({ title, xLabels, series, formatY, describe, markers }
               <p className="font-mono text-muted">{xLabels[active]}</p>
               {series.map((s) => {
                 const v = s.values[active];
+                // A dots-only series has no value between its events, so there is nothing to say.
+                if (s.dotsOnly && !isNumber(v)) return null;
                 return (
                   <p key={s.name} className="font-mono tabular-nums">
                     {series.length > 1 ? `${s.name}: ` : ""}
@@ -203,6 +274,11 @@ export function LineChart({ title, xLabels, series, formatY, describe, markers }
                   </p>
                 );
               })}
+              {band && (
+                <p className="font-mono text-muted tabular-nums">
+                  {band.name}: {bandText(band, active, formatY)}
+                </p>
+              )}
               {describe?.(active)}
             </div>
           )}

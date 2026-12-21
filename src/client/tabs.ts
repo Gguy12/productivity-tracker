@@ -1,20 +1,19 @@
 import { CalendarCheck, CalendarPlus, Dumbbell, Gauge, HeartPulse, type LucideIcon } from "lucide-react";
 
+export type TabId = "overview" | "lifts" | "heart" | "start" | "end";
+
 export type Tab = {
-  id: string;
+  id: TabId;
   label: string;
-  title: string;
   icon: LucideIcon;
-  // Roadmap milestone that builds the screen, or null when it exists.
-  milestone: number | null;
 };
 
 export const TABS: readonly Tab[] = [
-  { id: "overview", label: "Overview", title: "Overview", icon: Gauge, milestone: null },
-  { id: "lifts", label: "Lifts", title: "Lift progress", icon: Dumbbell, milestone: null },
-  { id: "heart", label: "Heart", title: "Heart progress", icon: HeartPulse, milestone: 7 },
-  { id: "start", label: "Start", title: "Week start", icon: CalendarPlus, milestone: null },
-  { id: "end", label: "End", title: "Week end debrief", icon: CalendarCheck, milestone: null },
+  { id: "overview", label: "Overview", icon: Gauge },
+  { id: "lifts", label: "Lifts", icon: Dumbbell },
+  { id: "heart", label: "Heart", icon: HeartPulse },
+  { id: "start", label: "Start", icon: CalendarPlus },
+  { id: "end", label: "End", icon: CalendarCheck },
 ];
 
 export function tabFromHash(hash: string): Tab {
