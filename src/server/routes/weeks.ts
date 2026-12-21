@@ -6,6 +6,7 @@ import {
   emptyReview,
   isReadyToLock,
   scorecardFor,
+  type WeekHistoryEntry,
   weekPlanSchema,
   weekReviewSchema,
   weekToPlan,
@@ -17,6 +18,7 @@ import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
 
 // Enough days before the week for the 30-day HRV baseline.
 const BASELINE_DAYS = 30;
+const HISTORY_WEEKS = 8;
 
 function isMonday(weekStart: string): boolean {
   return isDateKey(weekStart) && mondayOf(weekStart) === weekStart;
@@ -36,7 +38,10 @@ export function weekRoutes(now: () => Date) {
   routes.get("/current", (c) => {
     const today = ownerDay(c, now());
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
-    return c.json({ planWeekStart: weekToPlan(today), reviewWeekStart: weekToReview(today) });
+    return c.json({
+      planWeekStart: weekToPlan(today),
+      reviewWeekStart: weekToReview(today),
+    });
   });
 
   routes.get("/:weekStart/plan", async (c) => {
@@ -66,6 +71,34 @@ export function weekRoutes(now: () => Date) {
     }
     await savePlan(c.env.DB, plan);
     return c.json(plan);
+  });
+
+  // Before "/:weekStart/..." so "history" is never read as a week.
+  routes.get("/history", async (c) => {
+    const today = ownerDay(c, now());
+    if (today === null) return c.json(BAD_TIME_ZONE, 500);
+    const lastWeek = addDays(mondayOf(today), -7);
+    const firstWeek = addDays(lastWeek, -7 * (HISTORY_WEEKS - 1));
+    const days = await loadDayLogs(c.env.DB, addDays(firstWeek, -BASELINE_DAYS), addDays(lastWeek, 6));
+    const weekStarts = Array.from({ length: HISTORY_WEEKS }, (_, i) => addDays(lastWeek, -7 * i));
+    const weeks = await Promise.all(
+      weekStarts.map(async (weekStart) => {
+        const [plan, review] = await Promise.all([loadPlan(c.env.DB, weekStart), loadReview(c.env.DB, weekStart)]);
+        const entry: WeekHistoryEntry = {
+          weekStart,
+          scorecard: scorecardFor(weekStart, days, plan),
+          scores: review
+            ? {
+                energy: review.energyScore,
+                training: review.trainingScore,
+                focus: review.focusScore,
+              }
+            : null,
+        };
+        return entry;
+      }),
+    );
+    return c.json({ weeks });
   });
 
   routes.get("/:weekStart/review", async (c) => {

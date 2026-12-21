@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { deleteAllData, signOut } from "../api";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { CARD, DANGER_BUTTON, SECONDARY_BUTTON } from "../styles";
 
 const CONFIRM_WORD = "DELETE";
@@ -24,6 +25,9 @@ export function AccountScreen({ reload }: { reload: () => void }) {
         <h2 id="sign-out-heading" className="text-sm font-bold tracking-wide uppercase">
           This device
         </h2>
+        <div className="self-start">
+          <ThemeToggle />
+        </div>
         <button
           type="button"
           className={`self-start ${SECONDARY_BUTTON}`}

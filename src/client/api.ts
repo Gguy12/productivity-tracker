@@ -1,8 +1,8 @@
 import type { Suggestion } from "../core/calendar";
 import { calendarWeekSchema, createdEventSchema, type CalendarWeek } from "../core/calendar-view";
-import type { WeekPlan } from "../core/week";
+import { weekHistorySchema, type WeekHistoryEntry, type WeekPlan } from "../core/week";
 import { overviewViewSchema, type OverviewView } from "../core/overview-view";
-import { heartViewSchema, type HeartView } from "../core/heart-view";
+import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
 import { checkInSchema, checkInViewSchema, type CheckIn, type CheckInPatch, type CheckInView } from "../core/checkin";
 import { importResultSchema, liftsViewSchema, type ImportResult, type LiftsView } from "../core/lifts-view";
@@ -25,7 +25,10 @@ export async function fetchSession(): Promise<Session> {
   const response = await fetch("/api/v1/me");
   if (response.status === 401) return { kind: "signed-out" };
   if (!response.ok) throw new Error(`Session request failed with status ${response.status}`);
-  return { kind: "signed-in", demo: sessionSchema.parse(await response.json()).demo };
+  return {
+    kind: "signed-in",
+    demo: sessionSchema.parse(await response.json()).demo,
+  };
 }
 
 export async function signOut(): Promise<void> {
@@ -120,14 +123,33 @@ export async function addCalendarEvent(event: Pick<Suggestion, "title" | "startU
   const response = await fetch("/api/v1/calendar/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title: event.title, startUtc: event.startUtc, endUtc: event.endUtc, confirmed: true }),
+    body: JSON.stringify({
+      title: event.title,
+      startUtc: event.startUtc,
+      endUtc: event.endUtc,
+      confirmed: true,
+    }),
   });
   const body: unknown = await response.json();
   if (response.ok) return createdEventSchema.parse(body);
-  return { error: z.object({ error: z.string() }).catch({ error: "Adding the event failed" }).parse(body).error };
+  return {
+    error: z.object({ error: z.string() }).catch({ error: "Adding the event failed" }).parse(body).error,
+  };
 }
 
 export async function disconnectCalendar(): Promise<void> {
   const response = await fetch("/api/v1/calendar/link", { method: "DELETE" });
   if (!response.ok) throw new Error(`Disconnecting the calendar failed with status ${response.status}`);
+}
+
+export async function fetchSyncStatus(): Promise<SyncStatus> {
+  const response = await fetch("/api/v1/sync/status");
+  if (!response.ok) throw new Error(`Sync status request failed with status ${response.status}`);
+  return syncStatusSchema.parse(await response.json());
+}
+
+export async function fetchWeekHistory(): Promise<WeekHistoryEntry[]> {
+  const response = await fetch("/api/v1/weeks/history");
+  if (!response.ok) throw new Error(`Week history request failed with status ${response.status}`);
+  return weekHistorySchema.parse(await response.json()).weeks;
 }

@@ -10,8 +10,16 @@ export const ROCK_AREAS = ["work", "training", "personal"] as const;
 export const RULE_VERDICTS = ["keep", "tweak", "drop"] as const;
 export const MAX_RULES = 2;
 
-const bigRockSchema = z.object({ area: z.enum(ROCK_AREAS), text: z.string().max(120), done: z.boolean() });
-const ifThenRuleSchema = z.object({ obstacle: shortText, ifCue: shortText, thenAction: shortText });
+const bigRockSchema = z.object({
+  area: z.enum(ROCK_AREAS),
+  text: z.string().max(120),
+  done: z.boolean(),
+});
+const ifThenRuleSchema = z.object({
+  obstacle: shortText,
+  ifCue: shortText,
+  thenAction: shortText,
+});
 
 export const weekTargetsSchema = z.object({
   liftingSessions: z.number().int().min(0).max(14),
@@ -56,6 +64,22 @@ export const scorecardSchema = z.object({
   hrvBaselineMs: z.number().nullable(),
   bigRocks: z.object({ done: z.number(), total: z.number() }).nullable(),
 });
+
+export const weekHistoryEntrySchema = z.object({
+  weekStart: dateKeySchema,
+  scorecard: scorecardSchema,
+  scores: z
+    .object({
+      energy: z.number().nullable(),
+      training: z.number().nullable(),
+      focus: z.number().nullable(),
+    })
+    .nullable(),
+});
+export const weekHistorySchema = z.object({
+  weeks: z.array(weekHistoryEntrySchema),
+});
+export type WeekHistoryEntry = z.infer<typeof weekHistoryEntrySchema>;
 
 export type WeekPlan = z.infer<typeof weekPlanSchema>;
 export type WeekTargets = z.infer<typeof weekTargetsSchema>;
@@ -180,7 +204,12 @@ export function scorecardFor(weekStart: DateKey, days: DayLog[], plan: WeekPlan 
       weightMedianKg === null || previousMedianKg === null ? null : roundTo(weightMedianKg - previousMedianKg, 1),
     hrvAvgMs: mean(numbers(inWeek.map((d) => d.hrvMs)), MIN_HRV_READINGS_WEEK),
     hrvBaselineMs: mean(numbers(baselineDays.map((d) => d.hrvMs)), MIN_HRV_READINGS_BASELINE),
-    bigRocks: plan ? { done: plan.bigRocks.filter((rock) => rock.done).length, total: plan.bigRocks.length } : null,
+    bigRocks: plan
+      ? {
+          done: plan.bigRocks.filter((rock) => rock.done).length,
+          total: plan.bigRocks.length,
+        }
+      : null,
   };
 }
 

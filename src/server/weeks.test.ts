@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyPlan, emptyReview, withRock, type WeekPlan } from "../core/week";
+import { emptyPlan, emptyReview, weekHistorySchema, withRock, type WeekPlan } from "../core/week";
 import { testApp } from "./testing/test-app";
 
 const friday = new Date("2026-12-25T09:00:00Z");
@@ -11,8 +11,19 @@ const lockedPlan: WeekPlan = {
     { area: "training", text: "All lifts", done: false },
     { area: "personal", text: "Read", done: false },
   ],
-  ifThenRules: [{ obstacle: "Late train", ifCue: "home after 19:30", thenAction: "short session" }],
-  targets: { liftingSessions: 5, cardioSessions: 3, dailyKcal: 2500, deepWorkBlocks: 8 },
+  ifThenRules: [
+    {
+      obstacle: "Late train",
+      ifCue: "home after 19:30",
+      thenAction: "short session",
+    },
+  ],
+  targets: {
+    liftingSessions: 5,
+    cardioSessions: 3,
+    dailyKcal: 2500,
+    deepWorkBlocks: 8,
+  },
   lockedAtUtc: "2026-12-21T07:00:00.000Z",
 };
 
@@ -42,16 +53,29 @@ describe("week plans", () => {
   it("pre-fills next week's targets and shows last week's system upgrade", async () => {
     const { get, put } = testApp(friday);
     await put("/api/v1/weeks/2026-12-21/plan", lockedPlan);
-    await put("/api/v1/weeks/2026-12-21/review", { ...emptyReview("2026-12-21", 1), nextWeekUpgrade: "Pack the bag" });
+    await put("/api/v1/weeks/2026-12-21/review", {
+      ...emptyReview("2026-12-21", 1),
+      nextWeekUpgrade: "Pack the bag",
+    });
     const body = await (await get("/api/v1/weeks/2026-12-28/plan")).json();
-    expect(body).toEqual({ plan: emptyPlan("2026-12-28", lockedPlan.targets), lastUpgrade: "Pack the bag" });
+    expect(body).toEqual({
+      plan: emptyPlan("2026-12-28", lockedPlan.targets),
+      lastUpgrade: "Pack the bag",
+    });
   });
 
   it("refuses to lock a plan with an empty big rock", async () => {
     const { put } = testApp(friday);
     const incomplete = withRock(lockedPlan, 0, { text: "" });
     expect((await put("/api/v1/weeks/2026-12-21/plan", incomplete)).status).toBe(400);
-    expect((await put("/api/v1/weeks/2026-12-21/plan", { ...incomplete, lockedAtUtc: null })).status).toBe(200);
+    expect(
+      (
+        await put("/api/v1/weeks/2026-12-21/plan", {
+          ...incomplete,
+          lockedAtUtc: null,
+        })
+      ).status,
+    ).toBe(200);
   });
 
   it("refuses more than 3 rocks, more than 2 rules, and a week that doesn't start on Monday", async () => {
@@ -92,5 +116,30 @@ describe("week reviews", () => {
     const { put } = testApp(friday);
     expect((await put("/api/v1/weeks/2026-12-21/review", { ...emptyReview("2026-12-21", 0), focusScore: 9 })).status).toBe(400);
     expect((await put("/api/v1/weeks/2026-12-28/review", emptyReview("2026-12-28", 0))).status).toBe(400);
+  });
+});
+
+describe("GET /api/v1/weeks/history", () => {
+  it("gives the 8 weeks before this one, newest first, with scores where a review was saved", async () => {
+    const app = testApp(new Date("2026-12-23T09:00:00Z"));
+    await app.put("/api/v1/checkin/2026-12-15", { morningProtocolDone: true });
+    await app.put("/api/v1/weeks/2026-12-14/review", {
+      ...emptyReview("2026-12-14", 0),
+      energyScore: 4,
+    });
+    const body = weekHistorySchema.parse(await (await app.get("/api/v1/weeks/history")).json());
+    expect(body.weeks.map((w) => w.weekStart)).toEqual([
+      "2026-12-14",
+      "2026-12-07",
+      "2026-11-30",
+      "2026-11-23",
+      "2026-11-16",
+      "2026-11-09",
+      "2026-11-02",
+      "2026-10-26",
+    ]);
+    expect(body.weeks[0]?.scores?.energy).toBe(4);
+    expect(body.weeks[0]?.scorecard.morningProtocolDays).toBe(1);
+    expect(body.weeks[1]?.scores).toBeNull();
   });
 });

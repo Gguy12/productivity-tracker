@@ -4,7 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: [".cloudflare/", "dist/", "node_modules/", "playwright-report/", "test-results/"] },
+  { ignores: [".cloudflare/", "dist/", "public/", "node_modules/", "playwright-report/", "test-results/"] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

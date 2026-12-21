@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { applyPatch, EMPTY_CHECK_IN, type CheckIn, type CheckInPatch, type CheckInView } from "../../core/checkin";
 import { localDateKey } from "../../core/dates";
+import { CHECKIN_HASH } from "../tabs";
 import { percentChange, readinessFor, type ReadinessStatus, type RecoveryBaseline } from "../../core/readiness";
 import { CheckInRejectedError, fetchCheckIn, saveCheckIn } from "../api";
 import { flushOutbox, pendingPatches, queuePatch } from "../checkin-outbox";
@@ -32,7 +33,10 @@ async function send(date: string, patch: CheckInPatch): Promise<void> {
 }
 
 function withPending(view: CheckInView): CheckInView {
-  return { ...view, checkIn: applyPatch(view.checkIn, pendingPatches()[view.date] ?? {}) };
+  return {
+    ...view,
+    checkIn: applyPatch(view.checkIn, pendingPatches()[view.date] ?? {}),
+  };
 }
 
 function useCheckIn() {
@@ -52,7 +56,11 @@ function useCheckIn() {
       },
       (error: unknown) => {
         console.warn("Couldn't load today's check-in; working on this device", error);
-        const view = { date: deviceToday(), checkIn: EMPTY_CHECK_IN, recovery: MISSING_RECOVERY };
+        const view = {
+          date: deviceToday(),
+          checkIn: EMPTY_CHECK_IN,
+          recovery: MISSING_RECOVERY,
+        };
         if (!cancelled) setLoaded({ kind: "ready", view: withPending(view), offline: true });
       },
     );
@@ -73,7 +81,13 @@ function useCheckIn() {
     (patch: CheckInPatch) => {
       if (loaded.kind !== "ready") return;
       const { date } = loaded.view;
-      setLoaded({ ...loaded, view: { ...loaded.view, checkIn: applyPatch(loaded.view.checkIn, patch) } });
+      setLoaded({
+        ...loaded,
+        view: {
+          ...loaded.view,
+          checkIn: applyPatch(loaded.view.checkIn, patch),
+        },
+      });
       queuePatch(date, patch);
       void flush();
     },
@@ -83,8 +97,23 @@ function useCheckIn() {
   return { loaded, sync, change };
 }
 
+const CHECKIN_ID = "checkin";
+
+/** Puts keyboard focus on the feel score, for the C shortcut. */
+export function focusCheckIn(): void {
+  const picker = document.getElementById(CHECKIN_ID);
+  const radio =
+    picker?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
+    picker?.querySelector<HTMLElement>('[role="radio"]');
+  radio?.focus();
+}
+
 export function CheckInStrip() {
   const { loaded, sync, change } = useCheckIn();
+  const ready = loaded.kind !== "loading";
+  useEffect(() => {
+    if (ready && window.location.hash === CHECKIN_HASH) focusCheckIn();
+  }, [ready]);
 
   if (loaded.kind === "loading") {
     return (
@@ -96,7 +125,11 @@ export function CheckInStrip() {
 
   const { checkIn, recovery } = loaded.view;
   return (
-    <section aria-labelledby="checkin-heading" className="flex flex-col gap-4 rounded-md border border-line bg-surface p-5">
+    <section
+      id={CHECKIN_ID}
+      aria-labelledby="checkin-heading"
+      className="flex flex-col gap-4 rounded-md border border-line bg-surface p-5"
+    >
       <header className="flex items-baseline justify-between gap-3">
         <h2 id="checkin-heading" className="text-sm font-bold tracking-wide uppercase">
           <span className="text-cardio">Readiness</span> · Check-in
@@ -121,8 +154,14 @@ export function CheckInStrip() {
 }
 
 const STATUS_LOOK: Record<ReadinessStatus, { label: string; className: string }> = {
-  push: { label: "Push", className: "border-cardio/40 bg-cardio/10 text-cardio" },
-  "auto-regulate": { label: "Auto-regulate", className: "border-warning/40 bg-warning/10 text-warning" },
+  push: {
+    label: "Push",
+    className: "border-cardio/40 bg-cardio/10 text-cardio",
+  },
+  "auto-regulate": {
+    label: "Auto-regulate",
+    className: "border-warning/40 bg-warning/10 text-warning",
+  },
   rest: { label: "Rest", className: "border-bad/40 bg-bad/10 text-bad" },
 };
 

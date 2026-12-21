@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { addDays } from "../../core/dates";
-import type { GarminSyncResult, HeartView } from "../../core/heart-view";
+import type { GarminSyncResult, HeartView, SyncStatus } from "../../core/heart-view";
 import type { Bindings } from "../app";
 import { bytesEqual } from "../auth/encoding";
 import { loadRecoveryHistory } from "../db/checkins";
@@ -13,6 +13,7 @@ const RECOVERY_DAYS_LOADED = 60;
 const MAX_SYNC_BYTES = 5 * 1024 * 1024;
 const MIN_SYNC_TOKEN_LENGTH = 32;
 const GARMIN = "garmin";
+export const LIFTTRACK = "lifttrack";
 
 /** The sync job proves itself with SYNC_TOKEN, not the owner's cookie, because it runs unattended on the owner's PC. */
 function hasSyncToken(c: AppContext): boolean {
@@ -47,6 +48,15 @@ export function heartRoutes(now: () => Date) {
     const firstDate = sessions[0]?.date ?? today;
     const view: HeartView = { today, sessions, recovery, liftDates: await loadLiftDates(c.env.DB, firstDate), garminSyncedAtUtc };
     return c.json(view);
+  });
+
+  routes.get("/sync/status", async (c) => {
+    const [garmin, lifttrack] = await Promise.all([lastSyncedAt(c.env.DB, GARMIN), lastSyncedAt(c.env.DB, LIFTTRACK)]);
+    const status: SyncStatus = {
+      garminSyncedAtUtc: garmin,
+      liftsImportedAtUtc: lifttrack,
+    };
+    return c.json(status);
   });
 
   routes.post("/sync/garmin", async (c) => {

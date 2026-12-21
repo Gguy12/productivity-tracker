@@ -26,9 +26,15 @@ const PAYLOAD = {
 };
 
 function sync(app: ReturnType<typeof testApp>, body: unknown, token: string | null = SYNC_TOKEN) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
   if (token !== null) headers.Authorization = `Bearer ${token}`;
-  return app.anonymous("/api/v1/sync/garmin", { method: "POST", body: JSON.stringify(body), headers });
+  return app.anonymous("/api/v1/sync/garmin", {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers,
+  });
 }
 
 async function view(app: ReturnType<typeof testApp>) {
@@ -46,7 +52,11 @@ describe("POST /api/v1/sync/garmin", () => {
 
     const heart = await view(app);
     expect(heart.sessions.map((s) => s.activityId)).toEqual(["42"]);
-    expect(heart.recovery).toContainEqual({ date: "2026-12-20", hrvMs: 61, restingHrBpm: 49 });
+    expect(heart.recovery).toContainEqual({
+      date: "2026-12-20",
+      hrvMs: 61,
+      restingHrBpm: 49,
+    });
     expect(heart.garminSyncedAtUtc).toBe("2026-12-21T09:00:00.000Z");
   });
 
@@ -86,10 +96,31 @@ describe("POST /api/v1/sync/garmin", () => {
 describe("GET /api/v1/heart", () => {
   it("is empty before the first sync", async () => {
     const heart = await view(testApp(now));
-    expect(heart).toMatchObject({ today: "2026-12-21", sessions: [], liftDates: [], garminSyncedAtUtc: null });
+    expect(heart).toMatchObject({
+      today: "2026-12-21",
+      sessions: [],
+      liftDates: [],
+      garminSyncedAtUtc: null,
+    });
   });
 
   it("needs login", async () => {
     expect((await testApp(now).anonymous("/api/v1/heart")).status).toBe(401);
+  });
+});
+
+describe("GET /api/v1/sync/status", () => {
+  it("says when Garmin last synced and lifts were last imported", async () => {
+    const app = testApp(now, { SYNC_TOKEN });
+    expect(await (await app.get("/api/v1/sync/status")).json()).toEqual({
+      garminSyncedAtUtc: null,
+      liftsImportedAtUtc: null,
+    });
+    await sync(app, PAYLOAD);
+    await app.post("/api/v1/lifts/import", "date,exercise_name,reps,weight\n2026-12-20,Squat,5,100", "text/csv");
+    expect(await (await app.get("/api/v1/sync/status")).json()).toEqual({
+      garminSyncedAtUtc: "2026-12-21T09:00:00.000Z",
+      liftsImportedAtUtc: "2026-12-21T09:00:00.000Z",
+    });
   });
 });

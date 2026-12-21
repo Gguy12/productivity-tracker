@@ -58,12 +58,13 @@ One milestone per session where possible. Each ends tested and usable. The boxes
    - [x] This week's focus: the 3 big rocks (checkable) and the if-then rules
    - [x] 12-week consistency map with toggleable rows (lifts, cardio, morning protocol, calories, deep work)
 9. [x] **Calendar:** read events, suggest workouts, add them only after the owner confirms the exact change
-10. [ ] **Install and polish**
-    - [ ] Install on Android and iOS (manifest, service worker)
-    - [ ] Keyboard shortcuts: 1 to 5 switch tabs, C opens the check-in
-    - [ ] Week-over-week history in Week end
-    - [ ] Collapsible desktop sidebar with sync status at the bottom; optional light mode
-    - [ ] Deploy to Cloudflare and a setup guide for people who clone it
+10. [x] **Install and polish** (except the owner's own deploy)
+    - [x] Install on Android and iOS (manifest, service worker)
+    - [x] Keyboard shortcuts: 1 to 5 switch tabs, C opens the check-in
+    - [x] Week-over-week history in Week end
+    - [x] Collapsible desktop sidebar with sync status at the bottom; optional light mode
+    - [x] Setup guide for people who clone it (`docs/setup.md`, "Deploy your own copy")
+    - [ ] Deploy the owner's copy to Cloudflare: needs the owner's Cloudflare login and Google client
 
 Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 
@@ -77,3 +78,4 @@ Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 - **7 Garmin sync and Heart tab (2026-12-21):** `garmin-sync/sync.ts` (TypeScript, owner's PC) forwards Garmin JSON to `POST /api/v1/sync/garmin`, which checks `SYNC_TOKEN`. `src/server/garmin/garmin-payload.ts` is the only place that knows Garmin's format; efficiency and drift are worked out there from laps, and laps are not kept. Sessions are keyed by activity id, so a repeat sync changes nothing; Garmin writes only its own columns in `daily_logs`. Math in `src/core/heart.ts`: steady = 80% of time in zones 1–2; impossible sessions are listed and kept out of charts. `sync_runs` holds the last sync time. Not live-tested: endpoint paths and field names need the owner's key. LiftTrack runs are not imported, so no double counting can happen yet; when they are, match on activity id.
 - **8 Overview cards and analytics (2026-12-21):** `GET /api/v1/overview` returns about 4 months of days, sets, sessions, muscle groups and this week's plan; `src/core/overview.ts` works out the cards on the screen. Choices: lean bulk lead is calorie-target days this week; aerobic lead is Zone 2 minutes against the 4 weeks before; deep work counts blocks (no hours are logged). Interference: sets have only a date, so a run the day after 6+ hard quad or hamstring sets stands in for "12 to 24 hours after heavy legs". Big rocks tick from Overview through the week plan route. The consistency map counts done days per week, no streaks.
 - **9 Calendar (2026-12-21):** on Week start once the week is locked. `src/core/calendar.ts` places what is left of the week's lifting and cardio targets: lifts 75 min, never on back-to-back days; cardio 45 min, on non-lifting days first; 06:00–21:00 local, on the half hour, 15 min clear of events. Adding takes two taps on the exact event ("Add…" then "Add this event"); the API also refuses anything not marked confirmed, in the past or over 3 hours. Google adapter: `src/server/google/google-calendar.ts`; routes: `src/server/routes/calendar.ts`. Weekends suggest only for the current week, while Week start plans the next one.
+- **10 Install and polish (2026-12-21):** `public/manifest.webmanifest` and `public/sw.js` make it installable. The worker keeps the app shell for offline use: pages are network first, built files cache first, `/api` is never cached; bump `CACHE` in `sw.js` to drop old files. It registers only in production builds. Shortcuts live in `src/client/shortcuts.ts` and ignore keys typed in fields or held with Ctrl, Alt or Cmd; `#checkin` is Overview with the feel score focused. Light mode is a `[data-theme="light"]` block in `theme.css`; the choice and the narrow sidebar are kept in `localStorage`. `GET /api/v1/sync/status` gives the last Garmin sync and LiftTrack import; `GET /api/v1/weeks/history` gives the 8 weeks before the current one, and the Week end table hides weeks with nothing logged.

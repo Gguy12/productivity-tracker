@@ -14,6 +14,7 @@ import {
 } from "../../core/week";
 import { Chip, TextArea } from "../components/fields";
 import { ScorePicker } from "../components/ScorePicker";
+import { WeekHistory } from "./WeekHistory";
 import { Wizard } from "../components/Wizard";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
 import { useWeekDocument } from "../week-sync";
@@ -31,7 +32,11 @@ export function WeekEndScreen() {
     docSchema: weekReviewSchema,
     docOf: (answer) => answer.review,
     withDoc: (answer, doc) => ({ ...answer, review: doc }),
-    offlineAnswer: (weekStart) => ({ review: emptyReview(weekStart, 0), plan: null, scorecard: null }),
+    offlineAnswer: (weekStart) => ({
+      review: emptyReview(weekStart, 0),
+      plan: null,
+      scorecard: null,
+    }),
   });
 
   if (state.kind === "loading" || review === null) {
@@ -48,47 +53,52 @@ export function WeekEndScreen() {
   };
 
   return (
-    <Wizard
-      domain="Week end"
-      title="Debrief"
-      subtitle={weekLabel(review.weekStart)}
-      targetMin={10}
-      sync={sync}
-      steps={[
-        { title: "Scorecard", content: <ScorecardStep scorecard={scorecard} plan={plan} /> },
-        {
-          title: "Diagnosis",
-          content: (
-            <>
-              <ScorePicker label="Energy and recovery" value={review.energyScore} onPick={(energyScore) => { set({ energyScore }); }} />
-              <ScorePicker label="Training quality" value={review.trainingScore} onPick={(trainingScore) => { set({ trainingScore }); }} />
-              <ScorePicker label="Focus and discipline" value={review.focusScore} onPick={(focusScore) => { set({ focusScore }); }} />
-              <TextArea
-                label="Did any input fail to give the result you expected, or did training and work collide?"
-                value={review.diagnosis}
-                maxLength={600}
-                onChange={(diagnosis) => {
-                  set({ diagnosis });
-                }}
-              />
-            </>
-          ),
-        },
-        { title: "Rules and reflection", content: <ReflectionStep review={review} plan={plan} set={set} /> },
-        { title: "Close", content: <CloseStep review={review} plan={plan} scorecard={scorecard} /> },
-      ]}
-      finish={
-        <button
-          type="button"
-          className={PRIMARY_BUTTON}
-          onClick={() => {
-            update({ ...review, savedAtUtc: new Date().toISOString() }, { now: true });
-          }}
-        >
-          {review.savedAtUtc === null ? "Save debrief" : "Save again"}
-        </button>
-      }
-    />
+    <div className="flex flex-col gap-6">
+      <Wizard
+        domain="Week end"
+        title="Debrief"
+        subtitle={weekLabel(review.weekStart)}
+        targetMin={10}
+        sync={sync}
+        steps={[
+          { title: "Scorecard", content: <ScorecardStep scorecard={scorecard} plan={plan} /> },
+          {
+            title: "Diagnosis",
+            content: (
+              <>
+                <ScorePicker label="Energy and recovery" value={review.energyScore} onPick={(energyScore) => { set({ energyScore }); }} />
+                <ScorePicker label="Training quality" value={review.trainingScore} onPick={(trainingScore) => { set({ trainingScore }); }} />
+                <ScorePicker label="Focus and discipline" value={review.focusScore} onPick={(focusScore) => { set({ focusScore }); }} />
+                <TextArea
+                  label="Did any input fail to give the result you expected, or did training and work collide?"
+                  value={review.diagnosis}
+                  maxLength={600}
+                  onChange={(diagnosis) => {
+                    set({ diagnosis });
+                  }}
+                />
+              </>
+            ),
+          },
+          { title: "Rules and reflection", content: <ReflectionStep review={review} plan={plan} set={set} /> },
+          { title: "Close", content: <CloseStep review={review} plan={plan} scorecard={scorecard} /> },
+        ]}
+        finish={
+          <button
+            type="button"
+            className={PRIMARY_BUTTON}
+            onClick={() => {
+              update({ ...review, savedAtUtc: new Date().toISOString() }, { now: true });
+            }}
+          >
+            {review.savedAtUtc === null ? "Save debrief" : "Save again"}
+          </button>
+        }
+      />
+      <div className="mx-auto w-full max-w-[720px]">
+        <WeekHistory />
+      </div>
+    </div>
   );
 }
 

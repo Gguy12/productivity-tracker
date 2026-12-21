@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
 beforeEach(() => {
   window.location.hash = "";
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
   vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockReturnValue(new Promise(() => {})));
 });
 
@@ -50,5 +52,46 @@ describe("App navigation", () => {
     await userEvent.click(accountLink);
     expect(screen.getByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
     for (const link of screen.getAllByRole("link", { name: "Overview" })) expect(link).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("App keyboard shortcuts", () => {
+  it("switches tabs with the number keys", async () => {
+    render(<App />);
+    await userEvent.keyboard("3");
+    expect(window.location.hash).toBe("#heart");
+    expect(await screen.findByText("Loading heart data…")).toBeInTheDocument();
+  });
+
+  it("opens Overview from another tab with C", async () => {
+    window.location.hash = "#lifts";
+    render(<App />);
+    await userEvent.keyboard("c");
+    expect(window.location.hash).toBe("#checkin");
+    expect(await screen.findByText("Loading today…")).toBeInTheDocument();
+  });
+});
+
+describe("App sidebar", () => {
+  it("collapses to icons and remembers it on this device", async () => {
+    render(<App />);
+    const main = screen.getByRole("navigation", { name: "Main" });
+    await userEvent.click(within(main).getByRole("button", { name: "Collapse menu" }));
+    expect(within(main).queryByText("Overview")).not.toBeInTheDocument();
+    expect(within(main).getByRole("link", { name: "Overview" })).toBeInTheDocument();
+    cleanup();
+    render(<App />);
+    expect(screen.getByRole("button", { name: "Expand menu" })).toBeInTheDocument();
+  });
+
+  it("turns on light mode and keeps it for the next visit", async () => {
+    render(<App />);
+    const main = screen.getByRole("navigation", { name: "Main" });
+    const toggle = within(main).getByRole("button", { name: "Light mode" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(localStorage.getItem("theme")).toBe("light");
   });
 });
