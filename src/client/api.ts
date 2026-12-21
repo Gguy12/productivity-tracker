@@ -2,6 +2,8 @@ import type { Suggestion } from "../core/calendar";
 import { calendarWeekSchema, createdEventSchema, type CalendarWeek } from "../core/calendar-view";
 import { weekHistorySchema, type WeekHistoryEntry } from "../core/week";
 import { homeViewSchema, type HomeView } from "../core/home-view";
+import type { ReminderSettings } from "../core/reminders";
+import { remindersViewSchema, type RemindersView } from "../core/reminders-view";
 import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
 import {
@@ -163,3 +165,21 @@ export async function disconnectLiftTrack(): Promise<void> {
   const response = await fetch("/api/v1/lifttrack/link", { method: "DELETE" });
   if (!response.ok) throw new Error(`LiftTrack disconnect failed with status ${response.status}`);
 }
+
+export async function fetchReminders(): Promise<RemindersView> {
+  const response = await fetch("/api/v1/reminders");
+  if (!response.ok) throw new Error(`Reminders request failed with status ${response.status}`);
+  return remindersViewSchema.parse(await response.json());
+}
+
+export function saveReminderSettings(settings: ReminderSettings): Promise<void> {
+  return putJson("/api/v1/reminders/settings", settings);
+}
+
+async function sendDevice(method: "POST" | "DELETE", endpoint: string): Promise<void> {
+  const response = await fetch("/api/v1/reminders/devices", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint }) });
+  if (!response.ok) throw new Error(`Reminder device ${method} failed with status ${response.status}`);
+}
+
+export const addReminderDevice = (endpoint: string) => sendDevice("POST", endpoint);
+export const removeReminderDevice = (endpoint: string) => sendDevice("DELETE", endpoint);

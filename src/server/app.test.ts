@@ -182,6 +182,8 @@ describe("export and delete", () => {
         "lift_sets",
         "lift_targets",
         "muscle_targets",
+        "reminder_settings",
+        "reminders_sent",
         "scheduled_workouts",
         "sync_runs",
         "week_plans",

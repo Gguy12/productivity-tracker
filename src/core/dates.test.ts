@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, isDateKey, mondayOf, isValidTimeZone, isoWeekOf, localDateKey, weekdayOf } from "./dates";
+import { addDays, isDateKey, mondayOf, isValidTimeZone, isoWeekOf, localDateKey, localHour, weekdayOf } from "./dates";
 
 describe("localDateKey", () => {
   it("gives the owner's local day, not the UTC day", () => {
@@ -90,5 +90,14 @@ describe("mondayOf", () => {
 
   it("crosses a year end", () => {
     expect(mondayOf("2027-01-01")).toBe("2026-12-28");
+  });
+});
+
+describe("localHour", () => {
+  it("gives the hour in the owner's time zone, across daylight saving", () => {
+    expect(localHour(new Date("2026-12-24T06:30:00Z"), "Asia/Jerusalem")).toBe(8);
+    expect(localHour(new Date("2026-07-01T05:30:00Z"), "Asia/Jerusalem")).toBe(8);
+    expect(localHour(new Date("2026-12-24T23:30:00Z"), "UTC")).toBe(23);
+    expect(localHour(new Date("2026-12-24T00:10:00Z"), "UTC")).toBe(0);
   });
 });

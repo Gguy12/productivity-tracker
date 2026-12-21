@@ -8,8 +8,8 @@ export default defineConfig(({ mode }) => ({
     name: "productivity-tracker",
     compatibilityDate: "2026-12-01",
     entrypoint: "src/server/index.ts",
-    // Every 3 hours: pull new LiftTrack sessions and what is scheduled. Cron times are UTC.
-    triggers: [triggers.scheduled({ schedule: "0 */3 * * *" })],
+    // Every hour: send due reminders, and every third hour first pull new LiftTrack sessions (src/server/index.ts).
+    triggers: [triggers.scheduled({ schedule: "0 * * * *" })],
     assets: {
       notFoundHandling: "single-page-application",
       runWorkerFirst: ["/api/*"],
@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => ({
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       SESSION_SECRET: bindings.secret(),
       SYNC_TOKEN: bindings.secret(),
+      VAPID_PUBLIC_KEY: bindings.secret(),
+      VAPID_PRIVATE_KEY: bindings.secret(),
     },
   },
 }));

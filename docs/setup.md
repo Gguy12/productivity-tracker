@@ -53,8 +53,19 @@ Set these as Worker secrets in Cloudflare, never in a file in this repo:
 | `GOOGLE_CLIENT_SECRET` | From step 4 |
 | `SESSION_SECRET` | 32 or more random characters. Changing it signs out every device. |
 | `SYNC_TOKEN` | 32 or more random characters, shared with the Garmin sync job. Without it every sync is refused. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | The key pair for reminders (Web Push). Make one with the command below. Changing it means turning reminders on again on each device. |
+
+Make the reminder keys (Node 22 or later), then set each printed value as a secret:
+
+```sh
+node -e 'crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign"]).then(async(k)=>{console.log("VAPID_PUBLIC_KEY="+Buffer.from(await crypto.subtle.exportKey("raw",k.publicKey)).toString("base64url"));console.log("VAPID_PRIVATE_KEY="+(await crypto.subtle.exportKey("jwk",k.privateKey)).d)})'
+```
 
 Until the first four are set, the sign-in button answers that sign-in is not set up.
+
+## Reminders
+
+Turn them on under Account, on each device. The server checks every hour and sends: weigh in at 08:00 (until you log a weight), a workout missed yesterday at 09:00, Week end on Friday at 14:00 and Week start on Sunday at 18:00, in `OWNER_TIME_ZONE`. A push carries no text; the app's service worker fetches it after login, so nothing personal passes through the push services. On iPhone, reminders work only after adding the app to the Home Screen.
 
 ## LiftTrack (automatic)
 
