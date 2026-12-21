@@ -20,7 +20,7 @@ describe("App navigation", () => {
   it("opens on Home and marks it as the current tab", () => {
     render(<App />);
     for (const link of screen.getAllByRole("link", { name: "Home" })) expect(link).toHaveAttribute("aria-current", "page");
-    expect(screen.getByText("Loading trends…")).toBeInTheDocument();
+    expect(screen.getByText("Loading week…")).toBeInTheDocument();
   });
 
   it("has exactly three tabs: Home, Trends and Week", () => {
@@ -60,7 +60,7 @@ describe("App navigation", () => {
   it("falls back to Home for an unknown address", () => {
     window.location.hash = "#nothing";
     render(<App />);
-    expect(screen.getByText("Loading trends…")).toBeInTheDocument();
+    expect(screen.getByText("Loading week…")).toBeInTheDocument();
   });
 
   it("opens the account screen from the account link", async () => {
@@ -86,7 +86,7 @@ describe("App keyboard shortcuts", () => {
     render(<App />);
     await userEvent.keyboard("c");
     expect(window.location.hash).toBe("#checkin");
-    expect(await screen.findByText("Loading trends…")).toBeInTheDocument();
+    expect(await screen.findByText("Loading week…")).toBeInTheDocument();
   });
 });
 

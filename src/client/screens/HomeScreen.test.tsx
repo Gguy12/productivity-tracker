@@ -2,41 +2,9 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addDays } from "../../core/dates";
-import type { HomeView } from "../../core/home-view";
-import type { LiftSet } from "../../core/lifts";
-import { trendWeeks } from "../../core/signals";
+import { emptyPlan } from "../../core/week";
+import { EMPTY, serveHome as serve, SLIPPING } from "./home/home-test-data";
 import { HomeScreen } from "./HomeScreen";
-
-const TODAY = "2026-12-24"; // a Thursday
-const WEEKS = trendWeeks(TODAY);
-
-const set = (date: string, workoutName = "Push"): LiftSet => ({
-  date, workoutName, exerciseName: "Bench Press", setNumber: 1, setType: "WORKING", weightKg: 80, reps: 8, rpe: null,
-});
-
-const EMPTY: HomeView = { today: TODAY, sets: [], sessions: [], days: [], scheduled: [], goals: [], muscleGroups: {} };
-
-// 4 workouts a week for 10 weeks, then 1 a week: workouts are slipping. A goal of 4 every week.
-const SLIPPING: HomeView = {
-  ...EMPTY,
-  sets: WEEKS.flatMap((weekStart, w) => Array.from({ length: w < 10 ? 4 : 1 }, (_, d) => set(addDays(weekStart, d)))),
-  goals: [...WEEKS, "2026-12-20"].map((weekStart) => ({ weekStart, goal: 4 })),
-  scheduled: [
-    { date: "2026-12-22", workoutName: "Legs" },
-    { date: TODAY, workoutName: "Pull" },
-  ],
-};
-
-function serve(home: HomeView | "fail") {
-  const fetchMock = vi.fn<typeof fetch>((input) => {
-    const url = input instanceof Request ? input.url : input.toString();
-    if (url === "/api/v1/home" && home !== "fail") return Promise.resolve(new Response(JSON.stringify(home)));
-    return Promise.resolve(new Response("{}", { status: 500 }));
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
 
 afterEach(() => {
   cleanup();
@@ -44,16 +12,16 @@ afterEach(() => {
 });
 
 describe("HomeScreen", () => {
-  it("says it is loading the trends", () => {
+  it("says it is loading the week", () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockReturnValue(new Promise(() => {})));
     render(<HomeScreen />);
-    expect(screen.getByText("Loading trends…")).toBeInTheDocument();
+    expect(screen.getByText("Loading week…")).toBeInTheDocument();
   });
 
-  it("offers a retry when the trends fail to load", async () => {
+  it("offers a retry when the week fails to load", async () => {
     const fetchMock = serve("fail");
     render(<HomeScreen />);
-    const alert = await screen.findByText("Couldn't load your trends.");
+    const alert = await screen.findByText("Couldn't load your week.");
     expect(alert).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/home")).toHaveLength(2);
@@ -88,25 +56,42 @@ describe("HomeScreen", () => {
     expect(back).toHaveTextContent("Fri, Dec 25 is free: move it there, or do a shorter version.");
   });
 
-  it("puts a trend that fell below the usual range under Slipping, with its numbers", async () => {
-    serve(SLIPPING);
+  it("lists the goals this week is behind on, with the numbers", async () => {
+    serve({ ...SLIPPING, plan: { ...emptyPlan("2026-12-20", { liftingSessions: 4, cardioSessions: 0, deepWorkBlocks: 10 }) }, deepWorkBlocksThisWeek: 2 });
     render(<HomeScreen />);
-    const slipping = await screen.findByRole("region", { name: /Trends · Slipping/ });
-    const workouts = within(slipping).getByRole("region", { name: "Workouts done" });
-    expect(workouts).toHaveTextContent("Last 2 weeks 1 a week, usual 4");
+    const focus = await screen.findByRole("region", { name: /Focus on/ });
+    const items = within(focus).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Lifting sessions");
+    expect(items[0]).toHaveTextContent("0 of 4 done, 3 days left.");
+    expect(focus).toHaveTextContent("Deep work blocks");
   });
 
-  it("folds steady trends and those without enough data away", async () => {
+  it("says so when nothing is behind", async () => {
+    serve({ ...SLIPPING, plan: emptyPlan("2026-12-20", { liftingSessions: 0, cardioSessions: 0, deepWorkBlocks: 0 }) });
+    render(<HomeScreen />);
+    const focus = await screen.findByRole("region", { name: /Focus on/ });
+    expect(focus).toHaveTextContent("Nothing is behind this week.");
+  });
+
+  it("links to Kickoff when the week has no plan", async () => {
     serve(SLIPPING);
     render(<HomeScreen />);
-    const folded = await screen.findByText(/Steady and not enough data/);
-    expect(folded.closest("details")).not.toHaveAttribute("open");
+    const focus = await screen.findByRole("region", { name: /Focus on/ });
+    expect(within(focus).getByRole("link", { name: /No Kickoff for this week/ })).toHaveAttribute("href", "#kickoff");
+  });
+
+  it("keeps strength and other trend charts off Home: they are in Trends", async () => {
+    serve(SLIPPING);
+    render(<HomeScreen />);
+    await screen.findByRole("region", { name: /Focus on/ });
+    expect(screen.queryByRole("region", { name: /Slipping|Exceptional/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/estimated 1RM/)).not.toBeInTheDocument();
   });
 
   it("leaves Focus and Sleep off Home", async () => {
     serve(SLIPPING);
     render(<HomeScreen />);
-    await screen.findByRole("region", { name: /Trends · Slipping/ });
+    await screen.findByRole("region", { name: /Focus on/ });
     expect(screen.queryByText(/Deep work|Sleep/i)).not.toBeInTheDocument();
   });
 });

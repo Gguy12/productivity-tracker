@@ -13,17 +13,19 @@ function slippingCsv(): string {
   return rows.join("\n");
 }
 
-test("Home shows this week, what is slipping and planned against done, with no accessibility issues", async ({ page, request }) => {
+test("Home shows what to focus on, this week and planned against done; Trends shows what is slipping", async ({ page, request }) => {
   const imported = await request.post("/api/v1/lifts/import", { data: slippingCsv(), headers: { "Content-Type": "text/csv" } });
   expect(imported.ok()).toBe(true);
 
   await page.goto("/");
   await expect(page.getByRole("region", { name: /This week · Workouts/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: /Trends · Slipping/ }).getByRole("region", { name: "Workouts done" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Focus on/ })).toBeVisible();
   await expect(page.getByRole("region", { name: /Planned against done/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations).toEqual([]);
+  await page.goto("/#trends");
+  await expect(page.getByRole("region", { name: /Trends · Slipping/ }).getByRole("region", { name: "Workouts done" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test("the Week tab switches between Kickoff and Wrap-Up", async ({ page }) => {

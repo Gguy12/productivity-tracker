@@ -1,71 +1,82 @@
-import { consistencyWeeks, dataToCheck, freeDayThisWeek, groupSignals, signals, thisWeek, type Signal, type SignalInputs } from "../../core/signals";
-import type { HomeView } from "../../core/home-view";
+import { focusItems, workingSetsLast7Days, type FocusItem } from "../../core/focus";
+import { consistencyWeeks, freeDayThisWeek, thisWeek, weightSignal, trendWeeks } from "../../core/signals";
 import { fetchHome } from "../api";
 import { Card } from "../components/Card";
 import { LineChart } from "../components/LineChart";
 import { RemoteStatus, useRemote } from "../components/useRemote";
 import { formatShortDay, formatWeekday } from "../format";
 import { CheckInStrip } from "./CheckInStrip";
-import { SignalChart } from "./home/SignalChart";
+import { signalInputsOf } from "./ChangesScreen";
 
-const inputsOf = (view: HomeView): SignalInputs => ({
-  today: view.today,
-  sets: view.sets,
-  sessions: view.sessions,
-  days: view.days,
-  scheduled: view.scheduled,
-  muscleGroups: view.muscleGroups,
-});
-
-/** Home: what to do this week, what is slipping, what is going exceptionally, and planned against done. */
+/** Home: readiness, the goals this week is behind on, this week's workouts and planned against done. Trends live in Trends. */
 export function HomeScreen() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">Home</h1>
       <CheckInStrip />
-      <HomeTrends />
+      <HomeWeek />
     </div>
   );
 }
 
-function HomeTrends() {
-  const { state, reload } = useRemote(fetchHome, "trends");
-  if (state.kind !== "ready") return <RemoteStatus state={state} what="trends" onRetry={reload} />;
+function HomeWeek() {
+  const { state, reload } = useRemote(fetchHome, "week");
+  if (state.kind !== "ready") return <RemoteStatus state={state} what="week" onRetry={reload} />;
   const view = state.data;
   if (view.sets.length === 0 && view.sessions.length === 0 && view.days.length === 0) return <NoDataYet />;
 
-  const inputs = inputsOf(view);
-  const groups = groupSignals(signals(inputs));
+  const inputs = signalInputsOf(view);
   const week = thisWeek(inputs, view.goals);
-  const toCheck = dataToCheck(view.sessions, view.today);
+  const focus = focusItems({
+    today: view.today,
+    plan: view.plan,
+    liftTrackGoal: week.goal,
+    liftSessionsDone: week.liftSessions,
+    cardioSessionsDone: week.done - week.liftSessions,
+    deepWorkBlocksDone: view.deepWorkBlocksThisWeek,
+    muscleSets: workingSetsLast7Days(view.sets, view.muscleGroups, view.today),
+    muscleTargets: view.muscleTargets,
+    weight: weightSignal(view.days, trendWeeks(view.today)),
+  });
   return (
     <div className="flex flex-col gap-4">
+      <FocusCard items={focus} />
       <ThisWeekCard week={week} />
       {week.missed.length > 0 && <BackOnTrackCard week={week} freeDay={freeDayThisWeek(view.scheduled, view.today)} />}
-      <SignalGroupCard id="slipping-heading" title="Slipping" domainClass="text-bad" signals={groups.slipping} none="Nothing is slipping against your usual weeks." />
-      <SignalGroupCard id="exceptional-heading" title="Exceptional" domainClass="text-good" signals={groups.exceptional} none="Nothing is well above your usual weeks yet." />
       <ConsistencyCard weeks={consistencyWeeks(inputs, view.goals)} />
-      {toCheck.length > 0 && (
-        <Card id="check-heading" domain="Data" title="Numbers to check" domainClass="text-warning">
-          <p className="text-sm text-muted">These can't be right, so they stay out of the trends. Fix or delete them in Garmin.</p>
-          <ul className="flex flex-col gap-1 text-sm">
-            {toCheck.map((item) => (
-              <li key={`${item.date}-${item.reasons.join()}`}>
-                {item.what} on {formatWeekday(item.date)}: {item.reasons.join("; ")}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      <SteadyList steady={groups.steady} notEnoughData={groups.notEnoughData} />
     </div>
+  );
+}
+
+function FocusCard({ items }: { items: FocusItem[] }) {
+  return (
+    <Card id="focus-heading" domain="Goals" title="Focus on" domainClass="text-warning">
+      {items.length === 0 ? (
+        <p className="text-sm text-muted">Nothing is behind this week.</p>
+      ) : (
+        <ul className="flex flex-col gap-3 text-sm">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-col gap-0.5">
+              {item.href === undefined ? (
+                <span className="font-semibold">{item.title}</span>
+              ) : (
+                <a href={item.href} className="self-start font-semibold text-protocol underline">
+                  {item.title}
+                </a>
+              )}
+              <span className="text-muted">{item.detail}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
 function NoDataYet() {
   return (
     <Card id="nodata-heading" domain="Trends" title="No data yet" domainClass="text-protocol">
-      <p className="text-sm text-muted">Connect LiftTrack, and sync Garmin, so Home can show what is changing.</p>
+      <p className="text-sm text-muted">Connect LiftTrack, and sync Garmin, so Home can show how this week is going.</p>
       <a href="#account" className="self-start text-sm font-semibold text-protocol underline">
         Open Account to connect
       </a>
@@ -114,14 +125,6 @@ function BackOnTrackCard({ week, freeDay }: { week: ReturnType<typeof thisWeek>;
   );
 }
 
-function SignalGroupCard({ id, title, domainClass, signals: shown, none }: { id: string; title: string; domainClass: string; signals: Signal[]; none: string }) {
-  return (
-    <Card id={id} domain="Trends" title={title} domainClass={domainClass}>
-      {shown.length === 0 ? <p className="text-sm text-muted">{none}</p> : shown.map((signal) => <SignalChart key={signal.id} signal={signal} />)}
-    </Card>
-  );
-}
-
 function ConsistencyCard({ weeks }: { weeks: ReturnType<typeof consistencyWeeks> }) {
   return (
     <Card id="consistency-heading" domain="Consistency" title="Planned against done, 12 weeks" domainClass="text-protocol">
@@ -135,23 +138,5 @@ function ConsistencyCard({ weeks }: { weeks: ReturnType<typeof consistencyWeeks>
         formatY={(v) => String(Math.round(v))}
       />
     </Card>
-  );
-}
-
-function SteadyList({ steady, notEnoughData }: { steady: Signal[]; notEnoughData: Signal[] }) {
-  if (steady.length + notEnoughData.length === 0) return null;
-  return (
-    <details className="rounded-md border border-line bg-surface p-5">
-      <summary className="min-h-11 cursor-pointer text-sm font-bold tracking-wide uppercase">
-        Trends · Steady and not enough data ({steady.length + notEnoughData.length})
-      </summary>
-      <ul className="mt-3 flex flex-col gap-2 text-sm">
-        {[...steady, ...notEnoughData].map((signal) => (
-          <li key={signal.id}>
-            <span className="font-semibold">{signal.label}:</span> <span className="text-muted">{signal.why}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
