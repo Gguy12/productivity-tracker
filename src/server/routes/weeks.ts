@@ -16,7 +16,7 @@ import { weekTraining } from "../../core/signals";
 import { recurringReasons, suggestWorkouts, withMissed, type PlanCoach } from "../../core/week-coach";
 import type { Bindings } from "../app";
 import { loadTrainingInputs } from "../db/training";
-import { loadDayLogs, loadPlan, loadPlanBefore, loadReview, savePlan, saveReview } from "../db/weeks";
+import { loadDayLogs, loadPlan, loadPlanBefore, loadReview, loadSleep, savePlan, saveReview } from "../db/weeks";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
 
 // Enough days before the week for the 30-day HRV baseline.
@@ -132,11 +132,12 @@ export function weekRoutes(now: () => Date) {
     if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
     const today = ownerDay(c, now());
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
-    const [plan, stored, days, inputs] = await Promise.all([
+    const [plan, stored, days, inputs, sleep] = await Promise.all([
       loadPlan(c.env.DB, weekStart),
       loadReview(c.env.DB, weekStart),
       loadDayLogs(c.env.DB, addDays(weekStart, -BASELINE_DAYS), addDays(weekStart, 6)),
       loadTrainingInputs(c.env.DB, today, weekStart),
+      loadSleep(c.env.DB, weekStart, addDays(weekStart, 6)),
     ]);
     const training = weekTraining(inputs, inputs.goals, weekStart);
     const review = stored ?? emptyReview(weekStart, plan?.ifThenRules.length ?? 0);
@@ -146,6 +147,7 @@ export function weekRoutes(now: () => Date) {
       plan,
       scorecard: scorecardFor(weekStart, days, plan),
       training,
+      sleep,
     });
   });
 

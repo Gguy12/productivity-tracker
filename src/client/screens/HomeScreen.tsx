@@ -88,6 +88,11 @@ function ThisWeekCard({ week }: { week: ReturnType<typeof thisWeek> }) {
       <p className="text-sm">
         {week.next === null ? "Nothing planned next in LiftTrack." : `Next: ${week.next.workoutName}, ${formatWeekday(week.next.date)}.`}
       </p>
+      {week.lastWeek.goal !== null && week.lastWeek.done < week.lastWeek.goal && (week.goal === null || week.done < week.goal) && (
+        <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+          Last week was {week.lastWeek.done} of {week.lastWeek.goal}. Missing once is normal; don't make it two weeks in a row.
+        </p>
+      )}
     </Card>
   );
 }

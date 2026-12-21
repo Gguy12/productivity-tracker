@@ -129,6 +129,8 @@ describe("weekReviewMarkdown", () => {
     energyScore: 4,
     trainingScore: 3,
     focusScore: 5,
+    stressScore: 3,
+    painNote: "",
     diagnosis: "Late trains ate two sessions.",
     ruleAudits: ["keep"],
     biggestWin: "Never missed the morning protocol",

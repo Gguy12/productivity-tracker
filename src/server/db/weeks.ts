@@ -67,6 +67,8 @@ export async function loadReview(db: SqlDatabase, weekStart: DateKey): Promise<W
     energyScore: row.energy_score ?? null,
     trainingScore: row.training_score ?? null,
     focusScore: row.focus_score ?? null,
+    stressScore: row.stress_score ?? null,
+    painNote: text(row.pain_note),
     diagnosis: text(row.diagnosis_text),
     ruleAudits: json(row.rule_audits_json),
     biggestWin: text(row.biggest_win),
@@ -82,8 +84,8 @@ export async function saveReview(db: SqlDatabase, review: WeekReview): Promise<v
     .prepare(
       `INSERT OR REPLACE INTO week_reviews
        (week_start_date, energy_score, training_score, focus_score, diagnosis_text, rule_audits_json,
-        biggest_win, biggest_friction, next_week_upgrade, misses_json, saved_at_utc)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        biggest_win, biggest_friction, next_week_upgrade, misses_json, stress_score, pain_note, saved_at_utc)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       review.weekStart,
@@ -96,6 +98,8 @@ export async function saveReview(db: SqlDatabase, review: WeekReview): Promise<v
       review.biggestFriction,
       review.nextWeekUpgrade,
       JSON.stringify(review.misses),
+      review.stressScore,
+      review.painNote,
       review.savedAtUtc,
     )
     .run();
@@ -117,4 +121,14 @@ export async function loadDayLogs(db: SqlDatabase, from: DateKey, to: DateKey): 
     bodyweightKg: numberOrNull(row.bodyweight_kg),
     hrvMs: numberOrNull(row.hrv_ms),
   }));
+}
+
+/** Average nightly sleep over the days that have a reading, and how many nights that is. */
+export async function loadSleep(db: SqlDatabase, from: DateKey, to: DateKey): Promise<{ avgHours: number | null; nights: number }> {
+  const row = await db
+    .prepare("SELECT AVG(sleep_duration_sec) AS avg_sec, COUNT(sleep_duration_sec) AS nights FROM daily_logs WHERE date BETWEEN ? AND ?")
+    .bind(from, to)
+    .first();
+  const avgSec = numberOrNull(row?.avg_sec);
+  return { avgHours: avgSec === null ? null : Math.round((avgSec / 3600) * 10) / 10, nights: Number(row?.nights ?? 0) };
 }

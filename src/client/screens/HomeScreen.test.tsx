@@ -69,8 +69,15 @@ describe("HomeScreen", () => {
     serve(SLIPPING);
     render(<HomeScreen />);
     const week = await screen.findByRole("region", { name: /This week · Workouts/ });
-    expect(within(week).getByText(/of 4/)).toBeInTheDocument();
+    expect(week).toHaveTextContent("0 of 4 done");
     expect(within(week).getByText("Next: Pull, Thu, Dec 24.")).toBeInTheDocument();
+  });
+
+  it("warns not to miss twice when last week was under goal", async () => {
+    serve(SLIPPING);
+    render(<HomeScreen />);
+    const week = await screen.findByRole("region", { name: /This week · Workouts/ });
+    expect(within(week).getByRole("note")).toHaveTextContent("Last week was 1 of 4. Missing once is normal; don't make it two weeks in a row.");
   });
 
   it("offers a way back for a workout missed this week", async () => {

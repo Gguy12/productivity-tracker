@@ -58,6 +58,10 @@ export const weekReviewSchema = z.object({
   energyScore: z.number().int().min(1).max(5).nullable(),
   trainingScore: z.number().int().min(1).max(5).nullable(),
   focusScore: z.number().int().min(1).max(5).nullable(),
+  // Stress outside training, 1 low to 5 high. Older reviews have none.
+  stressScore: z.number().int().min(1).max(5).nullable().default(null),
+  // Pain or niggles to watch, so a recurring one is seen before it stops training.
+  painNote: shortText.default(""),
   diagnosis: z.string().max(600),
   // One verdict per if-then rule of the week's plan, in the same order.
   ruleAudits: z.array(z.enum(RULE_VERDICTS).nullable()).max(MAX_RULES),
@@ -147,6 +151,8 @@ export function emptyReview(weekStart: DateKey, ruleCount: number): WeekReview {
     energyScore: null,
     trainingScore: null,
     focusScore: null,
+    stressScore: null,
+    painNote: "",
     diagnosis: "",
     ruleAudits: Array.from({ length: ruleCount }, () => null),
     biggestWin: "",
