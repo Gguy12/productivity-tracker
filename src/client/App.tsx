@@ -2,6 +2,7 @@ import { CircleUser, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
 import { RefreshOnOpen } from "./refresh";
+import { useArrivalReminders } from "./arrival";
 import { SyncStatusNote } from "./components/SyncStatusNote";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { AccountScreen } from "./screens/AccountScreen";
@@ -70,6 +71,7 @@ export function App() {
   const onAccount = hash === ACCOUNT_HASH;
   const tab = tabFromHash(hash);
   useShortcuts();
+  useArrivalReminders();
 
   return (
     <RefreshOnOpen>

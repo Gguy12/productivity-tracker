@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { WEEKDAYS } from "./dates";
+import { placeSchema } from "./places";
 
 // The gaps the owner can pick between automatic updates. Each divides a day, so updates land on the same hours daily.
 export const UPDATE_GAPS_HOURS = [1, 2, 3, 6, 12, 24] as const;
@@ -18,9 +19,19 @@ export const scheduleSchema = z.object({
     "week-end": weeklySchema,
     "week-start": weeklySchema,
   }),
+  // A reminder with a place comes on arriving within 1 km of it instead of at its hour (weekly ones keep their day).
+  reminderPlaces: z
+    .object({
+      "weigh-in": placeSchema.optional(),
+      "missed-workout": placeSchema.optional(),
+      "week-end": placeSchema.optional(),
+      "week-start": placeSchema.optional(),
+    })
+    .default({}),
 });
 export type Schedule = z.infer<typeof scheduleSchema>;
 export type ReminderTimes = Schedule["reminderTimes"];
+export type ReminderPlaces = Schedule["reminderPlaces"];
 
 /**
  * Weigh in first thing; hear about a missed workout the next morning while the week can still absorb it; Wrap-Up on
@@ -35,6 +46,7 @@ export const DEFAULT_SCHEDULE: Schedule = {
     "week-end": { hour: 14, weekday: "friday" },
     "week-start": { hour: 20, weekday: "saturday" },
   },
+  reminderPlaces: {},
 };
 
 // A clock a few minutes off, or a job that starts late, shouldn't skip a whole gap.

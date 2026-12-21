@@ -1,11 +1,15 @@
 import { Hono } from "hono";
-import { reminderSettingsSchema } from "../../core/reminders";
+import { z } from "zod";
+import { REMINDER_KINDS, reminderSettingsSchema } from "../../core/reminders";
 import { subscriptionSchema, type RemindersView } from "../../core/reminders-view";
 import type { Bindings } from "../app";
 import { deleteSubscription, loadReminderSettings, loadSent, saveReminderSettings, saveSubscription } from "../db/reminders";
 import { BAD_TIME_ZONE, ownerDay } from "../owner-day";
+import { runReminders } from "../reminders/run-reminders";
 
-export function reminderRoutes(now: () => Date) {
+const arrivalSchema = z.object({ kind: z.enum(REMINDER_KINDS) });
+
+export function reminderRoutes({ now, fetch }: { now: () => Date; fetch: typeof globalThis.fetch }) {
   const routes = new Hono<{ Bindings: Bindings }>();
 
   routes.get("/reminders", async (c) => {
@@ -32,6 +36,13 @@ export function reminderRoutes(now: () => Date) {
     if (!body.success) return c.json({ error: "Send the push subscription's https endpoint" }, 400);
     await deleteSubscription(c.env.DB, body.data.endpoint);
     return c.body(null, 204);
+  });
+
+  // The open app says the owner reached a reminder's place. The position itself stays on the phone; only which reminder.
+  routes.post("/reminders/arrived", async (c) => {
+    const body = arrivalSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: `Send kind: one of ${REMINDER_KINDS.join(", ")}` }, 400);
+    return c.json(await runReminders(c.env, fetch, now(), body.data.kind));
   });
 
   // The service worker asks this when a push wakes it, to know what to show.

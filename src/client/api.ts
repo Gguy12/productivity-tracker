@@ -2,7 +2,7 @@ import type { Suggestion } from "../core/calendar";
 import { calendarWeekSchema, createdEventSchema, type CalendarWeek } from "../core/calendar-view";
 import { weekHistorySchema, type WeekHistoryEntry } from "../core/week";
 import { homeViewSchema, type HomeView } from "../core/home-view";
-import type { ReminderSettings } from "../core/reminders";
+import type { ReminderKind, ReminderSettings } from "../core/reminders";
 import { refreshResultSchema, scheduleSchema, type RefreshResult, type Schedule } from "../core/schedule";
 import { weekBoardViewSchema, type WeekBoardView } from "../core/week-board";
 import { workSessionSchema, workViewSchema, type SessionReview, type WorkKind, type WorkSession, type WorkView } from "../core/work";
@@ -248,4 +248,10 @@ export function saveWorkReview(id: number, review: SessionReview): Promise<void>
 export async function cancelWork(id: number): Promise<void> {
   const response = await fetch(`/api/v1/work/sessions/${id}`, { method: "DELETE" });
   if (!response.ok) throw new Error(`Cancelling the timer failed with status ${response.status}`);
+}
+
+/** Tells the server the owner reached the place of a reminder; it sends that reminder if it is still needed today. */
+export async function reportArrival(kind: ReminderKind): Promise<void> {
+  const response = await fetch("/api/v1/reminders/arrived", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind }) });
+  if (!response.ok) throw new Error(`Arrival report failed with status ${response.status}`);
 }

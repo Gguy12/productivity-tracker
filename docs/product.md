@@ -57,6 +57,10 @@ Days, Kickoff and Wrap-Up, switched at the top of the tab. Weeks run Sunday to S
 - **Swim:** distance, pace per 100 m and drill tags. **Milestones:** longest run, longest swim and monthly aerobic volume toward long-term events.
 - Filters: sport (all, run, swim) and timeframe.
 
+## Reminders by place
+
+Any reminder can come on arriving within 1 km of a place picked on Google Maps (or where the phone is now) instead of at its hour. It works while the app is open on the phone; the position stays on the phone.
+
 ## Productivity
 
 This week's deep work and shallow work, planned in Kickoff. Each deep work session is a titled 3-hour timer toward the week's deep work goal; shallow tasks (cleaning, cooking, errands) get 15 to 60 minutes. One timer runs at a time and keeps running with the app closed; finishing late counts only the planned length. After each timer a short review: for deep work, what got done, focus depth (1 to 5), times attention broke, phone out of reach, too easy or too hard, energy left and the next step; for shallow work, what got done. Finished deep work sessions count as deep work blocks on Home and in Wrap-Up.

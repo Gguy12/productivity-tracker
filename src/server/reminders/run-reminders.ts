@@ -1,5 +1,5 @@
 import { addDays, isValidTimeZone, localDateKey, localHour, weekStartOf, type DateKey } from "../../core/dates";
-import { dueReminders, type ReminderState } from "../../core/reminders";
+import { dueReminders, type ReminderKind, type ReminderState } from "../../core/reminders";
 import { missedWorkouts } from "../../core/signals";
 import { weekToPlan } from "../../core/week";
 import type { Bindings } from "../app";
@@ -37,7 +37,8 @@ async function reminderState(db: SqlDatabase, today: DateKey): Promise<ReminderS
 }
 
 /** Runs every hour: sends the reminders that are due and not sent yet today, to every device that turned them on. */
-export async function runReminders(env: Bindings, fetcher: typeof fetch, now: Date): Promise<ReminderRun> {
+/** Sends what is due now; `arrivedFor` is a reminder whose place the owner just reached. */
+export async function runReminders(env: Bindings, fetcher: typeof fetch, now: Date, arrivedFor: ReminderKind | null = null): Promise<ReminderRun> {
   const keys = vapidKeys(env);
   if (keys === null || !isValidTimeZone(env.OWNER_TIME_ZONE)) return { status: "not-set-up" };
   const devices = await loadSubscriptions(env.DB);
@@ -51,7 +52,10 @@ export async function runReminders(env: Bindings, fetcher: typeof fetch, now: Da
     reminderState(env.DB, today),
     loadUpdateSchedule(env.DB),
   ]);
-  const due = dueReminders({ date: today, hour: localHour(now, env.OWNER_TIME_ZONE) }, settings, sentToday, state, schedule.reminderTimes);
+  const due = dueReminders({ date: today, hour: localHour(now, env.OWNER_TIME_ZONE) }, settings, sentToday, state, schedule.reminderTimes, {
+    places: schedule.reminderPlaces,
+    arrivedFor,
+  });
   if (due.length === 0) return { status: "nothing-due" };
 
   // Recorded before the push, so the woken device finds them.
