@@ -17,4 +17,7 @@ export const calendarWeekSchema = z.discriminatedUnion("status", [
 ]);
 export type CalendarWeek = z.infer<typeof calendarWeekSchema>;
 
-export const createdEventSchema = z.object({ id: z.string(), link: z.string().nullable() });
+export const createdEventSchema = z.object({
+  id: z.string(),
+  link: z.string().nullable(),
+});

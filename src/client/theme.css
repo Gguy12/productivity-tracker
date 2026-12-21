@@ -20,8 +20,10 @@
   --color-bad: #ef4444;
 
   --font-*: initial;
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans:
+    "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
   --text-*: initial;
   --text-xs: 0.75rem;
@@ -33,6 +35,22 @@
   --radius-*: initial;
   --radius-md: 0.5rem;
   --radius-full: 9999px;
+}
+
+/* Light mode: the same names with values that keep text and colored marks readable on white. */
+[data-theme="light"] {
+  --color-bg: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-line: #d0d7de;
+  --color-text: #1f2328;
+  --color-muted: #59636e;
+  --color-on-color: #ffffff;
+  --color-strength: #1d4ed8;
+  --color-cardio: #047857;
+  --color-protocol: #7e22ce;
+  --color-warning: #b45309;
+  --color-bad: #b91c1c;
+  color-scheme: light;
 }
 
 @layer base {

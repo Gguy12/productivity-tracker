@@ -1,4 +1,11 @@
-import { CalendarCheck, CalendarPlus, Dumbbell, Gauge, HeartPulse, type LucideIcon } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarPlus,
+  Dumbbell,
+  Gauge,
+  HeartPulse,
+  type LucideIcon,
+} from "lucide-react";
 
 export type TabId = "overview" | "lifts" | "heart" | "start" | "end";
 
@@ -16,8 +23,11 @@ export const TABS: readonly Tab[] = [
   { id: "end", label: "End", icon: CalendarCheck },
 ];
 
+/** Opens Overview with the check-in focused. */
+export const CHECKIN_HASH = "#checkin";
+
 export function tabFromHash(hash: string): Tab {
-  const id = hash.replace(/^#/, "");
+  const id = hash === CHECKIN_HASH ? "overview" : hash.replace(/^#/, "");
   // TABS is a non-empty constant, so the first entry always exists.
   return TABS.find((tab) => tab.id === id) ?? (TABS[0] as Tab);
 }

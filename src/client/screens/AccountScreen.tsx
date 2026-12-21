@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { deleteAllData, signOut } from "../api";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { CARD, DANGER_BUTTON, SECONDARY_BUTTON } from "../styles";
 
 const CONFIRM_WORD = "DELETE";
@@ -11,19 +12,34 @@ export function AccountScreen({ reload }: { reload: () => void }) {
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-bold">Account</h1>
       <section aria-labelledby="export-heading" className={CARD}>
-        <h2 id="export-heading" className="text-sm font-bold tracking-wide uppercase">
+        <h2
+          id="export-heading"
+          className="text-sm font-bold tracking-wide uppercase"
+        >
           Your data
         </h2>
-        <p className="text-sm text-muted">Download everything the app stores as one JSON file.</p>
-        <a href="/api/v1/export" download className={`self-start ${SECONDARY_BUTTON}`}>
+        <p className="text-sm text-muted">
+          Download everything the app stores as one JSON file.
+        </p>
+        <a
+          href="/api/v1/export"
+          download
+          className={`self-start ${SECONDARY_BUTTON}`}
+        >
           Export all data
         </a>
       </section>
       <DeleteAllData />
       <section aria-labelledby="sign-out-heading" className={CARD}>
-        <h2 id="sign-out-heading" className="text-sm font-bold tracking-wide uppercase">
+        <h2
+          id="sign-out-heading"
+          className="text-sm font-bold tracking-wide uppercase"
+        >
           This device
         </h2>
+        <div className="self-start">
+          <ThemeToggle />
+        </div>
         <button
           type="button"
           className={`self-start ${SECONDARY_BUTTON}`}
@@ -60,10 +76,16 @@ function DeleteAllData() {
 
   return (
     <section aria-labelledby="delete-heading" className={CARD}>
-      <h2 id="delete-heading" className="text-sm font-bold tracking-wide uppercase">
+      <h2
+        id="delete-heading"
+        className="text-sm font-bold tracking-wide uppercase"
+      >
         <span className="text-bad">Danger</span> · Delete all data
       </h2>
-      <p className="text-sm text-muted">Removes every check-in, set, session and review. This can't be undone, so export first.</p>
+      <p className="text-sm text-muted">
+        Removes every check-in, set, session and review. This can't be undone,
+        so export first.
+      </p>
       <label className="flex flex-col gap-1 text-sm">
         Type {CONFIRM_WORD} to confirm
         <input

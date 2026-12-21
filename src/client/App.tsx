@@ -1,13 +1,17 @@
-import { CircleUser } from "lucide-react";
+import { CircleUser, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
+import { SyncStatusNote } from "./components/SyncStatusNote";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { AccountScreen } from "./screens/AccountScreen";
+import { focusCheckIn } from "./screens/CheckInStrip";
 import { HeartScreen } from "./screens/HeartScreen";
 import { LiftsScreen } from "./screens/LiftsScreen";
 import { OverviewScreen } from "./screens/OverviewScreen";
 import { WeekEndScreen } from "./screens/WeekEndScreen";
 import { WeekStartScreen } from "./screens/WeekStartScreen";
-import { TABS, tabFromHash, type Tab, type TabId } from "./tabs";
+import { shortcutHash } from "./shortcuts";
+import { CHECKIN_HASH, TABS, tabFromHash, type Tab, type TabId } from "./tabs";
 
 const ACCOUNT_HASH = "#account";
 
@@ -25,6 +29,40 @@ function useHash(): string {
   return hash;
 }
 
+function useShortcuts(): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const hash = shortcutHash(event);
+      if (hash === null) return;
+      event.preventDefault();
+      window.location.hash = hash;
+      // Already on Overview, the check-in is on screen and can take focus now.
+      if (hash === CHECKIN_HASH) focusCheckIn();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+}
+
+const SIDEBAR_KEY = "sidebar";
+
+function useCollapsed(): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem(SIDEBAR_KEY) === "collapsed",
+  );
+  const toggle = () => {
+    setCollapsed((was) => {
+      localStorage.setItem(SIDEBAR_KEY, was ? "open" : "collapsed");
+      return !was;
+    });
+  };
+  return [collapsed, toggle];
+}
+
+const nowMs = () => Date.now();
+
 const reloadPage = () => {
   window.location.reload();
 };
@@ -33,6 +71,7 @@ export function App() {
   const hash = useHash();
   const onAccount = hash === ACCOUNT_HASH;
   const tab = tabFromHash(hash);
+  useShortcuts();
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -45,7 +84,11 @@ export function App() {
           </div>
         </header>
         <main className="mx-auto max-w-xl px-5 pt-6 pb-[calc(theme(spacing.24)+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pb-8">
-          {onAccount ? <AccountScreen reload={reloadPage} /> : <TabScreen tab={tab} />}
+          {onAccount ? (
+            <AccountScreen reload={reloadPage} />
+          ) : (
+            <TabScreen tab={tab} />
+          )}
         </main>
       </div>
       <BottomTabBar current={onAccount ? null : tab} />
@@ -65,7 +108,13 @@ function TabScreen({ tab }: { tab: Tab }) {
   return SCREENS[tab.id]();
 }
 
-function AccountLink({ active, withLabel = false }: { active: boolean; withLabel?: boolean }) {
+function AccountLink({
+  active,
+  withLabel = false,
+}: {
+  active: boolean;
+  withLabel?: boolean;
+}) {
   return (
     <a
       href={ACCOUNT_HASH}
@@ -81,17 +130,37 @@ function AccountLink({ active, withLabel = false }: { active: boolean; withLabel
   );
 }
 
-function Sidebar({ current, onAccount }: { current: Tab | null; onAccount: boolean }) {
+function Sidebar({
+  current,
+  onAccount,
+}: {
+  current: Tab | null;
+  onAccount: boolean;
+}) {
+  const [collapsed, toggle] = useCollapsed();
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-[220px] shrink-0 flex-col gap-6 border-r border-line bg-surface px-3 py-5 lg:flex"
+      className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-6 border-r border-line bg-surface px-3 py-5 lg:flex ${
+        collapsed ? "w-[72px]" : "w-[220px]"
+      }`}
     >
-      <div className="px-2">
-        <Brand />
+      <div
+        className={`flex items-center gap-2 ${collapsed ? "flex-col" : "justify-between pl-2"}`}
+      >
+        {!collapsed && <Brand />}
+        <button
+          type="button"
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          onClick={toggle}
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-text"
+        >
+          <ToggleIcon aria-hidden="true" className="size-5" />
+        </button>
       </div>
       <ul className="flex flex-col gap-1">
-        {TABS.map((tab) => {
+        {TABS.map((tab, index) => {
           const active = tab.id === current?.id;
           const Icon = tab.icon;
           return (
@@ -99,19 +168,28 @@ function Sidebar({ current, onAccount }: { current: Tab | null; onAccount: boole
               <a
                 href={`#${tab.id}`}
                 aria-current={active ? "page" : undefined}
+                aria-label={collapsed ? tab.label : undefined}
+                title={collapsed ? `${tab.label} (${index + 1})` : undefined}
                 className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-text ${
-                  active ? "bg-protocol/15 font-semibold text-text" : "text-muted hover:text-text"
+                  active
+                    ? "bg-protocol/15 font-semibold text-text"
+                    : "text-muted hover:text-text"
                 }`}
               >
-                <Icon aria-hidden="true" className={`size-5 ${active ? "text-protocol" : ""}`} />
-                {tab.label}
+                <Icon
+                  aria-hidden="true"
+                  className={`size-5 shrink-0 ${active ? "text-protocol" : ""}`}
+                />
+                {!collapsed && tab.label}
               </a>
             </li>
           );
         })}
       </ul>
-      <div className="mt-auto">
-        <AccountLink active={onAccount} withLabel />
+      <div className="mt-auto flex flex-col gap-3">
+        {!collapsed && <SyncStatusNote nowMs={nowMs} />}
+        <ThemeToggle showLabel={!collapsed} />
+        <AccountLink active={onAccount} withLabel={!collapsed} />
       </div>
     </nav>
   );

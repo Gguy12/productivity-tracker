@@ -2,10 +2,23 @@ import { useState, type ChangeEvent, type DragEvent } from "react";
 import type { ImportResult } from "../../../core/lifts-view";
 import { importLiftTrackCsv } from "../../api";
 
-export type ImportState = { kind: "idle" } | { kind: "importing" } | { kind: "done"; result: ImportResult } | { kind: "refused"; error: string } | { kind: "failed" };
+export type ImportState =
+  | { kind: "idle" }
+  | { kind: "importing" }
+  | { kind: "done"; result: ImportResult }
+  | { kind: "refused"; error: string }
+  | { kind: "failed" };
 
 /** The import result lives with the screen, so it stays visible when the screen's layout changes after an import. */
-export function ImportCard({ state, setState, onImported }: { state: ImportState; setState: (state: ImportState) => void; onImported: () => void }) {
+export function ImportCard({
+  state,
+  setState,
+  onImported,
+}: {
+  state: ImportState;
+  setState: (state: ImportState) => void;
+  onImported: () => void;
+}) {
   const [dragging, setDragging] = useState(false);
 
   const importFile = async (file: File | undefined) => {
@@ -42,7 +55,8 @@ export function ImportCard({ state, setState, onImported }: { state: ImportState
       className={`flex flex-col gap-3 rounded-md border border-dashed p-4 ${dragging ? "border-strength bg-strength/10" : "border-line"}`}
     >
       <p className="text-sm text-muted">
-        In LiftTrack: Profile, App and data, Export to CSV. Then drop the file here or pick it. Importing the same file again adds nothing twice.
+        In LiftTrack: Profile, App and data, Export to CSV. Then drop the file
+        here or pick it. Importing the same file again adds nothing twice.
       </p>
       <label className="inline-flex min-h-11 cursor-pointer items-center self-start rounded-md border border-line px-6 font-semibold focus-within:outline-2 focus-within:outline-text">
         Import LiftTrack CSV
@@ -64,8 +78,13 @@ export function ImportCard({ state, setState, onImported }: { state: ImportState
       {state.kind === "done" && (
         <div role="status" className="flex flex-col gap-1 text-sm">
           <p>
-            Imported <span className="font-mono tabular-nums">{state.result.imported}</span> sets.
-            {state.result.errorCount > 0 && ` Skipped ${state.result.errorCount} rows:`}
+            Imported{" "}
+            <span className="font-mono tabular-nums">
+              {state.result.imported}
+            </span>{" "}
+            sets.
+            {state.result.errorCount > 0 &&
+              ` Skipped ${state.result.errorCount} rows:`}
           </p>
           {state.result.errors.length > 0 && (
             <ul className="font-mono text-xs text-warning">
@@ -85,7 +104,8 @@ export function ImportCard({ state, setState, onImported }: { state: ImportState
       )}
       {state.kind === "failed" && (
         <p role="alert" className="text-sm text-bad">
-          The import didn't reach the server. Check your connection and try again.
+          The import didn't reach the server. Check your connection and try
+          again.
         </p>
       )}
     </div>

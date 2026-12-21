@@ -29,8 +29,19 @@ const plan: WeekPlan = {
     { area: "training", text: "All lifts", done: false },
     { area: "personal", text: "Call family", done: true },
   ],
-  ifThenRules: [{ obstacle: "Late train", ifCue: "I get home after 19:30", thenAction: "do a 30 min top-set session" }],
-  targets: { liftingSessions: 4, cardioSessions: 2, dailyKcal: null, deepWorkBlocks: 10 },
+  ifThenRules: [
+    {
+      obstacle: "Late train",
+      ifCue: "I get home after 19:30",
+      thenAction: "do a 30 min top-set session",
+    },
+  ],
+  targets: {
+    liftingSessions: 4,
+    cardioSessions: 2,
+    dailyKcal: null,
+    deepWorkBlocks: 10,
+  },
   lockedAtUtc: "2026-12-20T18:00:00.000Z",
 };
 
@@ -56,7 +67,12 @@ describe("isReadyToLock", () => {
   });
 
   it("needs every if-then rule filled in", () => {
-    expect(isReadyToLock({ ...plan, ifThenRules: [{ obstacle: "x", ifCue: "", thenAction: "y" }] })).toBe(false);
+    expect(
+      isReadyToLock({
+        ...plan,
+        ifThenRules: [{ obstacle: "x", ifCue: "", thenAction: "y" }],
+      }),
+    ).toBe(false);
     expect(isReadyToLock({ ...plan, ifThenRules: [] })).toBe(true);
   });
 });
@@ -64,17 +80,27 @@ describe("isReadyToLock", () => {
 describe("withRock", () => {
   it("changes one rock and keeps the other two", () => {
     const changed = withRock(plan, 2, { done: false });
-    expect(changed.bigRocks.map((rock) => rock.done)).toEqual([true, false, false]);
+    expect(changed.bigRocks.map((rock) => rock.done)).toEqual([
+      true,
+      false,
+      false,
+    ]);
     expect(plan.bigRocks[2].done).toBe(true);
   });
 });
 
 describe("scorecardFor", () => {
-  const thisWeek = ["21", "22", "23", "24", "25", "26", "27"].map((d) => `2026-12-${d}`);
+  const thisWeek = ["21", "22", "23", "24", "25", "26", "27"].map(
+    (d) => `2026-12-${d}`,
+  );
 
   it("counts keystones over the 7 days", () => {
     const days = thisWeek.map((date, i) =>
-      day(date, { morningProtocolDone: i < 5, fuelTargetHit: i < 3 ? true : i < 6 ? false : null, deepWorkBlocks: 2 }),
+      day(date, {
+        morningProtocolDone: i < 5,
+        fuelTargetHit: i < 3 ? true : i < 6 ? false : null,
+        deepWorkBlocks: 2,
+      }),
     );
     const card = scorecardFor("2026-12-21", days, plan);
     expect(card.morningProtocolDays).toBe(5);
@@ -85,7 +111,9 @@ describe("scorecardFor", () => {
 
   it("uses the 7-day median weight and its change from the week before", () => {
     const days = [
-      ...["14", "15", "16"].map((d) => day(`2026-12-${d}`, { bodyweightKg: 70 })),
+      ...["14", "15", "16"].map((d) =>
+        day(`2026-12-${d}`, { bodyweightKg: 70 }),
+      ),
       day("2026-12-21", { bodyweightKg: 70.2 }),
       day("2026-12-22", { bodyweightKg: 75 }), // one odd reading doesn't move a median
       day("2026-12-23", { bodyweightKg: 70.4 }),
@@ -96,15 +124,23 @@ describe("scorecardFor", () => {
   });
 
   it("compares the week's HRV with the 30 days before it", () => {
-    const before = Array.from({ length: 12 }, (_, i) => day(`2026-12-${String(i + 1).padStart(2, "0")}`, { hrvMs: 60 }));
-    const days = [...before, ...thisWeek.slice(0, 3).map((date) => day(date, { hrvMs: 54 }))];
+    const before = Array.from({ length: 12 }, (_, i) =>
+      day(`2026-12-${String(i + 1).padStart(2, "0")}`, { hrvMs: 60 }),
+    );
+    const days = [
+      ...before,
+      ...thisWeek.slice(0, 3).map((date) => day(date, { hrvMs: 54 })),
+    ];
     const card = scorecardFor("2026-12-21", days, plan);
     expect(card.hrvAvgMs).toBe(54);
     expect(card.hrvBaselineMs).toBe(60);
   });
 
   it("counts big rocks done", () => {
-    expect(scorecardFor("2026-12-21", [], plan).bigRocks).toEqual({ done: 2, total: 3 });
+    expect(scorecardFor("2026-12-21", [], plan).bigRocks).toEqual({
+      done: 2,
+      total: 3,
+    });
   });
 
   it("shows everything as missing when there is no data", () => {
@@ -138,9 +174,17 @@ describe("weekReviewMarkdown", () => {
   };
 
   it("starts with YAML front matter that holds only numbers and dates", () => {
-    const card = scorecardFor("2026-12-21", [day("2026-12-21", { bodyweightKg: 70.2 })], plan);
+    const card = scorecardFor(
+      "2026-12-21",
+      [day("2026-12-21", { bodyweightKg: 70.2 })],
+      plan,
+    );
     const markdown = weekReviewMarkdown(review, plan, card);
-    expect(markdown.startsWith("---\ntype: weekly-review\nweek: 2026-W52\nweek_start: 2026-12-21\n")).toBe(true);
+    expect(
+      markdown.startsWith(
+        "---\ntype: weekly-review\nweek: 2026-W52\nweek_start: 2026-12-21\n",
+      ),
+    ).toBe(true);
     expect(markdown).toContain("energy: 4\n");
     expect(markdown).toContain("weight_median_kg: 70.2\n");
     expect(markdown).toContain("hrv_avg_ms: null\n");
@@ -148,15 +192,25 @@ describe("weekReviewMarkdown", () => {
   });
 
   it("lists rocks as tasks, rules with their verdicts, and the reflection", () => {
-    const markdown = weekReviewMarkdown(review, plan, scorecardFor("2026-12-21", [], plan));
+    const markdown = weekReviewMarkdown(
+      review,
+      plan,
+      scorecardFor("2026-12-21", [], plan),
+    );
     expect(markdown).toContain("- [x] Ship the check-in");
     expect(markdown).toContain("- [ ] All lifts");
-    expect(markdown).toContain("- IF I get home after 19:30 THEN do a 30 min top-set session (keep)");
+    expect(markdown).toContain(
+      "- IF I get home after 19:30 THEN do a 30 min top-set session (keep)",
+    );
     expect(markdown).toContain("Pack the gym bag the night before");
   });
 
   it("works without a plan for the week", () => {
-    const markdown = weekReviewMarkdown(review, null, scorecardFor("2026-12-21", [], null));
+    const markdown = weekReviewMarkdown(
+      review,
+      null,
+      scorecardFor("2026-12-21", [], null),
+    );
     expect(markdown).toContain("No plan was locked for this week.");
   });
 });

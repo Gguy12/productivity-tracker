@@ -14,24 +14,42 @@ import {
 } from "../../core/week";
 import { Chip, TextArea } from "../components/fields";
 import { ScorePicker } from "../components/ScorePicker";
+import { WeekHistory } from "./WeekHistory";
 import { Wizard } from "../components/Wizard";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
 import { useWeekDocument } from "../week-sync";
 import { weekLabel } from "./WeekStartScreen";
 
-const answerSchema = z.object({ review: weekReviewSchema, plan: weekPlanSchema.nullable(), scorecard: scorecardSchema.nullable() });
+const answerSchema = z.object({
+  review: weekReviewSchema,
+  plan: weekPlanSchema.nullable(),
+  scorecard: scorecardSchema.nullable(),
+});
 type Answer = z.infer<typeof answerSchema>;
 
-const VERDICT_LABELS: Record<(typeof RULE_VERDICTS)[number], string> = { keep: "Worked, keep", tweak: "Tweak trigger", drop: "Drop" };
+const VERDICT_LABELS: Record<(typeof RULE_VERDICTS)[number], string> = {
+  keep: "Worked, keep",
+  tweak: "Tweak trigger",
+  drop: "Drop",
+};
 
 export function WeekEndScreen() {
-  const { state, doc: review, sync, update } = useWeekDocument<Answer, WeekReview>({
+  const {
+    state,
+    doc: review,
+    sync,
+    update,
+  } = useWeekDocument<Answer, WeekReview>({
     kind: "review",
     answerSchema,
     docSchema: weekReviewSchema,
     docOf: (answer) => answer.review,
     withDoc: (answer, doc) => ({ ...answer, review: doc }),
-    offlineAnswer: (weekStart) => ({ review: emptyReview(weekStart, 0), plan: null, scorecard: null }),
+    offlineAnswer: (weekStart) => ({
+      review: emptyReview(weekStart, 0),
+      plan: null,
+      scorecard: null,
+    }),
   });
 
   if (state.kind === "loading" || review === null) {
@@ -48,47 +66,84 @@ export function WeekEndScreen() {
   };
 
   return (
-    <Wizard
-      domain="Week end"
-      title="Debrief"
-      subtitle={weekLabel(review.weekStart)}
-      targetMin={10}
-      sync={sync}
-      steps={[
-        { title: "Scorecard", content: <ScorecardStep scorecard={scorecard} plan={plan} /> },
-        {
-          title: "Diagnosis",
-          content: (
-            <>
-              <ScorePicker label="Energy and recovery" value={review.energyScore} onPick={(energyScore) => { set({ energyScore }); }} />
-              <ScorePicker label="Training quality" value={review.trainingScore} onPick={(trainingScore) => { set({ trainingScore }); }} />
-              <ScorePicker label="Focus and discipline" value={review.focusScore} onPick={(focusScore) => { set({ focusScore }); }} />
-              <TextArea
-                label="Did any input fail to give the result you expected, or did training and work collide?"
-                value={review.diagnosis}
-                maxLength={600}
-                onChange={(diagnosis) => {
-                  set({ diagnosis });
-                }}
-              />
-            </>
-          ),
-        },
-        { title: "Rules and reflection", content: <ReflectionStep review={review} plan={plan} set={set} /> },
-        { title: "Close", content: <CloseStep review={review} plan={plan} scorecard={scorecard} /> },
-      ]}
-      finish={
-        <button
-          type="button"
-          className={PRIMARY_BUTTON}
-          onClick={() => {
-            update({ ...review, savedAtUtc: new Date().toISOString() }, { now: true });
-          }}
-        >
-          {review.savedAtUtc === null ? "Save debrief" : "Save again"}
-        </button>
-      }
-    />
+    <div className="flex flex-col gap-6">
+      <Wizard
+        domain="Week end"
+        title="Debrief"
+        subtitle={weekLabel(review.weekStart)}
+        targetMin={10}
+        sync={sync}
+        steps={[
+          {
+            title: "Scorecard",
+            content: <ScorecardStep scorecard={scorecard} plan={plan} />,
+          },
+          {
+            title: "Diagnosis",
+            content: (
+              <>
+                <ScorePicker
+                  label="Energy and recovery"
+                  value={review.energyScore}
+                  onPick={(energyScore) => {
+                    set({ energyScore });
+                  }}
+                />
+                <ScorePicker
+                  label="Training quality"
+                  value={review.trainingScore}
+                  onPick={(trainingScore) => {
+                    set({ trainingScore });
+                  }}
+                />
+                <ScorePicker
+                  label="Focus and discipline"
+                  value={review.focusScore}
+                  onPick={(focusScore) => {
+                    set({ focusScore });
+                  }}
+                />
+                <TextArea
+                  label="Did any input fail to give the result you expected, or did training and work collide?"
+                  value={review.diagnosis}
+                  maxLength={600}
+                  onChange={(diagnosis) => {
+                    set({ diagnosis });
+                  }}
+                />
+              </>
+            ),
+          },
+          {
+            title: "Rules and reflection",
+            content: <ReflectionStep review={review} plan={plan} set={set} />,
+          },
+          {
+            title: "Close",
+            content: (
+              <CloseStep review={review} plan={plan} scorecard={scorecard} />
+            ),
+          },
+        ]}
+        finish={
+          <button
+            type="button"
+            className={PRIMARY_BUTTON}
+            onClick={() => {
+              update(
+                { ...review, savedAtUtc: new Date().toISOString() },
+                { now: true },
+              );
+            }}
+          >
+            {review.savedAtUtc === null ? "Save debrief" : "Save again"}
+          </button>
+        }
+      />
+      <div className="mx-auto w-full max-w-[720px]">
+        <WeekHistory />
+      </div>
+    </div>
   );
 }
 
@@ -109,11 +164,29 @@ function signed(value: number, unit: string): string {
   return `${value < 0 ? "−" : "+"}${Math.abs(value)}${unit}`;
 }
 
-function ScorecardStep({ scorecard, plan }: { scorecard: Scorecard | null; plan: WeekPlan | null }) {
+function ScorecardStep({
+  scorecard,
+  plan,
+}: {
+  scorecard: Scorecard | null;
+  plan: WeekPlan | null;
+}) {
   if (scorecard === null) {
-    return <p className="text-sm text-muted">The scorecard needs a connection. Your answers in the next steps are kept on this device.</p>;
+    return (
+      <p className="text-sm text-muted">
+        The scorecard needs a connection. Your answers in the next steps are
+        kept on this device.
+      </p>
+    );
   }
-  const { hrvAvgMs, hrvBaselineMs, weightMedianKg, weightChangeKg, deepWorkBlocks, fuelTargetDays } = scorecard;
+  const {
+    hrvAvgMs,
+    hrvBaselineMs,
+    weightMedianKg,
+    weightChangeKg,
+    deepWorkBlocks,
+    fuelTargetDays,
+  } = scorecard;
   return (
     <dl className="flex flex-col">
       <Row label="Lifts and records">
@@ -130,10 +203,20 @@ function ScorecardStep({ scorecard, plan }: { scorecard: Scorecard | null; plan:
         )}
       </Row>
       <Row label="Fuel target">
-        {fuelTargetDays.logged === 0 ? <Missing why="not logged" /> : `${fuelTargetDays.hit}/${fuelTargetDays.logged} days`}
+        {fuelTargetDays.logged === 0 ? (
+          <Missing why="not logged" />
+        ) : (
+          `${fuelTargetDays.hit}/${fuelTargetDays.logged} days`
+        )}
       </Row>
       <Row label="Morning protocol">{scorecard.morningProtocolDays}/7 days</Row>
-      <Row label="Keystones">{scorecard.keystonePct === null ? <Missing why="not logged" /> : `${scorecard.keystonePct}%`}</Row>
+      <Row label="Keystones">
+        {scorecard.keystonePct === null ? (
+          <Missing why="not logged" />
+        ) : (
+          `${scorecard.keystonePct}%`
+        )}
+      </Row>
       <Row label="Deep work blocks">
         {deepWorkBlocks.done}
         {deepWorkBlocks.target === null ? "" : `/${deepWorkBlocks.target}`}
@@ -146,18 +229,35 @@ function ScorecardStep({ scorecard, plan }: { scorecard: Scorecard | null; plan:
         )}
       </Row>
       <Row label="Big rocks">
-        {scorecard.bigRocks === null || plan === null ? <Missing why="no plan locked" /> : `${scorecard.bigRocks.done}/${scorecard.bigRocks.total}`}
+        {scorecard.bigRocks === null || plan === null ? (
+          <Missing why="no plan locked" />
+        ) : (
+          `${scorecard.bigRocks.done}/${scorecard.bigRocks.total}`
+        )}
       </Row>
     </dl>
   );
 }
 
-function ReflectionStep({ review, plan, set }: { review: WeekReview; plan: WeekPlan | null; set: (changes: Partial<WeekReview>) => void }) {
+function ReflectionStep({
+  review,
+  plan,
+  set,
+}: {
+  review: WeekReview;
+  plan: WeekPlan | null;
+  set: (changes: Partial<WeekReview>) => void;
+}) {
   const rules = plan?.ifThenRules ?? [];
   return (
     <>
       {rules.map((rule, i) => (
-        <div key={i} role="group" aria-label={`Rule ${i + 1}`} className="flex flex-col gap-2">
+        <div
+          key={i}
+          role="group"
+          aria-label={`Rule ${i + 1}`}
+          className="flex flex-col gap-2"
+        >
           <p className="text-sm">
             IF {rule.ifCue} THEN {rule.thenAction}
           </p>
@@ -168,7 +268,9 @@ function ReflectionStep({ review, plan, set }: { review: WeekReview; plan: WeekP
                 label={VERDICT_LABELS[verdict]}
                 pressed={review.ruleAudits[i] === verdict}
                 onToggle={() => {
-                  const ruleAudits = rules.map((_, index) => (index === i ? verdict : (review.ruleAudits[index] ?? null)));
+                  const ruleAudits = rules.map((_, index) =>
+                    index === i ? verdict : (review.ruleAudits[index] ?? null),
+                  );
                   set({ ruleAudits });
                 }}
               />
@@ -176,8 +278,22 @@ function ReflectionStep({ review, plan, set }: { review: WeekReview; plan: WeekP
           </div>
         </div>
       ))}
-      <TextArea label="Biggest win" value={review.biggestWin} maxLength={280} onChange={(biggestWin) => { set({ biggestWin }); }} />
-      <TextArea label="Biggest friction" value={review.biggestFriction} maxLength={280} onChange={(biggestFriction) => { set({ biggestFriction }); }} />
+      <TextArea
+        label="Biggest win"
+        value={review.biggestWin}
+        maxLength={280}
+        onChange={(biggestWin) => {
+          set({ biggestWin });
+        }}
+      />
+      <TextArea
+        label="Biggest friction"
+        value={review.biggestFriction}
+        maxLength={280}
+        onChange={(biggestFriction) => {
+          set({ biggestFriction });
+        }}
+      />
       <TextArea
         label="One system upgrade for next week"
         value={review.nextWeekUpgrade}
@@ -190,13 +306,24 @@ function ReflectionStep({ review, plan, set }: { review: WeekReview; plan: WeekP
   );
 }
 
-function CloseStep({ review, plan, scorecard }: { review: WeekReview; plan: WeekPlan | null; scorecard: Scorecard | null }) {
+function CloseStep({
+  review,
+  plan,
+  scorecard,
+}: {
+  review: WeekReview;
+  plan: WeekPlan | null;
+  scorecard: Scorecard | null;
+}) {
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
-  const markdown = scorecard === null ? null : weekReviewMarkdown(review, plan, scorecard);
+  const markdown =
+    scorecard === null ? null : weekReviewMarkdown(review, plan, scorecard);
   return (
     <>
       <p className="text-sm text-muted">
-        {review.savedAtUtc === null ? "Save to archive this week." : "Saved. Next week's start will show your system upgrade."}
+        {review.savedAtUtc === null
+          ? "Save to archive this week."
+          : "Saved. Next week's start will show your system upgrade."}
       </p>
       {markdown !== null && (
         <button

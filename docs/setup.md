@@ -2,6 +2,24 @@
 
 `npm run dev` needs no accounts: it runs on made-up data with sign-in turned off. A deployed app always needs sign-in.
 
+## Deploy your own copy
+
+Everything runs on Cloudflare's free plan: one Worker serves the website and the API, and one D1 database holds the data. You need Node 22.18 or newer, a free Cloudflare account and a Google account.
+
+1. Clone the repo and run `npm install`. Check it works locally with `npm run dev`.
+2. Sign in to Cloudflare from the terminal: `npx cf auth login`.
+3. Create the database: `npx cf d1 create --name productivity-tracker`. Note the database id it prints.
+4. Apply the tables: `npx cf d1 migrations apply <database id>`.
+5. In `cloudflare.config.ts`, set `OWNER_TIME_ZONE` to your time zone (an IANA name such as `Europe/London`). Days, weeks and check-ins are counted in it.
+6. Deploy once with `npm run deploy` to get your app's address (`https://productivity-tracker.<your subdomain>.workers.dev`).
+7. Create the Google sign-in client (next section) with that address.
+8. Set the five secrets (table below), each with `npx cf workers secrets update <NAME> --worker productivity-tracker --text "<value>"`. They are stored only at Cloudflare; never put them in a file in the repo.
+9. Open the app on your phone and choose **Install** (Android) or **Share → Add to Home Screen** (iOS). On desktop, use the install icon in the address bar.
+
+After a code change, run `npm run deploy` again. When a change adds a file to `migrations/`, apply it first (step 4).
+
+Keyboard on desktop: `1` to `5` switch tabs, `C` jumps to the check-in. Light mode and the narrow sidebar are switched in the sidebar and remembered on each device.
+
 ## Sign-in with Google (once, before the first deploy)
 
 Only one Google account, `OWNER_EMAIL`, can open the app. The app asks Google for the email address and nothing else.
@@ -28,13 +46,13 @@ While the Google project is in "Testing", Google ends the calendar link after 7 
 
 Set these as Worker secrets in Cloudflare, never in a file in this repo:
 
-| Secret | What it is |
-| --- | --- |
-| `OWNER_EMAIL` | The Google account allowed in |
-| `GOOGLE_CLIENT_ID` | From step 4 |
-| `GOOGLE_CLIENT_SECRET` | From step 4 |
-| `SESSION_SECRET` | 32 or more random characters. Changing it signs out every device. |
-| `SYNC_TOKEN` | 32 or more random characters, shared with the Garmin sync job. Without it every sync is refused. |
+| Secret                 | What it is                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `OWNER_EMAIL`          | The Google account allowed in                                                                    |
+| `GOOGLE_CLIENT_ID`     | From step 4                                                                                      |
+| `GOOGLE_CLIENT_SECRET` | From step 4                                                                                      |
+| `SESSION_SECRET`       | 32 or more random characters. Changing it signs out every device.                                |
+| `SYNC_TOKEN`           | 32 or more random characters, shared with the Garmin sync job. Without it every sync is refused. |
 
 Until the first four are set, the sign-in button answers that sign-in is not set up.
 

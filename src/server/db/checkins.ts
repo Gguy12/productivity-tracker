@@ -1,4 +1,8 @@
-import { EMPTY_CHECK_IN, type CheckIn, type CheckInPatch } from "../../core/checkin";
+import {
+  EMPTY_CHECK_IN,
+  type CheckIn,
+  type CheckInPatch,
+} from "../../core/checkin";
 import type { DateKey } from "../../core/dates";
 import type { DailyRecovery } from "../../core/readiness";
 import type { SqlDatabase, SqlValue } from "./sql";
@@ -37,17 +41,30 @@ function rowToCheckIn(row: Record<string, unknown>): CheckIn {
   };
 }
 
-export async function loadCheckIn(db: SqlDatabase, date: DateKey): Promise<CheckIn> {
-  const row = await db.prepare("SELECT * FROM daily_logs WHERE date = ?").bind(date).first();
+export async function loadCheckIn(
+  db: SqlDatabase,
+  date: DateKey,
+): Promise<CheckIn> {
+  const row = await db
+    .prepare("SELECT * FROM daily_logs WHERE date = ?")
+    .bind(date)
+    .first();
   return row ? rowToCheckIn(row) : EMPTY_CHECK_IN;
 }
 
 /** Writes only the fields in the patch, so synced data on the same day is kept. */
-export async function saveCheckIn(db: SqlDatabase, date: DateKey, patch: CheckInPatch, now: Date): Promise<CheckIn> {
+export async function saveCheckIn(
+  db: SqlDatabase,
+  date: DateKey,
+  patch: CheckInPatch,
+  now: Date,
+): Promise<CheckIn> {
   const fields = FIELDS.filter((field) => patch[field] !== undefined);
   const columns = fields.map((field) => COLUMNS[field]);
   const values = fields.map((field) => toSql(patch[field] ?? null));
-  const updates = [...columns, "updated_at_utc"].map((column) => `${column} = excluded.${column}`).join(", ");
+  const updates = [...columns, "updated_at_utc"]
+    .map((column) => `${column} = excluded.${column}`)
+    .join(", ");
   const placeholders = ["?", ...columns.map(() => "?"), "?"].join(", ");
   await db
     .prepare(
@@ -59,9 +76,15 @@ export async function saveCheckIn(db: SqlDatabase, date: DateKey, patch: CheckIn
   return loadCheckIn(db, date);
 }
 
-export async function loadRecoveryHistory(db: SqlDatabase, from: DateKey, to: DateKey): Promise<DailyRecovery[]> {
+export async function loadRecoveryHistory(
+  db: SqlDatabase,
+  from: DateKey,
+  to: DateKey,
+): Promise<DailyRecovery[]> {
   const { results } = await db
-    .prepare("SELECT date, hrv_ms, resting_hr_bpm FROM daily_logs WHERE date BETWEEN ? AND ?")
+    .prepare(
+      "SELECT date, hrv_ms, resting_hr_bpm FROM daily_logs WHERE date BETWEEN ? AND ?",
+    )
     .bind(from, to)
     .all();
   return results.map((row) => ({

@@ -26,7 +26,11 @@ describe("formatSleep", () => {
 
 describe("formatSetsAndLoad", () => {
   it("shows the load in kg, or body weight when there is none", () => {
-    expect(formatSetsAndLoad({ name: "Squat", sets: 5, reps: 5, weightKg: 82.5 })).toBe("5 × 5 at 82.5 kg");
-    expect(formatSetsAndLoad({ name: "Dip", sets: 3, reps: 10, weightKg: null })).toBe("3 × 10, body weight");
+    expect(
+      formatSetsAndLoad({ name: "Squat", sets: 5, reps: 5, weightKg: 82.5 }),
+    ).toBe("5 × 5 at 82.5 kg");
+    expect(
+      formatSetsAndLoad({ name: "Dip", sets: 3, reps: 10, weightKg: null }),
+    ).toBe("3 × 10, body weight");
   });
 });

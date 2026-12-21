@@ -7,7 +7,10 @@ const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
 
-const tokenAnswerSchema = z.object({ id_token: z.string(), refresh_token: z.string().optional() });
+const tokenAnswerSchema = z.object({
+  id_token: z.string(),
+  refresh_token: z.string().optional(),
+});
 const claimsSchema = z.object({
   email: z.string(),
   email_verified: z.boolean(),
@@ -16,7 +19,9 @@ const claimsSchema = z.object({
   exp: z.number(),
 });
 
-export type SignInResult = { ok: true; email: string; refreshToken: string | null } | { ok: false; reason: string };
+export type SignInResult =
+  | { ok: true; email: string; refreshToken: string | null }
+  | { ok: false; reason: string };
 
 type UrlOptions = { clientId: string; redirectUri: string; state: string };
 
@@ -33,7 +38,12 @@ export function googleSignInUrl({ clientId, redirectUri, state }: UrlOptions) {
 }
 
 /** Asks for extra scopes with offline access, so Google returns a refresh token the server can keep. */
-export function googleConsentUrl({ clientId, redirectUri, state, scopes }: UrlOptions & { scopes: string[] }) {
+export function googleConsentUrl({
+  clientId,
+  redirectUri,
+  state,
+  scopes,
+}: UrlOptions & { scopes: string[] }) {
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -67,7 +77,9 @@ type ExchangeOptions = {
   nowSec: number;
 };
 
-export async function signedInEmailFromCode(options: ExchangeOptions): Promise<SignInResult> {
+export async function signedInEmailFromCode(
+  options: ExchangeOptions,
+): Promise<SignInResult> {
   const response = await options.fetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -79,7 +91,8 @@ export async function signedInEmailFromCode(options: ExchangeOptions): Promise<S
       grant_type: "authorization_code",
     }).toString(),
   });
-  if (!response.ok) return { ok: false, reason: `Google answered ${response.status}` };
+  if (!response.ok)
+    return { ok: false, reason: `Google answered ${response.status}` };
 
   const answer = tokenAnswerSchema.safeParse(await response.json());
   if (!answer.success) return { ok: false, reason: "unexpected answer" };

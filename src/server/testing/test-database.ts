@@ -32,7 +32,9 @@ class LocalStatement implements SqlStatement {
 /** A fresh in-memory SQLite database with every migration applied, shaped like D1. */
 export function createTestDatabase(): SqlDatabase & { sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(":memory:");
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith(".sql")).sort()) {
+  for (const file of readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()) {
     sqlite.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
   }
   return {

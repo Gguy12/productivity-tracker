@@ -31,20 +31,39 @@ function Card(props: Omit<Parameters<typeof BaseCard>[0], "domainClass">) {
   return <BaseCard {...props} domainClass="text-cardio" />;
 }
 
-function SyncAge({ syncedAtUtc, now }: { syncedAtUtc: string | null; now: Date }) {
-  if (syncedAtUtc === null) return <p className="text-xs text-muted">Garmin has not synced yet.</p>;
+function SyncAge({
+  syncedAtUtc,
+  now,
+}: {
+  syncedAtUtc: string | null;
+  now: Date;
+}) {
+  if (syncedAtUtc === null)
+    return <p className="text-xs text-muted">Garmin has not synced yet.</p>;
   const ageSec = (now.getTime() - new Date(syncedAtUtc).getTime()) / 1000;
-  return <p className="text-xs text-muted">Garmin synced {formatAge(ageSec)}.</p>;
+  return (
+    <p className="text-xs text-muted">Garmin synced {formatAge(ageSec)}.</p>
+  );
 }
 
-function FlaggedSessions({ flagged }: { flagged: { session: CardioSession; reasons: string[] }[] }) {
+function FlaggedSessions({
+  flagged,
+}: {
+  flagged: { session: CardioSession; reasons: string[] }[];
+}) {
   return (
-    <div role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
-      <p className="font-semibold">Left out of the charts because the numbers can't be right:</p>
+    <div
+      role="note"
+      className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm"
+    >
+      <p className="font-semibold">
+        Left out of the charts because the numbers can't be right:
+      </p>
       <ul className="mt-1 list-inside list-disc">
         {flagged.map(({ session, reasons }) => (
           <li key={session.activityId}>
-            <span className="font-mono tabular-nums">{session.date}</span> {session.sport === "RUN" ? "run" : "swim"}: {reasons.join(", ")}
+            <span className="font-mono tabular-nums">{session.date}</span>{" "}
+            {session.sport === "RUN" ? "run" : "swim"}: {reasons.join(", ")}
           </li>
         ))}
       </ul>
@@ -56,20 +75,30 @@ export function HeartScreen({ now = new Date() }: { now?: Date }) {
   const { state, reload } = useRemote(fetchHeart, "heart data");
   const [sportFilter, setSportFilter] = useState<SportFilter>("All");
   const [timeframe, setTimeframe] = useState<Timeframe>("12W");
-  if (state.kind !== "ready") return <RemoteStatus state={state} what="heart data" onRetry={reload} />;
+  if (state.kind !== "ready")
+    return <RemoteStatus state={state} what="heart data" onRetry={reload} />;
 
   const view = state.data;
   const sport = SPORTS.find((s) => s.label === sportFilter)?.sport ?? null;
   const days = TIMEFRAMES.find((t) => t.label === timeframe)?.days ?? 84;
   const since = addDays(view.today, -days);
-  const checked = view.sessions.map((session) => ({ session, reasons: impossibleReasons(session) }));
+  const checked = view.sessions.map((session) => ({
+    session,
+    reasons: impossibleReasons(session),
+  }));
   const flagged = checked.filter((c) => c.reasons.length > 0);
-  const valid = checked.filter((c) => c.reasons.length === 0).map((c) => c.session);
-  const shown = valid.filter((s) => s.date >= since && (sport === null || s.sport === sport));
+  const valid = checked
+    .filter((c) => c.reasons.length === 0)
+    .map((c) => c.session);
+  const shown = valid.filter(
+    (s) => s.date >= since && (sport === null || s.sport === sport),
+  );
   const liftDates = new Set(view.liftDates);
   const showRuns = sport !== "SWIM";
   const showSwims = sport !== "RUN";
-  const nothingYet = view.sessions.length === 0 && view.recovery.every((d) => d.hrvMs === null && d.restingHrBpm === null);
+  const nothingYet =
+    view.sessions.length === 0 &&
+    view.recovery.every((d) => d.hrvMs === null && d.restingHrBpm === null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -83,12 +112,26 @@ export function HeartScreen({ now = new Date() }: { now?: Date }) {
         <div className="flex flex-wrap gap-2">
           <div role="group" aria-label="Sport" className="flex gap-2">
             {SPORTS.map((s) => (
-              <Chip key={s.label} label={s.label} pressed={s.label === sportFilter} onToggle={() => { setSportFilter(s.label); }} />
+              <Chip
+                key={s.label}
+                label={s.label}
+                pressed={s.label === sportFilter}
+                onToggle={() => {
+                  setSportFilter(s.label);
+                }}
+              />
             ))}
           </div>
           <div role="group" aria-label="Timeframe" className="flex gap-2">
             {TIMEFRAMES.map((t) => (
-              <Chip key={t.label} label={t.label} pressed={t.label === timeframe} onToggle={() => { setTimeframe(t.label); }} />
+              <Chip
+                key={t.label}
+                label={t.label}
+                pressed={t.label === timeframe}
+                onToggle={() => {
+                  setTimeframe(t.label);
+                }}
+              />
             ))}
           </div>
         </div>
@@ -96,8 +139,14 @@ export function HeartScreen({ now = new Date() }: { now?: Date }) {
 
       {nothingYet ? (
         <Card id="setup-heading" domain="Garmin" title="Connect your watch">
-          <p className="text-sm">No Garmin data yet. Runs, swims, HRV and resting heart rate appear here after the first sync.</p>
-          <p className="text-sm text-muted">The sync runs on your PC with your Garmin Personal API key. Claude can set it up for you.</p>
+          <p className="text-sm">
+            No Garmin data yet. Runs, swims, HRV and resting heart rate appear
+            here after the first sync.
+          </p>
+          <p className="text-sm text-muted">
+            The sync runs on your PC with your Garmin Personal API key. Claude
+            can set it up for you.
+          </p>
         </Card>
       ) : (
         <>
@@ -113,7 +162,11 @@ export function HeartScreen({ now = new Date() }: { now?: Date }) {
             </div>
           )}
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <Card id="intensity-heading" domain="Intensity" title="Easy, middle, hard per week">
+            <Card
+              id="intensity-heading"
+              domain="Intensity"
+              title="Easy, middle, hard per week"
+            >
               <IntensityCard sessions={shown} />
             </Card>
             <Card id="recovery-heading" domain="Recovery" title="Last 30 days">

@@ -17,11 +17,17 @@ export function parseJson(text: string): unknown {
   }
 }
 
-export function createOutbox<Item>(storageKey: string, itemSchema: z.ZodType<Item>, merge: (older: Item | undefined, newer: Item) => Item): Outbox<Item> {
+export function createOutbox<Item>(
+  storageKey: string,
+  itemSchema: z.ZodType<Item>,
+  merge: (older: Item | undefined, newer: Item) => Item,
+): Outbox<Item> {
   const pending = (): Record<string, Item> => {
     const stored = localStorage.getItem(storageKey);
     if (stored === null) return {};
-    const parsed = z.record(z.string(), itemSchema).safeParse(parseJson(stored));
+    const parsed = z
+      .record(z.string(), itemSchema)
+      .safeParse(parseJson(stored));
     if (parsed.success) return parsed.data;
     console.error(`Dropping unreadable outbox ${storageKey}`, parsed.error);
     localStorage.removeItem(storageKey);
@@ -51,7 +57,11 @@ export function createOutbox<Item>(storageKey: string, itemSchema: z.ZodType<Ite
       // Remove only what was sent; a newer change made meanwhile stays queued.
       const latest = pending();
       if (JSON.stringify(latest[key]) === JSON.stringify(item)) {
-        store(Object.fromEntries(Object.entries(latest).filter(([pendingKey]) => pendingKey !== key)));
+        store(
+          Object.fromEntries(
+            Object.entries(latest).filter(([pendingKey]) => pendingKey !== key),
+          ),
+        );
       }
     }
     return allSent && Object.keys(pending()).length === 0;

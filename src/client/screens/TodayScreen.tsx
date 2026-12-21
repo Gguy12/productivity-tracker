@@ -3,12 +3,20 @@ import { isoWeekOf } from "../../core/dates";
 import { isOutOfDate } from "../../core/freshness";
 import type { Recovery, TodayView, Workout } from "../../core/today";
 import { fetchToday } from "../api";
-import { formatAge, formatDayLabel, formatSetsAndLoad, formatSleep } from "../format";
+import {
+  formatAge,
+  formatDayLabel,
+  formatSetsAndLoad,
+  formatSleep,
+} from "../format";
 import { PRIMARY_BUTTON } from "../styles";
 
 const MAX_DATA_AGE_SEC = 24 * 3600;
 
-type LoadState = { kind: "loading" } | { kind: "error" } | { kind: "ready"; view: TodayView };
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "ready"; view: TodayView };
 
 function useToday() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -51,9 +59,14 @@ export function TodayScreen() {
 
   if (state.kind === "error") {
     return (
-      <div role="alert" className="flex flex-col gap-3 rounded-md border border-line bg-surface p-5">
+      <div
+        role="alert"
+        className="flex flex-col gap-3 rounded-md border border-line bg-surface p-5"
+      >
         <p className="font-semibold">Couldn't load today.</p>
-        <p className="text-sm text-muted">Check your connection, then try again.</p>
+        <p className="text-sm text-muted">
+          Check your connection, then try again.
+        </p>
         <button
           type="button"
           onClick={retry}
@@ -78,8 +91,12 @@ function TodayReady({ view }: { view: TodayView }) {
     <div className="flex flex-col gap-4">
       <header className="flex items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <p className="text-base font-bold tracking-wide uppercase">Today · W{isoWeekOf(view.date)}</p>
-          <p className="text-xs tracking-wide text-muted uppercase">{formatDayLabel(view.date)}</p>
+          <p className="text-base font-bold tracking-wide uppercase">
+            Today · W{isoWeekOf(view.date)}
+          </p>
+          <p className="text-xs tracking-wide text-muted uppercase">
+            {formatDayLabel(view.date)}
+          </p>
         </div>
         <SyncBadge outOfDate={outOfDate} syncAge={syncAge} />
       </header>
@@ -96,16 +113,33 @@ function TodayReady({ view }: { view: TodayView }) {
   );
 }
 
-function SyncBadge({ outOfDate, syncAge }: { outOfDate: boolean; syncAge: string }) {
+function SyncBadge({
+  outOfDate,
+  syncAge,
+}: {
+  outOfDate: boolean;
+  syncAge: string;
+}) {
   return (
     <p className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-1.5 font-mono text-xs text-muted">
-      <span aria-hidden="true" className={`size-2 rounded-full ${outOfDate ? "bg-warning" : "bg-cardio"}`} />
+      <span
+        aria-hidden="true"
+        className={`size-2 rounded-full ${outOfDate ? "bg-warning" : "bg-cardio"}`}
+      />
       Synced {syncAge}
     </p>
   );
 }
 
-function Card({ labelledBy, className, children }: { labelledBy: string; className: string; children: ReactNode }) {
+function Card({
+  labelledBy,
+  className,
+  children,
+}: {
+  labelledBy: string;
+  className: string;
+  children: ReactNode;
+}) {
   return (
     <section
       aria-labelledby={labelledBy}
@@ -117,7 +151,17 @@ function Card({ labelledBy, className, children }: { labelledBy: string; classNa
 }
 
 /** "DOMAIN · TITLE" heading, the domain word in its color. */
-function CardHeading({ id, domain, domainClass, title }: { id: string; domain: string; domainClass: string; title: string }) {
+function CardHeading({
+  id,
+  domain,
+  domainClass,
+  title,
+}: {
+  id: string;
+  domain: string;
+  domainClass: string;
+  title: string;
+}) {
   return (
     <h2 id={id} className="text-sm font-bold tracking-wide uppercase">
       <span className={domainClass}>{domain}</span> · {title}
@@ -128,17 +172,31 @@ function CardHeading({ id, domain, domainClass, title }: { id: string; domain: s
 function WorkoutCard({ workout }: { workout: Workout | null }) {
   return (
     <Card labelledBy="session-heading" className="lg:col-span-7">
-      <CardHeading id="session-heading" domain="Session" domainClass="text-strength" title="Today's plan" />
-      <h1 className="text-display leading-tight font-bold tracking-tight">{workout?.name ?? "Rest day"}</h1>
+      <CardHeading
+        id="session-heading"
+        domain="Session"
+        domainClass="text-strength"
+        title="Today's plan"
+      />
+      <h1 className="text-display leading-tight font-bold tracking-tight">
+        {workout?.name ?? "Rest day"}
+      </h1>
       {workout === null ? (
-        <p className="text-sm text-muted">Nothing planned today. Rest, or add a session to your plan.</p>
+        <p className="text-sm text-muted">
+          Nothing planned today. Rest, or add a session to your plan.
+        </p>
       ) : (
         workout.exercises.length > 0 && (
           <ul className="flex flex-col divide-y divide-line border-t border-line">
             {workout.exercises.map((exercise) => (
-              <li key={exercise.name} className="flex items-baseline justify-between gap-4 py-3">
+              <li
+                key={exercise.name}
+                className="flex items-baseline justify-between gap-4 py-3"
+              >
                 <span>{exercise.name}</span>
-                <span className="font-mono text-sm text-strength tabular-nums">{formatSetsAndLoad(exercise)}</span>
+                <span className="font-mono text-sm text-strength tabular-nums">
+                  {formatSetsAndLoad(exercise)}
+                </span>
               </li>
             ))}
           </ul>
@@ -151,7 +209,12 @@ function WorkoutCard({ workout }: { workout: Workout | null }) {
 function RecoveryCard({ recovery }: { recovery: Recovery | null }) {
   return (
     <Card labelledBy="recovery-heading" className="lg:col-span-5">
-      <CardHeading id="recovery-heading" domain="Recovery" domainClass="text-cardio" title="Last night" />
+      <CardHeading
+        id="recovery-heading"
+        domain="Recovery"
+        domainClass="text-cardio"
+        title="Last night"
+      />
       {recovery === null ? (
         <p className="text-sm text-muted">No recovery data for last night.</p>
       ) : (
@@ -160,13 +223,21 @@ function RecoveryCard({ recovery }: { recovery: Recovery | null }) {
             label="Sleep"
             dotClass="bg-text"
             valueClass="text-text"
-            value={recovery.sleepDurationSec === null ? null : formatSleep(recovery.sleepDurationSec)}
+            value={
+              recovery.sleepDurationSec === null
+                ? null
+                : formatSleep(recovery.sleepDurationSec)
+            }
           />
           <MetricTile
             label="Resting heart rate"
             dotClass="bg-cardio"
             valueClass="text-cardio"
-            value={recovery.restingHeartRateBpm === null ? null : `${recovery.restingHeartRateBpm} bpm`}
+            value={
+              recovery.restingHeartRateBpm === null
+                ? null
+                : `${recovery.restingHeartRateBpm} bpm`
+            }
           />
         </dl>
       )}
@@ -174,12 +245,20 @@ function RecoveryCard({ recovery }: { recovery: Recovery | null }) {
   );
 }
 
-function MetricTile(props: { label: string; dotClass: string; valueClass: string; value: string | null }) {
+function MetricTile(props: {
+  label: string;
+  dotClass: string;
+  valueClass: string;
+  value: string | null;
+}) {
   const { label, dotClass, valueClass, value } = props;
   return (
     <div className="flex flex-col gap-1 rounded-md border border-line bg-bg/40 p-3">
       <dt className="flex items-center gap-1.5 text-xs tracking-wide text-muted uppercase">
-        <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dotClass}`} />
+        <span
+          aria-hidden="true"
+          className={`size-1.5 shrink-0 rounded-full ${dotClass}`}
+        />
         {label}
       </dt>
       <dd

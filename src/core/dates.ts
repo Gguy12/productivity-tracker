@@ -1,6 +1,14 @@
 export type DateKey = string; // "YYYY-MM-DD" in the owner's time zone
 
-export const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+export const WEEKDAYS = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -8,9 +16,12 @@ const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 /** The calendar day an instant falls on in the given IANA time zone. */
 export function localDateKey(instant: Date, timeZone: string): DateKey {
   // en-CA formats dates as YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-    instant,
-  );
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(instant);
 }
 
 export function weekdayOf(dateKey: DateKey): Weekday {
@@ -60,7 +71,11 @@ export function addDays(dateKey: DateKey, days: number): DateKey {
 
 /** True for a real calendar day written as YYYY-MM-DD (so "2026-02-30" is false). */
 export function isDateKey(text: string): boolean {
-  if (!DATE_KEY_PATTERN.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00Z`))) return false;
+  if (
+    !DATE_KEY_PATTERN.test(text) ||
+    Number.isNaN(Date.parse(`${text}T00:00:00Z`))
+  )
+    return false;
   return addDays(text, 0) === text;
 }
 

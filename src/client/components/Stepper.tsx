@@ -20,16 +20,38 @@ export function Stepper({
 }) {
   const labelId = useId();
   return (
-    <div role="group" aria-labelledby={labelId} className="flex items-center justify-between gap-3">
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      className="flex items-center justify-between gap-3"
+    >
       <span id={labelId} className="text-sm">
         {label}
       </span>
       <span className="flex items-center gap-2">
-        <button type="button" aria-label="One less" disabled={value <= min} className={STEP_BUTTON} onClick={() => { onChange(value - 1); }}>
+        <button
+          type="button"
+          aria-label="One less"
+          disabled={value <= min}
+          className={STEP_BUTTON}
+          onClick={() => {
+            onChange(value - 1);
+          }}
+        >
           <Minus aria-hidden="true" className="size-4" />
         </button>
-        <span className="w-10 text-center font-mono text-base font-bold tabular-nums">{value}</span>
-        <button type="button" aria-label="One more" disabled={value >= max} className={STEP_BUTTON} onClick={() => { onChange(value + 1); }}>
+        <span className="w-10 text-center font-mono text-base font-bold tabular-nums">
+          {value}
+        </span>
+        <button
+          type="button"
+          aria-label="One more"
+          disabled={value >= max}
+          className={STEP_BUTTON}
+          onClick={() => {
+            onChange(value + 1);
+          }}
+        >
           <Plus aria-hidden="true" className="size-4" />
         </button>
       </span>

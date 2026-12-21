@@ -14,8 +14,24 @@ import {
 } from "./lifts";
 
 let nextSet = 1;
-function set(date: string, exerciseName: string, weightKg: number | null, reps: number | null, fields: Partial<LiftSet> = {}): LiftSet {
-  return { date, workoutName: "Push A", exerciseName, setNumber: nextSet++, setType: "WORKING", weightKg, reps, rpe: 8, ...fields };
+function set(
+  date: string,
+  exerciseName: string,
+  weightKg: number | null,
+  reps: number | null,
+  fields: Partial<LiftSet> = {},
+): LiftSet {
+  return {
+    date,
+    workoutName: "Push A",
+    exerciseName,
+    setNumber: nextSet++,
+    setType: "WORKING",
+    weightKg,
+    reps,
+    rpe: 8,
+    ...fields,
+  };
 }
 
 describe("epleyKg", () => {
@@ -45,7 +61,13 @@ describe("e1rmHistory", () => {
       set("2026-12-08", "Squat", 140, 5),
     ];
     const history = e1rmHistory(sets, "Bench press");
-    expect(history.map((point) => [point.date, Math.round(point.e1rmKg), point.isPr])).toEqual([
+    expect(
+      history.map((point) => [
+        point.date,
+        Math.round(point.e1rmKg),
+        point.isPr,
+      ]),
+    ).toEqual([
       ["2026-12-01", 93, true],
       ["2026-12-04", 91, false],
       ["2026-12-08", 99, true],
@@ -54,7 +76,9 @@ describe("e1rmHistory", () => {
   });
 
   it("is empty for an exercise with no usable sets", () => {
-    expect(e1rmHistory([set("2026-12-01", "Pull-up", null, 8)], "Pull-up")).toEqual([]);
+    expect(
+      e1rmHistory([set("2026-12-01", "Pull-up", null, 8)], "Pull-up"),
+    ).toEqual([]);
   });
 });
 
@@ -78,7 +102,12 @@ describe("perBodyweight", () => {
 
 describe("topExercises", () => {
   it("ranks exercises by working sets", () => {
-    const sets = [set("d", "A", 1, 1), set("d", "B", 1, 1), set("d", "B", 1, 1), set("d", "C", 1, 1, { setType: "WARMUP" })];
+    const sets = [
+      set("d", "A", 1, 1),
+      set("d", "B", 1, 1),
+      set("d", "B", 1, 1),
+      set("d", "C", 1, 1, { setType: "WARMUP" }),
+    ];
     expect(topExercises(sets, 6)).toEqual(["B", "A"]);
   });
 });
@@ -133,7 +162,10 @@ describe("muscleStatus", () => {
 
 describe("bulkEfficiency", () => {
   it("indexes weekly strength and body weight to 100 at the first week", () => {
-    const sets = [set("2026-12-01", "Squat", 100, 1), set("2026-12-08", "Squat", 110, 1)];
+    const sets = [
+      set("2026-12-01", "Squat", 100, 1),
+      set("2026-12-08", "Squat", 110, 1),
+    ];
     const weights = [
       { date: "2026-12-01", bodyweightKg: 70 },
       { date: "2026-12-08", bodyweightKg: 70.7 },
@@ -154,12 +186,29 @@ describe("sessionsOf", () => {
     const sets = [
       set("2026-12-01", "Bench press", 80, 5, { rpe: 7 }),
       set("2026-12-01", "Bench press", 60, 5, { setType: "WARMUP", rpe: null }),
-      set("2026-12-08", "Bench press", 85, 5, { rpe: 9, workoutName: "Push B" }),
-      set("2026-12-08", "Bench press", 80, 5, { rpe: null, workoutName: "Push B" }),
+      set("2026-12-08", "Bench press", 85, 5, {
+        rpe: 9,
+        workoutName: "Push B",
+      }),
+      set("2026-12-08", "Bench press", 80, 5, {
+        rpe: null,
+        workoutName: "Push B",
+      }),
     ];
     const [latest, first] = sessionsOf(sets);
-    expect(latest).toMatchObject({ date: "2026-12-08", workoutName: "Push B", workingSets: 2, avgRpe: 9, prs: 1 });
-    expect(first).toMatchObject({ date: "2026-12-01", workingSets: 1, avgRpe: 7, prs: 1 });
+    expect(latest).toMatchObject({
+      date: "2026-12-08",
+      workoutName: "Push B",
+      workingSets: 2,
+      avgRpe: 9,
+      prs: 1,
+    });
+    expect(first).toMatchObject({
+      date: "2026-12-01",
+      workingSets: 1,
+      avgRpe: 7,
+      prs: 1,
+    });
     expect(first?.sets).toHaveLength(2);
   });
 });

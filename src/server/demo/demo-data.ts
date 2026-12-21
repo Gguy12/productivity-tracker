@@ -32,7 +32,10 @@ export const DEMO_PLAN: WeeklyPlan = {
   saturday: { name: "Long run, 70 min", exercises: [] },
 };
 
-export const DEMO_RECOVERY: Recovery = { sleepDurationSec: 7 * 3600 + 20 * 60, restingHeartRateBpm: 52 };
+export const DEMO_RECOVERY: Recovery = {
+  sleepDurationSec: 7 * 3600 + 20 * 60,
+  restingHeartRateBpm: 52,
+};
 
 export const DEMO_SYNC_AGE_SEC = 2 * 3600;
 

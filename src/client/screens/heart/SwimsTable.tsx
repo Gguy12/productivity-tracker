@@ -9,7 +9,8 @@ function formatPace(sec: number | null): string {
 }
 
 export function SwimsTable({ swims }: { swims: CardioSession[] }) {
-  if (swims.length === 0) return <p className="text-sm text-muted">No swims in this timeframe.</p>;
+  if (swims.length === 0)
+    return <p className="text-sm text-muted">No swims in this timeframe.</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -22,14 +23,29 @@ export function SwimsTable({ swims }: { swims: CardioSession[] }) {
           </tr>
         </thead>
         <tbody className="font-mono tabular-nums">
-          {[...swims].reverse().slice(0, SHOWN).map((swim) => (
-            <tr key={swim.activityId} className="border-t border-line">
-              <td className="py-2 pr-3 whitespace-nowrap">{swim.date}</td>
-              <td className="py-2 pl-2 text-right">{swim.distanceM === null ? "Missing" : `${Math.round(swim.distanceM)} m`}</td>
-              <td className="py-2 pl-2 text-right">{formatPace(swimPaceSecPer100m(swim.durationSec, swim.distanceM))}</td>
-              <td className="py-2 pl-3 font-sans">{swim.tags.join(", ") || <span className="text-muted">None</span>}</td>
-            </tr>
-          ))}
+          {[...swims]
+            .reverse()
+            .slice(0, SHOWN)
+            .map((swim) => (
+              <tr key={swim.activityId} className="border-t border-line">
+                <td className="py-2 pr-3 whitespace-nowrap">{swim.date}</td>
+                <td className="py-2 pl-2 text-right">
+                  {swim.distanceM === null
+                    ? "Missing"
+                    : `${Math.round(swim.distanceM)} m`}
+                </td>
+                <td className="py-2 pl-2 text-right">
+                  {formatPace(
+                    swimPaceSecPer100m(swim.durationSec, swim.distanceM),
+                  )}
+                </td>
+                <td className="py-2 pl-3 font-sans">
+                  {swim.tags.join(", ") || (
+                    <span className="text-muted">None</span>
+                  )}
+                </td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>
