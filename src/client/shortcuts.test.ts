@@ -13,9 +13,9 @@ const press = (key: string, extra: Partial<KeyboardEvent> = {}) => ({
 
 describe("keyboard shortcuts", () => {
   it("jumps to the tab with that number", () => {
-    expect(shortcutHash(press("1"))).toBe("#overview");
-    expect(shortcutHash(press("3"))).toBe("#heart");
-    expect(shortcutHash(press("5"))).toBe("#end");
+    expect(shortcutHash(press("1"))).toBe("#home");
+    expect(shortcutHash(press("2"))).toBe("#trends");
+    expect(shortcutHash(press("3"))).toBe("#week");
   });
 
   it("opens the check-in on C, either case", () => {
@@ -24,7 +24,7 @@ describe("keyboard shortcuts", () => {
   });
 
   it("ignores numbers without a tab and other keys", () => {
-    expect(shortcutHash(press("6"))).toBeNull();
+    expect(shortcutHash(press("4"))).toBeNull();
     expect(shortcutHash(press("0"))).toBeNull();
     expect(shortcutHash(press("x"))).toBeNull();
   });

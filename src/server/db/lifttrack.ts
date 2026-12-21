@@ -53,3 +53,13 @@ export async function saveSchedule(db: SqlDatabase, today: DateKey, workouts: Sc
 export async function saveWorkoutGoal(db: SqlDatabase, weekStart: DateKey, goal: number): Promise<void> {
   await db.prepare("INSERT OR REPLACE INTO workout_goals (week_start, goal) VALUES (?, ?)").bind(weekStart, goal).run();
 }
+
+export async function loadSchedule(db: SqlDatabase, from: DateKey): Promise<{ date: DateKey; workoutName: string }[]> {
+  const { results } = await db.prepare("SELECT date, workout_name FROM scheduled_workouts WHERE date >= ? ORDER BY date").bind(from).all();
+  return results.map((row) => ({ date: String(row.date), workoutName: String(row.workout_name) }));
+}
+
+export async function loadWorkoutGoals(db: SqlDatabase, from: DateKey): Promise<{ weekStart: DateKey; goal: number }[]> {
+  const { results } = await db.prepare("SELECT week_start, goal FROM workout_goals WHERE week_start >= ? ORDER BY week_start").bind(from).all();
+  return results.map((row) => ({ weekStart: String(row.week_start), goal: Number(row.goal) }));
+}

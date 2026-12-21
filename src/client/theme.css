@@ -16,6 +16,7 @@
   --color-cardio: #10b981;
   --color-protocol: #a855f7; /* weekly reviews and main actions */
   /* Status colors: only for status, always with text or an icon. */
+  --color-good: #22c55e;
   --color-warning: #f59e0b;
   --color-bad: #ef4444;
 
@@ -46,6 +47,7 @@
   --color-strength: #1d4ed8;
   --color-cardio: #047857;
   --color-protocol: #7e22ce;
+  --color-good: #15803d;
   --color-warning: #b45309;
   --color-bad: #b91c1c;
   color-scheme: light;

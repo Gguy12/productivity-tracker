@@ -1,7 +1,7 @@
 import type { Suggestion } from "../core/calendar";
 import { calendarWeekSchema, createdEventSchema, type CalendarWeek } from "../core/calendar-view";
-import { weekHistorySchema, type WeekHistoryEntry, type WeekPlan } from "../core/week";
-import { overviewViewSchema, type OverviewView } from "../core/overview-view";
+import { weekHistorySchema, type WeekHistoryEntry } from "../core/week";
+import { homeViewSchema, type HomeView } from "../core/home-view";
 import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
 import {
@@ -13,15 +13,6 @@ import {
 import { checkInSchema, checkInViewSchema, type CheckIn, type CheckInPatch, type CheckInView } from "../core/checkin";
 import { importResultSchema, liftsViewSchema, type ImportResult, type LiftsView } from "../core/lifts-view";
 import type { MuscleGroup, TargetBand } from "../core/lifts";
-import { todayViewSchema, type TodayView } from "../core/today";
-
-export async function fetchToday(): Promise<TodayView> {
-  const response = await fetch("/api/v1/today");
-  if (!response.ok) {
-    throw new Error(`Today request failed with status ${response.status}`);
-  }
-  return todayViewSchema.parse(await response.json());
-}
 
 export type Session = { kind: "signed-in"; demo: boolean } | { kind: "signed-out" };
 
@@ -108,14 +99,10 @@ export async function fetchHeart(): Promise<HeartView> {
   return heartViewSchema.parse(await response.json());
 }
 
-export async function fetchOverview(): Promise<OverviewView> {
-  const response = await fetch("/api/v1/overview");
-  if (!response.ok) throw new Error(`Overview request failed with status ${response.status}`);
-  return overviewViewSchema.parse(await response.json());
-}
-
-export function saveWeekPlan(plan: WeekPlan): Promise<void> {
-  return putJson(`/api/v1/weeks/${plan.weekStart}/plan`, plan);
+export async function fetchHome(): Promise<HomeView> {
+  const response = await fetch("/api/v1/home");
+  if (!response.ok) throw new Error(`Home request failed with status ${response.status}`);
+  return homeViewSchema.parse(await response.json());
 }
 
 export async function fetchCalendarWeek(): Promise<CalendarWeek> {

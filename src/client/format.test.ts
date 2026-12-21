@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, formatSetsAndLoad, formatSleep } from "./format";
+import { formatAge, formatShortDay, formatWeekday } from "./format";
 
 describe("formatAge", () => {
   it("counts minutes under an hour, in the singular for one", () => {
@@ -17,16 +17,9 @@ describe("formatAge", () => {
   });
 });
 
-describe("formatSleep", () => {
-  it("shows hours and minutes", () => {
-    expect(formatSleep(7 * 3600 + 5 * 60)).toBe("7 h 5 min");
-    expect(formatSleep(0)).toBe("0 h 0 min");
-  });
-});
-
-describe("formatSetsAndLoad", () => {
-  it("shows the load in kg, or body weight when there is none", () => {
-    expect(formatSetsAndLoad({ name: "Squat", sets: 5, reps: 5, weightKg: 82.5 })).toBe("5 × 5 at 82.5 kg");
-    expect(formatSetsAndLoad({ name: "Dip", sets: 3, reps: 10, weightKg: null })).toBe("3 × 10, body weight");
+describe("short day labels", () => {
+  it("names the owner's day as written, without shifting it by the device's time zone", () => {
+    expect(formatShortDay("2026-12-14")).toBe("Dec 14");
+    expect(formatWeekday("2026-12-22")).toBe("Tue, Dec 22");
   });
 });

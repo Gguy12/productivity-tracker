@@ -3,16 +3,14 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { checkInPatchSchema, type CheckInView } from "../core/checkin";
 import { addDays, isDateKey } from "../core/dates";
-import { workoutForDay } from "../core/plan";
 import { recoveryBaselineFor } from "../core/readiness";
-import type { TodayView } from "../core/today";
 import { toBase64Url } from "./auth/encoding";
 import { createSessionToken, isValidSessionToken } from "./auth/session";
 import { signInSettings } from "./auth/settings";
 import { loadCheckIn, loadRecoveryHistory, saveCheckIn } from "./db/checkins";
 import { deleteOwnerData, exportOwnerData } from "./db/owner-data";
 import type { SqlDatabase } from "./db/sql";
-import { DEMO_PLAN, DEMO_RECOVERY, DEMO_RECOVERY_BASELINE, DEMO_SYNC_AGE_SEC } from "./demo/demo-data";
+import { DEMO_RECOVERY_BASELINE } from "./demo/demo-data";
 import { googleSignInUrl, signedInEmailFromCode } from "./google/google-sign-in";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "./owner-day";
 import { isPublicRoute } from "./public-routes";
@@ -20,7 +18,7 @@ import { calendarRoutes, forgetCalendar } from "./routes/calendar";
 import { heartRoutes } from "./routes/heart";
 import { liftRoutes } from "./routes/lifts";
 import { liftTrackRoutes } from "./routes/lifttrack";
-import { overviewRoutes } from "./routes/overview";
+import { homeRoutes } from "./routes/home";
 import { weekRoutes } from "./routes/weeks";
 
 export type Bindings = {
@@ -143,19 +141,6 @@ export function createApp({ now, fetch }: AppOptions) {
 
   app.get("/me", (c) => c.json({ demo: c.env.DEMO_MODE === "true" }));
 
-  app.get("/today", (c) => {
-    const instant = now();
-    const date = ownerDay(c, instant);
-    if (date === null) return c.json(BAD_TIME_ZONE, 500);
-    const view: TodayView = {
-      date,
-      workout: workoutForDay(DEMO_PLAN, date),
-      recovery: DEMO_RECOVERY,
-      syncedAt: new Date(instant.getTime() - DEMO_SYNC_AGE_SEC * 1000).toISOString(),
-    };
-    return c.json(view);
-  });
-
   app.get("/checkin/today", async (c) => {
     const date = ownerDay(c, now());
     if (date === null) return c.json(BAD_TIME_ZONE, 500);
@@ -182,7 +167,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/weeks", weekRoutes(now));
   app.route("/lifts", liftRoutes(now));
   app.route("/", heartRoutes(now));
-  app.route("/overview", overviewRoutes(now));
+  app.route("/home", homeRoutes(now));
   app.route("/", calendarRoutes({ now, fetch }));
   app.route("/", liftTrackRoutes({ now, fetch }));
 

@@ -1,6 +1,7 @@
 import { EMPTY_CHECK_IN, type CheckIn, type CheckInPatch } from "../../core/checkin";
 import type { DateKey } from "../../core/dates";
 import type { DailyRecovery } from "../../core/readiness";
+import type { DayReading } from "../../core/signals";
 import type { SqlDatabase, SqlValue } from "./sql";
 
 // Check-in fields and their daily_logs columns. Booleans are stored as 0 or 1.
@@ -66,6 +67,20 @@ export async function loadRecoveryHistory(db: SqlDatabase, from: DateKey, to: Da
     .all();
   return results.map((row) => ({
     date: String(row.date),
+    hrvMs: numberOrNull(row.hrv_ms),
+    restingHrBpm: numberOrNull(row.resting_hr_bpm),
+  }));
+}
+
+/** Body weight and the two recovery readings for each logged day, for the trend signals. */
+export async function loadDayReadings(db: SqlDatabase, from: DateKey, to: DateKey): Promise<DayReading[]> {
+  const { results } = await db
+    .prepare("SELECT date, bodyweight_kg, hrv_ms, resting_hr_bpm FROM daily_logs WHERE date BETWEEN ? AND ? ORDER BY date")
+    .bind(from, to)
+    .all();
+  return results.map((row) => ({
+    date: String(row.date),
+    bodyweightKg: numberOrNull(row.bodyweight_kg),
     hrvMs: numberOrNull(row.hrv_ms),
     restingHrBpm: numberOrNull(row.resting_hr_bpm),
   }));

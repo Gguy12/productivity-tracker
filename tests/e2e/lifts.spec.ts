@@ -12,7 +12,8 @@ test("importing a LiftTrack CSV fills the Lifts tab, and importing it again adds
   await page.getByLabel("Import LiftTrack CSV").setInputFiles(SAMPLE_CSV);
   await expect(page.getByText(/Imported \d+ sets/)).toBeVisible();
   await expect(page.getByRole("heading", { name: /Anchor lifts/ })).toBeVisible();
-  await page.getByRole("button", { name: "All" }).click();
+  // Trends holds both Lifts and Heart, each with its own timeframe.
+  await page.getByRole("group", { name: "Lifts timeframe" }).getByRole("button", { name: "All" }).click();
 
   const sessionsBefore = await page.getByRole("table").last().getByRole("row").count();
   await page.getByLabel("Import LiftTrack CSV").setInputFiles(SAMPLE_CSV);
