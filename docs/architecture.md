@@ -20,7 +20,7 @@ Each service has an adapter that turns its data into our own types. Nothing else
 
 - **Garmin:** unofficial, so it can break. The app must keep working with the last synced data and show its age. Where the job runs is open: Garmin may block cloud servers, so test that first. The fallback is the owner's PC.
 - **Google Calendar:** ask for the smallest permission that works. While a Google project is in "Testing", logins can expire after 7 days, so plan for that.
-- **LiftTrack:** the source for exercises, sets, reps and planned sessions. It has an official MCP server with login; whether this app may connect to it directly is not yet checked. Fallbacks: import through Claude Code, or log sets in this app.
+- **LiftTrack:** the source for exercises, sets, reps and planned sessions. It has an official MCP server with login; whether this app may connect to it directly is not yet checked. Fallbacks: import LiftTrack's own CSV export (Profile, App and data, Export to CSV), import through Claude Code, or log sets in this app. A CSV import is safe to repeat: match sets by date, exercise and set number.
 - **One source per fact:** LiftTrack for lifting; Garmin for sleep, recovery and cardio. LiftTrack activities also appear in Garmin, so match them by activity ID and never count one twice.
 - **Suspect data:** flag impossible values, such as a sprint pace on an easy run, instead of using them in trends.
 
