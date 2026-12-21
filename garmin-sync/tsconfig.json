@@ -3,7 +3,9 @@
   "compilerOptions": {
     "lib": ["ES2023"],
     "types": ["node"],
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+    // Node runs these files as they are, so imports name the .ts file.
+    "allowImportingTsExtensions": true
   },
   "include": ["."]
 }
