@@ -33,14 +33,15 @@ One milestone per session where possible. Each ends tested and usable. The boxes
    - [x] End 3: keep, tweak or drop each rule; win, friction, one system upgrade
    - [x] End 4: save, and copy as Markdown with YAML front matter for Obsidian
    - [x] Both work offline on the phone and sync later
-6. [ ] **Lifts tab and LiftTrack import**
-   - [ ] Import from LiftTrack (connection, or CSV drag-and-drop); safe to repeat (date, exercise, set number)
-   - [ ] Exercise-to-muscle-group list, editable by the owner
-   - [ ] Anchor lift chart: Epley e1RM over time, filter pills, tooltip with top set (weight × reps @ RPE), PR badges, absolute or per-body-weight toggle
-   - [ ] Bulk efficiency: 7-day body weight against a combined strength index
-   - [ ] Working sets (RPE 7+) per muscle group in the last 7 days, against the owner's target bands; grey, blue, amber
-   - [ ] Recent sessions table; a row opens to every set
-   - [ ] Timeframe 4W, 12W, 6M, All
+6. [x] **Lifts tab and LiftTrack import**
+   - [x] Import from LiftTrack by CSV (pick or drop the file); safe to repeat (date, exercise, set number)
+   - [ ] Import through the LiftTrack connection (MCP with OAuth), so no CSV export is needed
+   - [x] Exercise-to-muscle-group list, editable by the owner
+   - [x] Anchor lift chart: Epley e1RM over time, filter pills, tooltip with top set (weight × reps @ RPE), PR badges, absolute or per-body-weight toggle
+   - [x] Bulk efficiency: 7-day body weight against a combined strength index
+   - [x] Working sets (RPE 7+) per muscle group in the last 7 days, against the owner's target bands; grey, blue, amber
+   - [x] Recent sessions table; a row opens to every set
+   - [x] Timeframe 4W, 12W, 6M, All
 7. [ ] **Garmin sync and Heart tab**
    - [ ] Sync job pulls sleep, HRV, resting HR, runs and swims, including the split data drift needs; app shows data age
    - [ ] Match activities that are in both LiftTrack and Garmin; never count one twice; flag impossible values
@@ -71,3 +72,4 @@ Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 - **3 Login and database (2026-12-21):** Sign in with Google, limited to `OWNER_EMAIL`; a signed cookie keeps a device signed in for 30 days. Setup steps and secrets are in `docs/setup.md`. Tables are in `migrations/0001_initial.sql`. Server code takes a small `SqlDatabase` interface (`src/server/db/sql.ts`), so API tests run against a real in-memory SQLite with the same migrations (`src/server/testing/test-database.ts`). Account screen (`#account`): export as JSON, delete all after typing DELETE, sign out. Not deployed yet: needs the Google client and secrets first.
 - **4 Daily check-in (2026-12-21):** top of Overview (`CheckInStrip`). Status rule in `src/core/readiness.ts`: one warning sign means auto-regulate, two mean rest. Signs: feel 2 or less, 7-day HRV more than 7% under its 30-day mean, resting HR 5+ bpm over its 30-day mean. Needs 3 HRV readings in 7 days and 10 in 30, otherwise the number shows as missing. API: `GET /api/v1/checkin/today`, `PUT /api/v1/checkin/:date` (partial, today or earlier). Offline: changes wait in `localStorage` (`checkin-outbox.ts`) and are sent when back online. HRV and resting HR stay missing until the Garmin sync (milestone 7); demo mode shows made-up ones. The fuel target number and planned deep work blocks come from the week plan (milestone 5).
 - **5 Week start and week end (2026-12-21):** both tabs are 4-step wizards (`components/Wizard.tsx`) with a timer. Rules, scorecard and Markdown are in `src/core/week.ts`. Week start plans the coming week from Saturday on, otherwise this week. Week end reviews last week on Monday, otherwise this week. API: `GET /api/v1/weeks/current`, `GET|PUT /api/v1/weeks/:monday/plan` and `/review` (whole documents; a locked plan needs 3 rocks and complete rules). Edits save as you type, through a `localStorage` outbox (`week-sync.ts`, generic `outbox.ts`), and the last answers are cached for offline use. The scorecard shows lifts and cardio as missing until milestones 6 and 7 add them. Primary buttons now use dark text on purple for AA contrast.
+- **6 Lifts tab (2026-12-21):** LiftTrack CSV import (`src/server/lifttrack/csv.ts`; needs date, exercise_name, reps, weight; lb becomes kg) upserts into `lift_sets`, so a repeat import changes nothing. Math in `src/core/lifts.ts`: Epley e1RM from the best working set per day, per-kg uses the 7-day median body weight, muscle volume counts RPE 7+ sets in the last 7 days. Muscle groups are guessed from the exercise name until the owner sets one (`exercise_muscle_groups`); target bands start generic and are editable (`muscle_targets`). Charts use `components/LineChart.tsx` (one axis, crosshair, table view). Direct LiftTrack connection is not built yet.

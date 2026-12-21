@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { checkInSchema, checkInViewSchema, type CheckIn, type CheckInPatch, type CheckInView } from "../core/checkin";
+import { importResultSchema, liftsViewSchema, type ImportResult, type LiftsView } from "../core/lifts-view";
+import type { MuscleGroup, TargetBand } from "../core/lifts";
 import { todayViewSchema, type TodayView } from "../core/today";
 
 export async function fetchToday(): Promise<TodayView> {
@@ -55,4 +57,33 @@ export async function saveCheckIn(date: string, patch: CheckInPatch): Promise<Ch
   if (response.status === 400) throw new CheckInRejectedError(await response.text());
   if (!response.ok) throw new Error(`Saving the check-in failed with status ${response.status}`);
   return checkInSchema.parse(await response.json());
+}
+
+export async function fetchLifts(): Promise<LiftsView> {
+  const response = await fetch("/api/v1/lifts");
+  if (!response.ok) throw new Error(`Lifts request failed with status ${response.status}`);
+  return liftsViewSchema.parse(await response.json());
+}
+
+/** Sends a LiftTrack CSV export. A refused file comes back as its reason, not as an exception. */
+export async function importLiftTrackCsv(csv: string): Promise<ImportResult | { error: string }> {
+  const response = await fetch("/api/v1/lifts/import", { method: "POST", headers: { "Content-Type": "text/csv" }, body: csv });
+  if (response.status === 400 || response.status === 413) {
+    return z.object({ error: z.string() }).parse(await response.json());
+  }
+  if (!response.ok) throw new Error(`Import failed with status ${response.status}`);
+  return importResultSchema.parse(await response.json());
+}
+
+async function putJson(url: string, body: unknown): Promise<void> {
+  const response = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw new Error(`Saving ${url} failed with status ${response.status}`);
+}
+
+export function saveMuscleGroup(exerciseName: string, muscleGroup: MuscleGroup): Promise<void> {
+  return putJson(`/api/v1/lifts/muscle-groups/${encodeURIComponent(exerciseName)}`, { muscleGroup });
+}
+
+export function saveTargetBand(group: MuscleGroup, band: TargetBand): Promise<void> {
+  return putJson(`/api/v1/lifts/targets/${group}`, band);
 }

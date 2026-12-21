@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
 import { AccountScreen } from "./screens/AccountScreen";
 import { NotBuiltScreen } from "./screens/NotBuiltScreen";
+import { LiftsScreen } from "./screens/LiftsScreen";
 import { OverviewScreen } from "./screens/OverviewScreen";
 import { WeekEndScreen } from "./screens/WeekEndScreen";
 import { WeekStartScreen } from "./screens/WeekStartScreen";
@@ -54,6 +55,7 @@ export function App() {
 
 const BUILT_SCREENS: Record<string, () => ReactNode> = {
   overview: () => <OverviewScreen />,
+  lifts: () => <LiftsScreen />,
   start: () => <WeekStartScreen />,
   end: () => <WeekEndScreen />,
 };

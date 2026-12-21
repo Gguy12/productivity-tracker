@@ -15,6 +15,7 @@ import { DEMO_PLAN, DEMO_RECOVERY, DEMO_RECOVERY_BASELINE, DEMO_SYNC_AGE_SEC } f
 import { googleSignInUrl, signedInEmailFromCode } from "./google/google-sign-in";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "./owner-day";
 import { isPublicRoute } from "./public-routes";
+import { liftRoutes } from "./routes/lifts";
 import { weekRoutes } from "./routes/weeks";
 
 export type Bindings = {
@@ -182,6 +183,7 @@ export function createApp({ now, fetch }: AppOptions) {
   });
 
   app.route("/weeks", weekRoutes(now));
+  app.route("/lifts", liftRoutes(now));
 
   app.get("/export", async (c) => {
     const instant = now();

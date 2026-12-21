@@ -11,7 +11,7 @@ export type Tab = {
 
 export const TABS: readonly Tab[] = [
   { id: "overview", label: "Overview", title: "Overview", icon: Gauge, milestone: null },
-  { id: "lifts", label: "Lifts", title: "Lift progress", icon: Dumbbell, milestone: 6 },
+  { id: "lifts", label: "Lifts", title: "Lift progress", icon: Dumbbell, milestone: null },
   { id: "heart", label: "Heart", title: "Heart progress", icon: HeartPulse, milestone: 7 },
   { id: "start", label: "Start", title: "Week start", icon: CalendarPlus, milestone: null },
   { id: "end", label: "End", title: "Week end debrief", icon: CalendarCheck, milestone: null },

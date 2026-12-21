@@ -18,15 +18,17 @@ export function testApp(now: Date, overrides: Partial<Bindings> = {}) {
     SESSION_SECRET,
     ...overrides,
   };
-  const signedIn = async (init: RequestInit = {}): Promise<RequestInit> => {
+  const signedIn = async (init: RequestInit = {}, contentType = "application/json"): Promise<RequestInit> => {
     const token = await createSessionToken(SESSION_SECRET, now.getTime() / 1000 + 3600);
-    return { ...init, headers: { Cookie: `session=${token}`, "Content-Type": "application/json" } };
+    return { ...init, headers: { Cookie: `session=${token}`, "Content-Type": contentType } };
   };
   return {
     env,
     get: async (path: string) => app.request(path, await signedIn(), env),
     put: async (path: string, body: unknown) =>
       app.request(path, await signedIn({ method: "PUT", body: JSON.stringify(body) }), env),
+    post: async (path: string, body: string, contentType: string) =>
+      app.request(path, await signedIn({ method: "POST", body }, contentType), env),
     anonymous: (path: string, init: RequestInit = {}) => app.request(path, init, env),
   };
 }
