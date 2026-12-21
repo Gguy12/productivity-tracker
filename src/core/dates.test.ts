@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidTimeZone, localDateKey, weekdayOf } from "./dates";
+import { isValidTimeZone, isoWeekOf, localDateKey, weekdayOf } from "./dates";
 
 describe("localDateKey", () => {
   it("gives the owner's local day, not the UTC day", () => {
@@ -43,5 +43,21 @@ describe("isValidTimeZone", () => {
   it("rejects unknown and empty names", () => {
     expect(isValidTimeZone("Mars/Base")).toBe(false);
     expect(isValidTimeZone("")).toBe(false);
+  });
+});
+
+describe("isoWeekOf", () => {
+  it("numbers weeks from the week holding the first Thursday", () => {
+    expect(isoWeekOf("2026-12-21")).toBe(52);
+    expect(isoWeekOf("2026-01-01")).toBe(1);
+  });
+
+  it("puts early January days in the previous year's last week when needed", () => {
+    expect(isoWeekOf("2027-01-01")).toBe(53);
+    expect(isoWeekOf("2027-01-04")).toBe(1);
+  });
+
+  it("puts late December days in week 1 of next year when needed", () => {
+    expect(isoWeekOf("2025-12-29")).toBe(1);
   });
 });

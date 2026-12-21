@@ -14,15 +14,31 @@ export function localDateKey(instant: Date, timeZone: string): DateKey {
 }
 
 export function weekdayOf(dateKey: DateKey): Weekday {
-  if (!DATE_KEY_PATTERN.test(dateKey)) {
-    throw new RangeError(`Not a YYYY-MM-DD date: ${dateKey}`);
-  }
-  // A date key has no time zone, so read it as UTC midnight to get its weekday.
-  const weekday = WEEKDAYS[new Date(`${dateKey}T00:00:00Z`).getUTCDay()];
+  const weekday = WEEKDAYS[utcMidnight(dateKey).getUTCDay()];
   if (weekday === undefined) {
     throw new RangeError(`Not a real date: ${dateKey}`);
   }
   return weekday;
+}
+
+// A date key has no time zone, so read it as UTC midnight to do calendar math on it.
+function utcMidnight(dateKey: DateKey): Date {
+  if (!DATE_KEY_PATTERN.test(dateKey)) {
+    throw new RangeError(`Not a YYYY-MM-DD date: ${dateKey}`);
+  }
+  return new Date(`${dateKey}T00:00:00Z`);
+}
+
+/** ISO 8601 week number (weeks start Monday; week 1 holds the year's first Thursday). */
+export function isoWeekOf(dateKey: DateKey): number {
+  const day = utcMidnight(dateKey);
+  const mondayBasedWeekday = (day.getUTCDay() + 6) % 7;
+  const thursday = new Date(day);
+  thursday.setUTCDate(day.getUTCDate() - mondayBasedWeekday + 3);
+  // The week belongs to the year its Thursday falls in.
+  const yearStart = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  const msPerDay = 24 * 3600 * 1000;
+  return 1 + Math.floor((thursday.getTime() - yearStart) / msPerDay / 7);
 }
 
 export function isValidTimeZone(timeZone: string): boolean {
