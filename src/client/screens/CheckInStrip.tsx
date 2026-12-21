@@ -125,8 +125,11 @@ export function CheckInStrip() {
 
   const { checkIn, recovery } = loaded.view;
   return (
-    <section aria-labelledby="checkin-heading" className="flex flex-col gap-4 rounded-md border border-line bg-surface p-5">
+    <section
       id={CHECKIN_ID}
+      aria-labelledby="checkin-heading"
+      className="flex flex-col gap-4 rounded-md border border-line bg-surface p-5"
+    >
       <header className="flex items-baseline justify-between gap-3">
         <h2 id="checkin-heading" className="text-sm font-bold tracking-wide uppercase">
           <span className="text-cardio">Readiness</span> · Check-in
