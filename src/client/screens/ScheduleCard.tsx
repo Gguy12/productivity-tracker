@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { WEEKDAYS, type Weekday } from "../../core/dates";
-import { coordinatesFromText, NEAR_KM, type Coordinates, type Place } from "../../core/places";
+import { NEAR_KM, type Coordinates, type Place } from "../../core/places";
 import { UPDATE_GAPS_HOURS, type ReminderPlaces, type Schedule } from "../../core/schedule";
 import { fetchSchedule, saveSchedule } from "../api";
 import { RemoteStatus, useRemote } from "../components/useRemote";
-import { Chip, TextField } from "../components/fields";
+import { Chip } from "../components/fields";
+import { PlaceDialog } from "./PlaceDialog";
 import { CARD, SECONDARY_BUTTON } from "../styles";
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -74,7 +75,7 @@ function ScheduleFields({ schedule, onChange }: { schedule: Schedule; onChange: 
     <div className="flex flex-col gap-1">
       <p className="text-sm text-muted">
         The app also updates each time you open it. Garmin syncs from your PC while it's on. A reminder can come on arriving within{" "}
-        {NEAR_KM} km of a place instead of at an hour; that works while the app is open on your phone.
+        {NEAR_KM} km of a place, between hours you choose, instead of at an hour. That works while the app is open on your phone.
       </p>
       {gap("Pull LiftTrack every", schedule.liftTrackEveryHours, (liftTrackEveryHours) => { set({ liftTrackEveryHours }); })}
       {gap("Sync Garmin every", schedule.garminEveryHours, (garminEveryHours) => { set({ garminEveryHours }); })}
@@ -100,81 +101,56 @@ function ScheduleFields({ schedule, onChange }: { schedule: Schedule; onChange: 
 }
 
 const coordinatesLabel = ({ lat, lng }: Coordinates) => `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+const UNTIL_HOURS = Array.from({ length: 24 }, (_, i) => i + 1);
 
-/** One reminder: its day or hour, or, instead of the hour, a place to arrive at. */
+/** One reminder: its day or hour, or, instead of the hour, a place to arrive at between two hours. */
 function ReminderRow({ label, place, onPlace, children }: { label: string; place: Place | undefined; onPlace: (place: Place | undefined) => void; children: ReactNode }) {
   const [byPlace, setByPlace] = useState(place !== undefined);
+  const [mapOpen, setMapOpen] = useState(false);
+  const closeMap = useCallback(() => { setMapOpen(false); }, []);
+  // A new place keeps the hours already chosen.
+  const hours = place ?? { fromHour: 0, toHour: 24 };
   return (
     <div className="flex flex-col gap-2 border-t border-line py-2">
       <Row label={label}>{children}</Row>
       <div role="group" aria-label={`${label} comes`} className="flex flex-wrap gap-2">
         <Chip label="At a time" pressed={!byPlace} onToggle={() => { setByPlace(false); onPlace(undefined); }} />
-        <Chip label="Near a place" pressed={byPlace} onToggle={() => { setByPlace(true); }} />
+        <Chip label="Near a place" pressed={byPlace} onToggle={() => { setByPlace(true); if (place === undefined) setMapOpen(true); }} />
       </div>
-      {byPlace && <PlacePicker label={label} place={place} onPlace={onPlace} />}
-    </div>
-  );
-}
-
-function PlacePicker({ label, place, onPlace }: { label: string; place: Place | undefined; onPlace: (place: Place) => void }) {
-  const [text, setText] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-  const [editing, setEditing] = useState(place === undefined);
-  const pick = (picked: Place) => {
-    setProblem(null);
-    setEditing(false);
-    onPlace(picked);
-  };
-  const useHere = () => {
-    navigator.geolocation.getCurrentPosition(
-      (position) => { pick({ label: "where you were", lat: position.coords.latitude, lng: position.coords.longitude }); },
-      () => { setProblem("Couldn't get your location. Allow location for this app, or paste the place instead."); },
-    );
-  };
-  if (!editing && place !== undefined) {
-    return (
-      <p className="flex flex-wrap items-center gap-2 text-sm">
-        <span>
-          Within {NEAR_KM} km of {place.label} <span className="font-mono text-muted tabular-nums">({coordinatesLabel(place)})</span>
-        </span>
-        <button type="button" className={SECONDARY_BUTTON} aria-label={`Change ${label} place`} onClick={() => { setEditing(true); }}>
-          Change
-        </button>
-      </p>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      <TextField
-        label={`${label} place: Google Maps link or coordinates`}
-        placeholder="32.0853, 34.7818 or a maps link"
-        value={text}
-        maxLength={2000}
-        onChange={setText}
-      />
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={SECONDARY_BUTTON}
-          disabled={text.trim() === ""}
-          onClick={() => {
-            const found = coordinatesFromText(text);
-            if (found === null) setProblem("No coordinates in that. In Google Maps, press and hold the spot and copy the numbers shown.");
-            else pick({ label: "the pinned place", ...found });
-          }}
-        >
-          Set place
-        </button>
-        {"geolocation" in navigator && (
-          <button type="button" className={SECONDARY_BUTTON} onClick={useHere}>
-            Use where I am now
+      {byPlace && (
+        <div className="flex flex-col gap-2">
+          {place === undefined ? (
+            <p className="text-sm text-muted">No place picked yet.</p>
+          ) : (
+            <>
+              <p className="text-sm">
+                Within {NEAR_KM} km of {place.label} <span className="font-mono text-muted tabular-nums">({coordinatesLabel(place)})</span>
+              </p>
+              <Row label="Only between">
+                <select aria-label={`${label} from`} className={SELECT} value={String(place.fromHour)} onChange={(e) => { onPlace({ ...place, fromHour: Number(e.target.value) }); }}>
+                  {HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+                </select>
+                <select aria-label={`${label} until`} className={SELECT} value={String(place.toHour)} onChange={(e) => { onPlace({ ...place, toHour: Number(e.target.value) }); }}>
+                  {UNTIL_HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+                </select>
+              </Row>
+            </>
+          )}
+          <button type="button" className={`self-start ${SECONDARY_BUTTON}`} onClick={() => { setMapOpen(true); }}>
+            {place === undefined ? "Pick on map" : "Change place"}
           </button>
-        )}
-      </div>
-      {problem !== null && (
-        <p role="alert" className="text-sm text-bad">
-          {problem}
-        </p>
+        </div>
+      )}
+      {mapOpen && (
+        <PlaceDialog
+          title={label}
+          start={place ?? null}
+          onClose={closeMap}
+          onPick={(picked) => {
+            onPlace({ fromHour: hours.fromHour, toHour: hours.toHour, ...picked });
+            setMapOpen(false);
+          }}
+        />
       )}
     </div>
   );

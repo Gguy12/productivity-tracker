@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coordinatesFromText, distanceKm, isNear, placesReached } from "./places";
+import { coordinatesFromText, distanceKm, inWindow, isNear, placesReached } from "./places";
 
 describe("coordinatesFromText", () => {
   it("reads the map centre of a full Google Maps link", () => {
@@ -27,10 +27,30 @@ describe("coordinatesFromText", () => {
   });
 });
 
+describe("inWindow", () => {
+  it("includes the first hour and stops before the last", () => {
+    expect(inWindow(6, { fromHour: 6, toHour: 10 })).toBe(true);
+    expect(inWindow(9, { fromHour: 6, toHour: 10 })).toBe(true);
+    expect(inWindow(10, { fromHour: 6, toHour: 10 })).toBe(false);
+    expect(inWindow(5, { fromHour: 6, toHour: 10 })).toBe(false);
+  });
+
+  it("covers the whole day by default", () => {
+    expect(inWindow(0, { fromHour: 0, toHour: 24 })).toBe(true);
+    expect(inWindow(23, { fromHour: 0, toHour: 24 })).toBe(true);
+  });
+
+  it("handles a window past midnight", () => {
+    expect(inWindow(23, { fromHour: 22, toHour: 2 })).toBe(true);
+    expect(inWindow(1, { fromHour: 22, toHour: 2 })).toBe(true);
+    expect(inWindow(12, { fromHour: 22, toHour: 2 })).toBe(false);
+  });
+});
+
 describe("placesReached", () => {
   it("names only the places within 1 km", () => {
-    const home = { label: "Home", lat: 32.0853, lng: 34.7818 };
-    const gym = { label: "Gym", lat: 32.2, lng: 34.9 };
+    const home = { label: "Home", lat: 32.0853, lng: 34.7818, fromHour: 0, toHour: 24 };
+    const gym = { label: "Gym", lat: 32.2, lng: 34.9, fromHour: 0, toHour: 24 };
     expect(placesReached({ lat: 32.086, lng: 34.782 }, { "weigh-in": home, "missed-workout": gym })).toEqual(["weigh-in"]);
     expect(placesReached({ lat: 32.086, lng: 34.782 }, {})).toEqual([]);
   });

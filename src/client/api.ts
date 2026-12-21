@@ -255,3 +255,14 @@ export async function reportArrival(kind: ReminderKind): Promise<void> {
   const response = await fetch("/api/v1/reminders/arrived", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind }) });
   if (!response.ok) throw new Error(`Arrival report failed with status ${response.status}`);
 }
+
+const foundPlacesSchema = z.object({ places: z.array(z.object({ lat: z.number(), lng: z.number(), name: z.string(), address: z.string() })) });
+export type FoundPlace = z.infer<typeof foundPlacesSchema>["places"][number];
+
+/** Searches places by name for the map picker. A refusal, such as searching too often, comes back as its reason. */
+export async function searchPlaces(query: string): Promise<FoundPlace[] | { error: string }> {
+  const response = await fetch(`/api/v1/places/search?${new URLSearchParams({ q: query }).toString()}`);
+  const body: unknown = await response.json().catch(() => null);
+  if (response.ok) return foundPlacesSchema.parse(body).places;
+  return { error: z.object({ error: z.string() }).catch({ error: "Place search failed" }).parse(body).error };
+}

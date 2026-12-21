@@ -2,14 +2,19 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_SCHEDULE } from "../../core/schedule";
+import { DEFAULT_SCHEDULE, type Schedule } from "../../core/schedule";
 import { ScheduleCard } from "./ScheduleCard";
 
-function serve(status = 200) {
+const GYM_SEARCH = { places: [{ lat: 32.0861, lng: 34.7892, name: "Example Gym", address: "Example Gym, Example Street" }] };
+
+function serve(schedule: Schedule = DEFAULT_SCHEDULE, status = 200) {
   const fetchMock = vi.fn<typeof fetch>((input, init) => {
     const url = input instanceof Request ? input.url : input.toString();
     if (url === "/api/v1/schedule" && (init?.method ?? "GET") === "GET") {
-      return Promise.resolve(new Response(JSON.stringify(DEFAULT_SCHEDULE), { status }));
+      return Promise.resolve(new Response(JSON.stringify(schedule), { status }));
+    }
+    if (url.startsWith("/api/v1/places/search")) {
+      return Promise.resolve(new Response(JSON.stringify(url.includes("nowhere") ? { places: [] } : GYM_SEARCH)));
     }
     return Promise.resolve(new Response(typeof init?.body === "string" ? init.body : "{}", { status: 200 }));
   });
@@ -33,7 +38,7 @@ describe("ScheduleCard", () => {
   });
 
   it("offers a retry when the times fail to load", async () => {
-    serve(500);
+    serve(DEFAULT_SCHEDULE, 500);
     render(<ScheduleCard />);
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
@@ -59,41 +64,65 @@ describe("ScheduleCard", () => {
     });
   });
 
-  it("sends the weigh-in on arriving at a place pasted from Google Maps instead of at its hour", async () => {
+  it("picks the weigh-in place from a map search, and keeps the hour off", async () => {
     const fetchMock = serve();
     render(<ScheduleCard />);
     await screen.findByLabelText("Weigh-in reminder at");
     await userEvent.click(within(screen.getByRole("group", { name: "Weigh-in reminder comes" })).getByRole("button", { name: "Near a place" }));
-    await userEvent.type(screen.getByLabelText("Weigh-in reminder place: Google Maps link or coordinates"), "32.0853, 34.7818");
-    await userEvent.click(screen.getByRole("button", { name: "Set place" }));
+    const dialog = screen.getByRole("dialog", { name: /Weigh-in reminder/ });
+    await userEvent.type(within(dialog).getByLabelText("Search for a place"), "example gym");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Search" }));
+    await userEvent.click(await within(dialog).findByRole("button", { name: /Example Gym/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Use this place" }));
 
-    expect(puts(fetchMock).at(-1)).toEqual({ ...DEFAULT_SCHEDULE, reminderPlaces: { "weigh-in": { label: "the pinned place", lat: 32.0853, lng: 34.7818 } } });
-    expect(screen.getByText(/Within 1 km of the pinned place/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(puts(fetchMock).at(-1)).toEqual({
+      ...DEFAULT_SCHEDULE,
+      reminderPlaces: { "weigh-in": { label: "Example Gym", lat: 32.0861, lng: 34.7892, fromHour: 0, toHour: 24 } },
+    });
+    expect(screen.getByText(/Within 1 km of Example Gym/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Weigh-in reminder at")).toBeNull();
   });
 
-  it("says when pasted text has no coordinates, and saves nothing", async () => {
+  it("jumps to coordinates pasted into the map search", async () => {
     const fetchMock = serve();
     render(<ScheduleCard />);
     await screen.findByLabelText("Weigh-in reminder at");
-    const [nearPlace] = screen.getAllByRole("button", { name: "Near a place" });
-    await userEvent.click(nearPlace ?? document.body);
-    await userEvent.type(screen.getByLabelText(/Weigh-in reminder place/), "my gym");
-    await userEvent.click(screen.getByRole("button", { name: "Set place" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("No coordinates");
+    await userEvent.click(within(screen.getByRole("group", { name: "Weigh-in reminder comes" })).getByRole("button", { name: "Near a place" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Search for a place"), "32.0853, 34.7818");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Search" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Use this place" }));
+    expect(puts(fetchMock).at(-1)).toMatchObject({ reminderPlaces: { "weigh-in": { lat: 32.0853, lng: 34.7818 } } });
+  });
+
+  it("says when the search finds nothing, and saves nothing on cancel", async () => {
+    const fetchMock = serve();
+    render(<ScheduleCard />);
+    await screen.findByLabelText("Weigh-in reminder at");
+    await userEvent.click(within(screen.getByRole("group", { name: "Weigh-in reminder comes" })).getByRole("button", { name: "Near a place" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Search for a place"), "nowhere");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Search" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Nothing found");
+    expect(within(dialog).getByRole("button", { name: "Use this place" })).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(puts(fetchMock)).toEqual([]);
   });
 
-  it("goes back to the hour when At a time is picked", async () => {
-    const fetchMock = serve();
+  it("limits a place reminder to the hours chosen", async () => {
+    const fetchMock = serve({ ...DEFAULT_SCHEDULE, reminderPlaces: { "weigh-in": { label: "Home", lat: 32, lng: 34, fromHour: 0, toHour: 24 } } });
     render(<ScheduleCard />);
-    await screen.findByLabelText("Weigh-in reminder at");
-    const [nearPlace] = screen.getAllByRole("button", { name: "Near a place" });
-    await userEvent.click(nearPlace ?? document.body);
-    await userEvent.type(screen.getByLabelText(/Weigh-in reminder place/), "32.0853, 34.7818");
-    await userEvent.click(screen.getByRole("button", { name: "Set place" }));
-    const [atTime] = screen.getAllByRole("button", { name: "At a time" });
-    await userEvent.click(atTime ?? document.body);
+    await userEvent.selectOptions(await screen.findByLabelText("Weigh-in reminder from"), "6");
+    await userEvent.selectOptions(screen.getByLabelText("Weigh-in reminder until"), "10");
+    expect(puts(fetchMock).at(-1)).toMatchObject({ reminderPlaces: { "weigh-in": { fromHour: 6, toHour: 10 } } });
+  });
+
+  it("goes back to the hour when At a time is picked", async () => {
+    const fetchMock = serve({ ...DEFAULT_SCHEDULE, reminderPlaces: { "weigh-in": { label: "Home", lat: 32, lng: 34, fromHour: 0, toHour: 24 } } });
+    render(<ScheduleCard />);
+    await userEvent.click(within(await screen.findByRole("group", { name: "Weigh-in reminder comes" })).getByRole("button", { name: "At a time" }));
     expect(puts(fetchMock).at(-1)).toEqual(DEFAULT_SCHEDULE);
     expect(screen.getByLabelText("Weigh-in reminder at")).toBeInTheDocument();
   });
