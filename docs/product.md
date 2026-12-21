@@ -34,7 +34,7 @@ The goal is consistency, not a dashboard of everything. Home shows readiness, wh
 ## Trends
 
 - **Changes:** Slipping and Exceptional, up to 3 trends each, worst or best first. Each trend compares the last 2 finished weeks with the 6 weeks before them, and shows the numbers. Trends: estimated 1RM of the 3 most-trained lifts, workouts done, planned workouts missed, working sets, volume per lift session, sets per muscle group, cardio minutes, days weighed in, body weight (judged by its lean-bulk rate), resting heart rate and HRV (`src/core/signals.ts`). Steady trends and those without enough data fold away. Numbers to check lists sessions that can't be right.
-- Then the Lifts and Heart sections below.
+- Trends has 3 tabs, each with its own address: Changes (`#trends`), Lifts (`#lifts`) and Heart (`#heart`), described below.
 
 ## Week
 
