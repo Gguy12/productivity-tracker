@@ -22,20 +22,19 @@ describe("App navigation", () => {
     expect(screen.getByText("Loading today…")).toBeInTheDocument();
   });
 
-  it("switches to another tab and says when that screen is not built yet", async () => {
+  it("switches to another tab and marks it as current", async () => {
     render(<App />);
     const [firstHeartLink] = screen.getAllByRole("link", { name: "Heart" });
     if (firstHeartLink === undefined) throw new Error("No Heart link");
     await userEvent.click(firstHeartLink);
-    expect(screen.getByRole("heading", { level: 1, name: "Heart progress" })).toBeInTheDocument();
-    expect(screen.getByText(/Not built yet/)).toBeInTheDocument();
+    expect(screen.getByText("Loading heart data…")).toBeInTheDocument();
     for (const link of screen.getAllByRole("link", { name: "Heart" })) expect(link).toHaveAttribute("aria-current", "page");
   });
 
   it("opens the tab named in the address", () => {
     window.location.hash = "#heart";
     render(<App />);
-    expect(screen.getByRole("heading", { level: 1, name: "Heart progress" })).toBeInTheDocument();
+    expect(screen.getByText("Loading heart data…")).toBeInTheDocument();
   });
 
   it("falls back to Overview for an unknown address", () => {

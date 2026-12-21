@@ -7,7 +7,7 @@
     "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --quiet",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "cf workers types && tsc -p tsconfig.json && tsc -p src/server/tsconfig.json",
+    "typecheck": "cf workers types && tsc -p tsconfig.json && tsc -p src/server/tsconfig.json && tsc -p garmin-sync/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",

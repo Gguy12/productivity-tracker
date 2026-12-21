@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { addDays } from "../../core/dates";
 import { sessionsOf, topExercises, type MuscleGroup } from "../../core/lifts";
-import type { LiftsView } from "../../core/lifts-view";
 import { fetchLifts } from "../api";
 import { Chip } from "../components/fields";
-import { CARD, PRIMARY_BUTTON } from "../styles";
+import { Card as BaseCard } from "../components/Card";
+import { RemoteStatus, useRemote } from "../components/useRemote";
 import { AnchorLiftCard } from "./lifts/AnchorLiftCard";
 import { BulkEfficiencyCard } from "./lifts/BulkEfficiencyCard";
 import { ImportCard, type ImportState } from "./lifts/ImportCard";
@@ -21,68 +21,18 @@ const TIMEFRAMES = [
 type Timeframe = (typeof TIMEFRAMES)[number]["label"];
 const ANCHOR_COUNT = 6;
 
-type LoadState = { kind: "loading" } | { kind: "error" } | { kind: "ready"; view: LiftsView };
-
-function useLifts() {
-  const [state, setState] = useState<LoadState>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    fetchLifts().then(
-      (view) => {
-        if (!cancelled) setState({ kind: "ready", view });
-      },
-      (error: unknown) => {
-        console.error("Loading lifts failed", error);
-        if (!cancelled) setState({ kind: "error" });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-  const reload = useCallback(() => {
-    setAttempt((count) => count + 1);
-  }, []);
-  return { state, reload };
-}
-
-function Card({ id, domain, title, className = "", children }: { id: string; domain: string; title: string; className?: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className={`${CARD} ${className}`}>
-      <h2 id={id} className="text-sm font-bold tracking-wide uppercase">
-        <span className="text-strength">{domain}</span> · {title}
-      </h2>
-      {children}
-    </section>
-  );
+function Card(props: Omit<Parameters<typeof BaseCard>[0], "domainClass">) {
+  return <BaseCard {...props} domainClass="text-strength" />;
 }
 
 export function LiftsScreen() {
-  const { state, reload } = useLifts();
+  const { state, reload } = useRemote(fetchLifts, "lifts");
   const [timeframe, setTimeframe] = useState<Timeframe>("12W");
   const [importState, setImportState] = useState<ImportState>({ kind: "idle" });
 
-  if (state.kind === "loading") {
-    return (
-      <p role="status" className="text-sm text-muted">
-        Loading lifts…
-      </p>
-    );
-  }
-  if (state.kind === "error") {
-    return (
-      <div role="alert" className={CARD}>
-        <p className="font-semibold">Couldn't load your lifts.</p>
-        <p className="text-sm text-muted">Check your connection, then try again.</p>
-        <button type="button" onClick={reload} className={`self-start ${PRIMARY_BUTTON}`}>
-          Try again
-        </button>
-      </div>
-    );
-  }
+  if (state.kind !== "ready") return <RemoteStatus state={state} what="lifts" onRetry={reload} />;
 
-  const { view } = state;
+  const view = state.data;
   const days = TIMEFRAMES.find((t) => t.label === timeframe)?.days ?? null;
   const since = days === null ? null : addDays(view.today, -days);
   const sets = since === null ? view.sets : view.sets.filter((s) => s.date >= since);

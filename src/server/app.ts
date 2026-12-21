@@ -15,6 +15,7 @@ import { DEMO_PLAN, DEMO_RECOVERY, DEMO_RECOVERY_BASELINE, DEMO_SYNC_AGE_SEC } f
 import { googleSignInUrl, signedInEmailFromCode } from "./google/google-sign-in";
 import { BAD_TIME_ZONE, ownerDay, type AppContext } from "./owner-day";
 import { isPublicRoute } from "./public-routes";
+import { heartRoutes } from "./routes/heart";
 import { liftRoutes } from "./routes/lifts";
 import { weekRoutes } from "./routes/weeks";
 
@@ -27,6 +28,8 @@ export type Bindings = {
   GOOGLE_CLIENT_ID?: string | undefined;
   GOOGLE_CLIENT_SECRET?: string | undefined;
   SESSION_SECRET?: string | undefined;
+  // Shared with the Garmin sync job on the owner's PC.
+  SYNC_TOKEN?: string | undefined;
 };
 
 type AppOptions = {
@@ -184,6 +187,7 @@ export function createApp({ now, fetch }: AppOptions) {
 
   app.route("/weeks", weekRoutes(now));
   app.route("/lifts", liftRoutes(now));
+  app.route("/", heartRoutes(now));
 
   app.get("/export", async (c) => {
     const instant = now();

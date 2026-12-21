@@ -2,12 +2,12 @@ import { CircleUser } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
 import { AccountScreen } from "./screens/AccountScreen";
-import { NotBuiltScreen } from "./screens/NotBuiltScreen";
+import { HeartScreen } from "./screens/HeartScreen";
 import { LiftsScreen } from "./screens/LiftsScreen";
 import { OverviewScreen } from "./screens/OverviewScreen";
 import { WeekEndScreen } from "./screens/WeekEndScreen";
 import { WeekStartScreen } from "./screens/WeekStartScreen";
-import { TABS, tabFromHash, type Tab } from "./tabs";
+import { TABS, tabFromHash, type Tab, type TabId } from "./tabs";
 
 const ACCOUNT_HASH = "#account";
 
@@ -53,16 +53,16 @@ export function App() {
   );
 }
 
-const BUILT_SCREENS: Record<string, () => ReactNode> = {
+const SCREENS: Record<TabId, () => ReactNode> = {
   overview: () => <OverviewScreen />,
   lifts: () => <LiftsScreen />,
+  heart: () => <HeartScreen />,
   start: () => <WeekStartScreen />,
   end: () => <WeekEndScreen />,
 };
 
 function TabScreen({ tab }: { tab: Tab }) {
-  const screen = BUILT_SCREENS[tab.id];
-  return screen ? screen() : <NotBuiltScreen tab={tab} />;
+  return SCREENS[tab.id]();
 }
 
 function AccountLink({ active, withLabel = false }: { active: boolean; withLabel?: boolean }) {
