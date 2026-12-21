@@ -6,6 +6,8 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "POST /api/v1/auth/sign-out",
   // Google redirects here without the session cookie; the handler checks its own state cookie.
   "GET /api/v1/auth/google/calendar/callback",
+  // LiftTrack redirects here without the session cookie; the handler checks its own flow cookie.
+  "GET /api/v1/auth/lifttrack/callback",
   // Not open: the sync job has no cookie, so this route checks SYNC_TOKEN itself.
   "POST /api/v1/sync/garmin",
 ]);

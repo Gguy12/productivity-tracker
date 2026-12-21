@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountScreen } from "./AccountScreen";
@@ -52,7 +52,9 @@ describe("AccountScreen", () => {
     render(<AccountScreen reload={reload} />);
     await userEvent.type(screen.getByLabelText("Type DELETE to confirm"), "DELETE");
     await userEvent.click(screen.getByRole("button", { name: "Delete all data" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't delete. Nothing was removed; try again.");
+    // Scoped to the delete card: the LiftTrack card on the same screen shows its own error with this mock.
+    const deleteCard = screen.getByRole("region", { name: /Delete all data/ });
+    expect(await within(deleteCard).findByRole("alert")).toHaveTextContent("Couldn't delete. Nothing was removed; try again.");
   });
 
   it("signs out and goes back to the sign-in screen", async () => {

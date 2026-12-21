@@ -11,7 +11,6 @@ import {
 } from "../../core/lifts";
 import type { SqlDatabase } from "./sql";
 
-const SOURCE_CSV = "lifttrack-csv";
 // D1 runs a batch as one transaction; smaller batches keep each request short.
 const BATCH_SIZE = 50;
 
@@ -38,7 +37,7 @@ export async function loadSets(db: SqlDatabase, since: DateKey | null): Promise<
 }
 
 /** Adds or replaces sets: the same day, exercise and set number is one set, so a repeated import changes nothing. */
-export async function upsertSets(db: SqlDatabase, sets: LiftSet[]): Promise<void> {
+export async function upsertSets(db: SqlDatabase, sets: LiftSet[], source: "lifttrack-csv" | "lifttrack"): Promise<void> {
   const statement = db.prepare(
     `INSERT INTO lift_sets (date, workout_name, exercise_name, set_number, set_type, weight_kg, reps, rpe, source)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -50,7 +49,7 @@ export async function upsertSets(db: SqlDatabase, sets: LiftSet[]): Promise<void
     await db.batch(
       sets
         .slice(start, start + BATCH_SIZE)
-        .map((s) => statement.bind(s.date, s.workoutName, s.exerciseName, s.setNumber, s.setType, s.weightKg, s.reps, s.rpe, SOURCE_CSV)),
+        .map((s) => statement.bind(s.date, s.workoutName, s.exerciseName, s.setNumber, s.setType, s.weightKg, s.reps, s.rpe, source)),
     );
   }
 }
