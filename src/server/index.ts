@@ -1,9 +1,12 @@
+import { isValidTimeZone, localHour } from "../core/dates";
+import { liftTrackDue } from "../core/schedule";
 import { createApp, type Bindings } from "./app";
+import { loadUpdateSchedule } from "./db/update-schedule";
 import { syncLiftTrack } from "./lifttrack/lifttrack-sync";
 import { runReminders } from "./reminders/run-reminders";
 
-// LiftTrack is pulled every third hour; reminders are checked every hour, after the pull so a missed workout is current.
-const LIFTTRACK_EVERY_HOURS = 3;
+// Runs every hour. LiftTrack is pulled on the hours the owner chose; reminders are checked after it, so a missed
+// workout is current.
 
 const fetcher: typeof fetch = (input, init) => fetch(input, init);
 const app = createApp({ now: () => new Date(), fetch: fetcher });
@@ -13,7 +16,9 @@ export default {
   // Cloudflare runs this on the schedule in cloudflare.config.ts.
   async scheduled(controller: ScheduledController, env: Bindings) {
     const now = new Date(controller.scheduledTime);
-    if (now.getUTCHours() % LIFTTRACK_EVERY_HOURS === 0) {
+    const schedule = await loadUpdateSchedule(env.DB);
+    const hour = isValidTimeZone(env.OWNER_TIME_ZONE) ? localHour(now, env.OWNER_TIME_ZONE) : now.getUTCHours();
+    if (liftTrackDue(hour, schedule.liftTrackEveryHours)) {
       const result = await syncLiftTrack(env, fetcher, now);
       if (result.status === "synced") console.log(`LiftTrack sync: ${result.newSessions} new sessions`);
       else console.warn(`LiftTrack sync ${result.status}${"detail" in result ? `: ${result.detail}` : ""}`);

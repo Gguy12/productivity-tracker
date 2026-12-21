@@ -90,7 +90,7 @@ describe("RemindersCard", () => {
   it("switches one reminder off and saves the choice, with its time shown", async () => {
     const fetchMock = serve();
     render(<RemindersCard device={fakeDevice()} />);
-    const weighIn = await screen.findByRole("checkbox", { name: /Weigh in, every day 08:00/ });
+    const weighIn = await screen.findByRole("checkbox", { name: /Weigh in, every day/ });
     await userEvent.click(weighIn);
     expect(weighIn).not.toBeChecked();
     expect(calls(fetchMock, "PUT")).toEqual([["/api/v1/reminders/settings", { ...ALL_ON, "weigh-in": false }]]);

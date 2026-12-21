@@ -1,6 +1,7 @@
 import { CircleUser, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
+import { RefreshOnOpen } from "./refresh";
 import { SyncStatusNote } from "./components/SyncStatusNote";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { AccountScreen } from "./screens/AccountScreen";
@@ -70,21 +71,23 @@ export function App() {
   useShortcuts();
 
   return (
-    <div className="min-h-dvh lg:flex">
-      <Sidebar current={onAccount ? null : tab} onAccount={onAccount} />
-      <div className="flex-1">
-        <header className="border-b border-line pt-[env(safe-area-inset-top)] lg:hidden">
-          <div className="mx-auto flex max-w-xl items-center justify-between px-5 py-2">
-            <Brand />
-            <AccountLink active={onAccount} />
-          </div>
-        </header>
-        <main className="mx-auto max-w-xl px-5 pt-6 pb-[calc(theme(spacing.24)+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pb-8">
-          {onAccount ? <AccountScreen reload={reloadPage} /> : <TabScreen tab={tab} hash={hash} />}
-        </main>
+    <RefreshOnOpen>
+      <div className="min-h-dvh lg:flex">
+        <Sidebar current={onAccount ? null : tab} onAccount={onAccount} />
+        <div className="flex-1">
+          <header className="border-b border-line pt-[env(safe-area-inset-top)] lg:hidden">
+            <div className="mx-auto flex max-w-xl items-center justify-between px-5 py-2">
+              <Brand />
+              <AccountLink active={onAccount} />
+            </div>
+          </header>
+          <main className="mx-auto max-w-xl px-5 pt-6 pb-[calc(theme(spacing.24)+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pb-8">
+            {onAccount ? <AccountScreen reload={reloadPage} /> : <TabScreen tab={tab} hash={hash} />}
+          </main>
+        </div>
+        <BottomTabBar current={onAccount ? null : tab} />
       </div>
-      <BottomTabBar current={onAccount ? null : tab} />
-    </div>
+    </RefreshOnOpen>
   );
 }
 

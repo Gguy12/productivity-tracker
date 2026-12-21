@@ -4,6 +4,7 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { browserPushDevice } from "../push-device";
 import { LiftTrackCard } from "./LiftTrackCard";
 import { RemindersCard } from "./RemindersCard";
+import { ScheduleCard } from "./ScheduleCard";
 import { CARD, DANGER_BUTTON, SECONDARY_BUTTON } from "../styles";
 
 const CONFIRM_WORD = "DELETE";
@@ -17,6 +18,7 @@ export function AccountScreen({ reload }: { reload: () => void }) {
       <h1 className="text-lg font-bold">Account</h1>
       <LiftTrackCard nowMs={nowMs} />
       <RemindersCard device={browserPushDevice} />
+      <ScheduleCard />
       <section aria-labelledby="export-heading" className={CARD}>
         <h2 id="export-heading" className="text-sm font-bold tracking-wide uppercase">
           Your data

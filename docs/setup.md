@@ -77,7 +77,7 @@ The sync job (`garmin-sync/sync.ts`) runs on the owner's PC, because Garmin refu
 
 1. In Garmin Connect on the web, create a Personal API key (personal use, free).
 2. Run `npm install` once in the project folder (the job reads lap data from Garmin's activity files with Garmin's FIT SDK). Then run it with Node 22.18 or newer, with `GARMIN_API_KEY`, `APP_URL` and `SYNC_TOKEN` set: `node garmin-sync/sync.ts`. `SYNC_DAYS` changes how far back it looks.
-3. Schedule it once or twice a day (Task Scheduler on Windows, cron elsewhere).
+3. Schedule `node garmin-sync/sync.ts --if-due` every hour (Task Scheduler on Windows, cron elsewhere, for example `0 * * * *`). With `--if-due` it asks `GET /api/v1/sync/garmin/due` first and stops unless the gap set in Account, Update times, has passed.
 
 The endpoint paths and field names were checked against a live account on 2026-12-21. If Garmin changes them, the app's answer lists what it could not read under `skipped`; fix `src/server/garmin/garmin-payload.ts` or the paths in the job.
 

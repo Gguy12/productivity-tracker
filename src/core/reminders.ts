@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { weekdayOf, type DateKey, type Weekday } from "./dates";
+import { DEFAULT_SCHEDULE, type ReminderTimes } from "./schedule";
 
 export const REMINDER_KINDS = ["weigh-in", "missed-workout", "week-start", "week-end"] as const;
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
@@ -12,18 +13,6 @@ export const reminderSettingsSchema = z.object({
 });
 export type ReminderSettings = z.infer<typeof reminderSettingsSchema>;
 export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { "weigh-in": true, "missed-workout": true, "week-start": true, "week-end": true };
-
-/**
- * When each reminder is due, in the owner's local time. Weigh in first thing; hear about a missed workout the next
- * morning while the week can still absorb it; Wrap-Up on Friday afternoon and Kickoff on Saturday evening, before the
- * Sunday the owner's week starts, matching when those screens offer the week.
- */
-export const REMINDER_TIMES: Record<ReminderKind, { hour: number; weekday?: Weekday }> = {
-  "weigh-in": { hour: 8 },
-  "missed-workout": { hour: 9 },
-  "week-end": { hour: 14, weekday: "friday" },
-  "week-start": { hour: 20, weekday: "saturday" },
-};
 
 export type Reminder = { kind: ReminderKind; date: DateKey; title: string; body: string; url: string };
 
@@ -40,8 +29,8 @@ export type ReminderState = {
 
 export type LocalNow = { date: DateKey; hour: number };
 
-function isDue(kind: ReminderKind, now: LocalNow): boolean {
-  const time = REMINDER_TIMES[kind];
+function isDue(kind: ReminderKind, now: LocalNow, times: ReminderTimes): boolean {
+  const time: { hour: number; weekday?: Weekday } = times[kind];
   return now.hour >= time.hour && (time.weekday === undefined || weekdayOf(now.date) === time.weekday);
 }
 
@@ -64,8 +53,14 @@ function reminderFor(kind: ReminderKind, now: LocalNow, state: ReminderState): R
 }
 
 /** Reminders to send now: due, switched on, not already sent today, and still needed. */
-export function dueReminders(now: LocalNow, settings: ReminderSettings, sentToday: ReminderKind[], state: ReminderState): Reminder[] {
-  return REMINDER_KINDS.filter((kind) => settings[kind] && !sentToday.includes(kind) && isDue(kind, now)).flatMap((kind) => {
+export function dueReminders(
+  now: LocalNow,
+  settings: ReminderSettings,
+  sentToday: ReminderKind[],
+  state: ReminderState,
+  times: ReminderTimes = DEFAULT_SCHEDULE.reminderTimes,
+): Reminder[] {
+  return REMINDER_KINDS.filter((kind) => settings[kind] && !sentToday.includes(kind) && isDue(kind, now, times)).flatMap((kind) => {
     const reminder = reminderFor(kind, now, state);
     return reminder === null ? [] : [reminder];
   });

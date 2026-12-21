@@ -8,6 +8,7 @@ import { loadSets } from "../db/lifts";
 import { loadSchedule } from "../db/lifttrack";
 import { deleteSubscription, loadReminderSettings, loadSentKinds, loadSubscriptions, recordSent } from "../db/reminders";
 import type { SqlDatabase } from "../db/sql";
+import { loadUpdateSchedule } from "../db/update-schedule";
 import { loadPlan, loadReview } from "../db/weeks";
 import { sendPush, type VapidKeys } from "../push/web-push";
 
@@ -44,8 +45,13 @@ export async function runReminders(env: Bindings, fetcher: typeof fetch, now: Da
   if (devices.length === 0) return { status: "no-devices" };
 
   const today = localDateKey(now, env.OWNER_TIME_ZONE);
-  const [settings, sentToday, state] = await Promise.all([loadReminderSettings(env.DB), loadSentKinds(env.DB, today), reminderState(env.DB, today)]);
-  const due = dueReminders({ date: today, hour: localHour(now, env.OWNER_TIME_ZONE) }, settings, sentToday, state);
+  const [settings, sentToday, state, schedule] = await Promise.all([
+    loadReminderSettings(env.DB),
+    loadSentKinds(env.DB, today),
+    reminderState(env.DB, today),
+    loadUpdateSchedule(env.DB),
+  ]);
+  const due = dueReminders({ date: today, hour: localHour(now, env.OWNER_TIME_ZONE) }, settings, sentToday, state, schedule.reminderTimes);
   if (due.length === 0) return { status: "nothing-due" };
 
   // Recorded before the push, so the woken device finds them.

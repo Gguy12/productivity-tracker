@@ -10,6 +10,8 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "GET /api/v1/auth/lifttrack/callback",
   // Not open: the sync job has no cookie, so this route checks SYNC_TOKEN itself.
   "POST /api/v1/sync/garmin",
+  // Same: the Garmin job asks whether it is due, with SYNC_TOKEN.
+  "GET /api/v1/sync/garmin/due",
 ]);
 
 export function isPublicRoute(method: string, path: string): boolean {

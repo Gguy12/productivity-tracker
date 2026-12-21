@@ -5,6 +5,9 @@ import { Card } from "../components/Card";
 import { LineChart } from "../components/LineChart";
 import { RemoteStatus, useRemote } from "../components/useRemote";
 import { formatShortDay, formatWeekday } from "../format";
+import { useEffect } from "react";
+import { UpdateNote } from "../components/UpdateNote";
+import { useRefreshState } from "../refresh";
 import { CheckInStrip } from "./CheckInStrip";
 import { signalInputsOf } from "./ChangesScreen";
 
@@ -13,14 +16,23 @@ export function HomeScreen() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="sr-only">Home</h1>
+      <UpdateNote state={useRefreshState()} nowMs={nowMs} />
       <CheckInStrip />
       <HomeWeek />
     </div>
   );
 }
 
+const nowMs = () => Date.now();
+
 function HomeWeek() {
   const { state, reload } = useRemote(fetchHome, "week");
+  const refresh = useRefreshState();
+  // New LiftTrack sessions arrived after Home loaded: load it again so they count.
+  const pulledNew = refresh.kind === "done" && refresh.result.liftTrack === "synced";
+  useEffect(() => {
+    if (pulledNew) reload();
+  }, [pulledNew, reload]);
   if (state.kind !== "ready") return <RemoteStatus state={state} what="week" onRetry={reload} />;
   const view = state.data;
   if (view.sets.length === 0 && view.sessions.length === 0 && view.days.length === 0) return <NoDataYet />;

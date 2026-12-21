@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { refreshDue, type RefreshResult } from "../../core/schedule";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Bindings } from "../app";
 import { toBase64Url } from "../auth/encoding";
@@ -9,7 +10,7 @@ import { deleteLiftTrackLink, loadLiftTrackLink, saveLiftTrackLink } from "../db
 import { authorizeUrl, discover, exchangeCode, LiftTrackError, pkcePair, registerClient } from "../lifttrack/lifttrack-client";
 import { syncLiftTrack } from "../lifttrack/lifttrack-sync";
 import type { AppContext } from "../owner-day";
-import { LIFTTRACK } from "./heart";
+import { GARMIN, LIFTTRACK } from "./heart";
 
 const FLOW_COOKIE = "lifttrack_flow";
 const FLOW_PATH = "/api/v1/auth/lifttrack";
@@ -96,6 +97,21 @@ export function liftTrackRoutes({ now, fetch: fetcher }: { now: () => Date; fetc
     // Always 200: the result says what happened, and a 401 here would read as "signed out" to the app.
     // The detail can name a field LiftTrack changed; it never holds a token.
     return c.json(result);
+  });
+
+  // The app calls this when it opens, so a sign-in or a visit starts with fresh data.
+  routes.post("/sync/refresh", async (c) => {
+    const at = now();
+    const lastLiftTrack = await lastSyncedAt(c.env.DB, LIFTTRACK);
+    let liftTrack: RefreshResult["liftTrack"] = "fresh";
+    if (refreshDue(lastLiftTrack, at)) {
+      const result = await syncLiftTrack(c.env, fetcher, at);
+      if (result.status === "failed" || result.status === "expired") console.warn(`LiftTrack refresh ${result.status}: ${result.detail}`);
+      liftTrack = result.status;
+    }
+    const [liftTrackSyncedAtUtc, garminSyncedAtUtc] = await Promise.all([lastSyncedAt(c.env.DB, LIFTTRACK), lastSyncedAt(c.env.DB, GARMIN)]);
+    const body: RefreshResult = { liftTrack, liftTrackSyncedAtUtc, garminSyncedAtUtc };
+    return c.json(body);
   });
 
   routes.delete("/lifttrack/link", async (c) => {

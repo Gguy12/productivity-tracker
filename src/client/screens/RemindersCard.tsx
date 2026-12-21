@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { REMINDER_KINDS, REMINDER_TIMES, type ReminderKind, type ReminderSettings } from "../../core/reminders";
+import { REMINDER_KINDS, type ReminderKind, type ReminderSettings } from "../../core/reminders";
 import { addReminderDevice, fetchReminders, removeReminderDevice, saveReminderSettings } from "../api";
 import { RemoteStatus, useRemote } from "../components/useRemote";
 import type { PushDevice } from "../push-device";
@@ -7,12 +7,10 @@ import { CARD, SECONDARY_BUTTON } from "../styles";
 
 const LABELS: Record<ReminderKind, string> = {
   "weigh-in": "Weigh in, every day",
-  "missed-workout": "A missed workout, the next morning",
-  "week-end": "Wrap-Up, Friday afternoon",
-  "week-start": "Kickoff, Saturday evening",
+  "missed-workout": "A missed workout, the next day",
+  "week-end": "Wrap-Up, once a week",
+  "week-start": "Kickoff, once a week",
 };
-
-const at = (kind: ReminderKind) => `${String(REMINDER_TIMES[kind].hour).padStart(2, "0")}:00`;
 
 type DeviceState = "checking" | "off" | "on" | "working" | "failed";
 
@@ -81,15 +79,13 @@ export function RemindersCard({ device }: { device: PushDevice }) {
         <>
           <DeviceLine device={device} deviceState={deviceState} onTurnOn={() => { turnOn(state.data.publicKey ?? ""); }} onTurnOff={turnOff} />
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm">Send me</legend>
+            <legend className="mb-1 text-sm">Send me (times are under Update times)</legend>
             {REMINDER_KINDS.map((kind) => {
               const current = settings ?? state.data.settings;
               return (
                 <label key={kind} className="flex min-h-11 items-center gap-3 text-sm">
                   <input type="checkbox" className="size-5 accent-protocol" checked={current[kind]} onChange={(event) => { toggle(current, kind, event.target.checked); }} />
-                  <span>
-                    {LABELS[kind]} <span className="font-mono text-muted tabular-nums">{at(kind)}</span>
-                  </span>
+                  <span>{LABELS[kind]}</span>
                 </label>
               );
             })}
