@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { emptyPlan, emptyReview, scorecardFor, type WeekPlan } from "../../core/week";
+import { fakeWeekServer } from "./week-test-server";
+import { WeekEndScreen } from "./WeekEndScreen";
+
+const plan: WeekPlan = {
+  ...emptyPlan("2026-12-21"),
+  bigRocks: [
+    { area: "work", text: "Ship it", done: true },
+    { area: "training", text: "All lifts", done: false },
+    { area: "personal", text: "Read", done: true },
+  ],
+  ifThenRules: [{ obstacle: "Late train", ifCue: "I get home after 19:30", thenAction: "do a short session" }],
+  lockedAtUtc: "2026-12-21T07:00:00.000Z",
+};
+const scorecard = scorecardFor(
+  "2026-12-21",
+  [{ date: "2026-12-22", morningProtocolDone: true, fuelTargetHit: true, deepWorkBlocks: 3, bodyweightKg: 70.2, hrvMs: null }],
+  plan,
+);
+
+function serve() {
+  return fakeWeekServer({
+    "/api/v1/weeks/current": { planWeekStart: "2026-12-28", reviewWeekStart: "2026-12-21" },
+    "/api/v1/weeks/2026-12-21/review": { review: emptyReview("2026-12-21", 1), plan, scorecard },
+  });
+}
+
+async function next(times: number) {
+  for (let i = 0; i < times; i++) await userEvent.click(screen.getByRole("button", { name: "Next" }));
+}
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("WeekEndScreen", () => {
+  it("opens on the scorecard, with missing data named as missing", async () => {
+    serve();
+    render(<WeekEndScreen />);
+    expect(await screen.findByText("70.2 kg")).toBeInTheDocument();
+    expect(screen.getByText("1/7 days")).toBeInTheDocument();
+    expect(screen.getByText("2/3")).toBeInTheDocument();
+    expect(screen.getByText("Missing · comes with LiftTrack import")).toBeInTheDocument();
+    expect(screen.getByText("Missing · not enough readings")).toBeInTheDocument();
+  });
+
+  it("audits each rule and saves the debrief", async () => {
+    const { puts } = serve();
+    render(<WeekEndScreen />);
+    await screen.findByText("70.2 kg");
+    await next(1);
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Energy and recovery" })).getByRole("radio", { name: "4" }));
+    await next(1);
+    await userEvent.click(within(screen.getByRole("group", { name: "Rule 1" })).getByRole("button", { name: "Worked, keep" }));
+    await userEvent.type(screen.getByLabelText("One system upgrade for next week"), "Pack the bag");
+    await next(1);
+    await userEvent.click(screen.getByRole("button", { name: "Save debrief" }));
+
+    const saved = puts.at(-1);
+    expect(saved?.url).toBe("/api/v1/weeks/2026-12-21/review");
+    expect(saved?.body).toMatchObject({ energyScore: 4, ruleAudits: ["keep"], nextWeekUpgrade: "Pack the bag" });
+    expect((saved?.body as { savedAtUtc: string | null }).savedAtUtc).not.toBeNull();
+  });
+
+  it("copies the review as Markdown with front matter", async () => {
+    serve();
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<WeekEndScreen />);
+    await screen.findByText("70.2 kg");
+    await next(3);
+    await userEvent.click(screen.getByRole("button", { name: "Copy as Obsidian Markdown" }));
+    expect(writeText.mock.calls[0]?.[0]).toMatch(/^---\ntype: weekly-review\nweek: 2026-W52\n/);
+    expect(await screen.findByText("Copied.")).toBeInTheDocument();
+  });
+
+  it("keeps answers on the device when offline", async () => {
+    fakeWeekServer({
+      "/api/v1/weeks/current": { planWeekStart: "2026-12-28", reviewWeekStart: "2026-12-21" },
+      "/api/v1/weeks/2026-12-21/review": { review: emptyReview("2026-12-21", 1), plan, scorecard },
+    }).fetchMock.mockImplementation((_input, init) =>
+      init?.method === "PUT" ? Promise.reject(new TypeError("offline")) : Promise.reject(new TypeError("offline")),
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    render(<WeekEndScreen />);
+    expect(await screen.findByText(/The scorecard needs a connection/)).toBeInTheDocument();
+    await next(3);
+    await userEvent.click(screen.getByRole("button", { name: "Save debrief" }));
+    expect(await screen.findByText(/Saved on this device/)).toBeInTheDocument();
+    expect(localStorage.getItem("week-outbox")).toContain("savedAtUtc");
+  });
+});

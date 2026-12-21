@@ -1,0 +1,251 @@
+import { z } from "zod";
+import { addDays, isoWeekOf, type DateKey } from "../../core/dates";
+import {
+  CONSTRAINT_TAGS,
+  emptyPlan,
+  isReadyToLock,
+  MAX_RULES,
+  weekPlanSchema,
+  withRock,
+  type RockIndex,
+  type WeekPlan,
+  type WeekTargets,
+} from "../../core/week";
+import { Chip, TextField } from "../components/fields";
+import { Stepper } from "../components/Stepper";
+import { Wizard } from "../components/Wizard";
+import { formatDayLabel } from "../format";
+import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
+import { useWeekDocument } from "../week-sync";
+
+const answerSchema = z.object({ plan: weekPlanSchema, lastUpgrade: z.string().nullable() });
+type Answer = z.infer<typeof answerSchema>;
+
+const TAG_LABELS: Record<(typeof CONSTRAINT_TAGS)[number], string> = {
+  normal: "Normal week",
+  "heavy-work": "Heavy work or commute",
+  "travel-or-duty": "Travel or duty",
+  "late-nights": "Social or late nights",
+  deload: "Deload week",
+};
+
+const ROCK_LABELS = ["Work or study rock", "Training and fuel rock", "Personal rock"] as const;
+const ROCK_INDEXES: RockIndex[] = [0, 1, 2];
+
+export function weekLabel(weekStart: DateKey): string {
+  return `Week ${isoWeekOf(weekStart)} · ${formatDayLabel(weekStart)} to ${formatDayLabel(addDays(weekStart, 6))}`;
+}
+
+export function WeekStartScreen() {
+  const { state, doc: plan, sync, update } = useWeekDocument<Answer, WeekPlan>({
+    kind: "plan",
+    answerSchema,
+    docSchema: weekPlanSchema,
+    docOf: (answer) => answer.plan,
+    withDoc: (answer, doc) => ({ ...answer, plan: doc }),
+    offlineAnswer: (weekStart) => ({ plan: emptyPlan(weekStart), lastUpgrade: null }),
+  });
+
+  if (state.kind === "loading" || plan === null) {
+    return (
+      <p role="status" className="text-sm text-muted">
+        Loading week start…
+      </p>
+    );
+  }
+
+  const set = (changes: Partial<WeekPlan>) => {
+    update({ ...plan, ...changes });
+  };
+
+  if (plan.lockedAtUtc !== null) return <LockedWeek plan={plan} onUnlock={() => { update({ ...plan, lockedAtUtc: null }, { now: true }); }} />;
+
+  const ready = isReadyToLock(plan);
+  const { lastUpgrade } = state.answer;
+  return (
+    <Wizard
+      domain="Week start"
+      title="Plan"
+      subtitle={weekLabel(plan.weekStart)}
+      targetMin={8}
+      sync={sync}
+      notice={
+        lastUpgrade !== null && (
+          <p className="rounded-md border border-protocol/40 bg-protocol/10 px-4 py-3 text-sm">
+            <span className="font-semibold">Last week's system upgrade:</span> {lastUpgrade}
+          </p>
+        )
+      }
+      steps={[
+        {
+          title: "Reality check",
+          content: (
+            <>
+              <p className="text-sm text-muted">What will make this week harder?</p>
+              <div className="flex flex-wrap gap-2">
+                {CONSTRAINT_TAGS.map((tag) => {
+                  const on = plan.constraintTags.includes(tag);
+                  return (
+                    <Chip
+                      key={tag}
+                      label={TAG_LABELS[tag]}
+                      pressed={on}
+                      onToggle={() => {
+                        set({ constraintTags: on ? plan.constraintTags.filter((t) => t !== tag) : [...plan.constraintTags, tag] });
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <TextField
+                label="Which days are tight for training or deep work?"
+                value={plan.tightDaysNote}
+                maxLength={200}
+                onChange={(tightDaysNote) => {
+                  set({ tightDaysNote });
+                }}
+              />
+            </>
+          ),
+        },
+        {
+          title: "3 big rocks",
+          content: (
+            <>
+              <p className="text-sm text-muted">One commitment per area. Never more than 3.</p>
+              {ROCK_INDEXES.map((i) => (
+                <TextField
+                  key={i}
+                  label={ROCK_LABELS[i]}
+                  value={plan.bigRocks[i].text}
+                  maxLength={120}
+                  onChange={(text) => {
+                    update(withRock(plan, i, { text }));
+                  }}
+                />
+              ))}
+            </>
+          ),
+        },
+        { title: "If-then rules", content: <RulesStep plan={plan} set={set} /> },
+        {
+          title: "Targets",
+          content: (
+            <TargetsStep
+              targets={plan.targets}
+              onChange={(targets) => {
+                set({ targets });
+              }}
+            />
+          ),
+        },
+      ]}
+      finish={
+        <button
+          type="button"
+          className={`${PRIMARY_BUTTON} disabled:opacity-40`}
+          disabled={!ready}
+          title={ready ? undefined : "Write all 3 big rocks and finish every rule first"}
+          onClick={() => {
+            update({ ...plan, lockedAtUtc: new Date().toISOString() }, { now: true });
+          }}
+        >
+          Lock week
+        </button>
+      }
+    />
+  );
+}
+
+function RulesStep({ plan, set }: { plan: WeekPlan; set: (changes: Partial<WeekPlan>) => void }) {
+  const rules = plan.ifThenRules;
+  const setRule = (index: number, changes: Partial<WeekPlan["ifThenRules"][number]>) => {
+    set({ ifThenRules: rules.map((rule, i) => (i === index ? { ...rule, ...changes } : rule)) });
+  };
+  return (
+    <>
+      <p className="text-sm text-muted">At most {MAX_RULES}. Name the obstacle, then a fallback you can do in 2 minutes.</p>
+      {rules.map((rule, i) => (
+        <fieldset key={i} className="flex flex-col gap-3 rounded-md border border-line p-4">
+          <legend className="px-1 text-xs tracking-wide text-muted uppercase">Rule {i + 1}</legend>
+          <TextField label="Main obstacle" value={rule.obstacle} maxLength={200} onChange={(obstacle) => { setRule(i, { obstacle }); }} />
+          <TextField label="IF" placeholder="I get home exhausted after 19:30" value={rule.ifCue} maxLength={200} onChange={(ifCue) => { setRule(i, { ifCue }); }} />
+          <TextField label="THEN I will" placeholder="drink my shake and do a 30-min top-set session" value={rule.thenAction} maxLength={200} onChange={(thenAction) => { setRule(i, { thenAction }); }} />
+          <button
+            type="button"
+            className={`self-start ${SECONDARY_BUTTON}`}
+            onClick={() => {
+              set({ ifThenRules: rules.filter((_, index) => index !== i) });
+            }}
+          >
+            Remove rule {i + 1}
+          </button>
+        </fieldset>
+      ))}
+      {rules.length < MAX_RULES && (
+        <button
+          type="button"
+          className={`self-start ${SECONDARY_BUTTON}`}
+          onClick={() => {
+            set({ ifThenRules: [...rules, { obstacle: "", ifCue: "", thenAction: "" }] });
+          }}
+        >
+          Add a rule
+        </button>
+      )}
+    </>
+  );
+}
+
+function TargetsStep({ targets, onChange }: { targets: WeekTargets; onChange: (targets: WeekTargets) => void }) {
+  return (
+    <>
+      <p className="text-sm text-muted">Pre-filled from last week.</p>
+      <Stepper label="Lifting sessions" value={targets.liftingSessions} max={14} onChange={(liftingSessions) => { onChange({ ...targets, liftingSessions }); }} />
+      <Stepper label="Cardio sessions" value={targets.cardioSessions} max={14} onChange={(cardioSessions) => { onChange({ ...targets, cardioSessions }); }} />
+      <Stepper label="Deep work blocks" value={targets.deepWorkBlocks} max={50} onChange={(deepWorkBlocks) => { onChange({ ...targets, deepWorkBlocks }); }} />
+      <label className="flex items-center justify-between gap-3 text-sm">
+        Daily calories (kcal)
+        <input
+          inputMode="numeric"
+          value={targets.dailyKcal ?? ""}
+          placeholder="Not set"
+          onChange={(event) => {
+            const kcal = Number.parseInt(event.target.value, 10);
+            onChange({ ...targets, dailyKcal: Number.isNaN(kcal) ? null : kcal });
+          }}
+          className="min-h-11 w-28 rounded-md border border-line bg-bg px-3 text-right font-mono text-text tabular-nums focus-visible:outline-2 focus-visible:outline-text"
+        />
+      </label>
+    </>
+  );
+}
+
+function LockedWeek({ plan, onUnlock }: { plan: WeekPlan; onUnlock: () => void }) {
+  return (
+    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
+      <h1 className="text-base font-bold tracking-wide uppercase">
+        <span className="text-protocol">Week start</span> · Locked
+      </h1>
+      <p className="text-xs tracking-wide text-muted uppercase">{weekLabel(plan.weekStart)}</p>
+      <section aria-labelledby="rocks-heading" className={CARD}>
+        <h2 id="rocks-heading" className="text-sm font-bold tracking-wide uppercase">
+          Big rocks
+        </h2>
+        <ul className="flex flex-col gap-1 text-sm">
+          {plan.bigRocks.map((rock) => (
+            <li key={rock.area}>{rock.text}</li>
+          ))}
+        </ul>
+        {plan.ifThenRules.map((rule, i) => (
+          <p key={i} className="text-sm text-muted">
+            IF {rule.ifCue} THEN {rule.thenAction}
+          </p>
+        ))}
+      </section>
+      <button type="button" className={`self-start ${SECONDARY_BUTTON}`} onClick={onUnlock}>
+        Unlock to edit
+      </button>
+    </div>
+  );
+}

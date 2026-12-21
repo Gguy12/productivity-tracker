@@ -19,11 +19,11 @@ function toSql(value: CheckIn[keyof CheckIn]): SqlValue {
   return value;
 }
 
-function numberOrNull(value: unknown): number | null {
+export function numberOrNull(value: unknown): number | null {
   return typeof value === "number" ? value : null;
 }
 
-function booleanOrNull(value: unknown): boolean | null {
+export function booleanOrNull(value: unknown): boolean | null {
   return typeof value === "number" ? value === 1 : null;
 }
 

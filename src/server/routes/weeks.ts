@@ -1,0 +1,101 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import { addDays, isDateKey, mondayOf, type DateKey } from "../../core/dates";
+import {
+  emptyPlan,
+  emptyReview,
+  isReadyToLock,
+  scorecardFor,
+  weekPlanSchema,
+  weekReviewSchema,
+  weekToPlan,
+  weekToReview,
+} from "../../core/week";
+import type { Bindings } from "../app";
+import { loadDayLogs, loadPlan, loadPlanBefore, loadReview, savePlan, saveReview } from "../db/weeks";
+import { BAD_TIME_ZONE, ownerDay, type AppContext } from "../owner-day";
+
+// Enough days before the week for the 30-day HRV baseline.
+const BASELINE_DAYS = 30;
+
+function isMonday(weekStart: string): boolean {
+  return isDateKey(weekStart) && mondayOf(weekStart) === weekStart;
+}
+
+function badRequest(c: AppContext, message: string, issues?: z.core.$ZodIssue[]) {
+  return c.json({ error: message, ...(issues ? { issues } : {}) }, 400);
+}
+
+async function bodyOf(c: AppContext): Promise<unknown> {
+  return c.req.json().catch(() => null);
+}
+
+export function weekRoutes(now: () => Date) {
+  const routes = new Hono<{ Bindings: Bindings }>();
+
+  routes.get("/current", (c) => {
+    const today = ownerDay(c, now());
+    if (today === null) return c.json(BAD_TIME_ZONE, 500);
+    return c.json({ planWeekStart: weekToPlan(today), reviewWeekStart: weekToReview(today) });
+  });
+
+  routes.get("/:weekStart/plan", async (c) => {
+    const weekStart = c.req.param("weekStart");
+    if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
+    const previousWeek: DateKey = addDays(weekStart, -7);
+    const [stored, earlier, lastReview] = await Promise.all([
+      loadPlan(c.env.DB, weekStart),
+      loadPlanBefore(c.env.DB, weekStart),
+      loadReview(c.env.DB, previousWeek),
+    ]);
+    return c.json({
+      plan: stored ?? emptyPlan(weekStart, earlier?.targets),
+      lastUpgrade: lastReview?.nextWeekUpgrade.trim() ? lastReview.nextWeekUpgrade : null,
+    });
+  });
+
+  routes.put("/:weekStart/plan", async (c) => {
+    const weekStart = c.req.param("weekStart");
+    if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
+    const parsed = weekPlanSchema.safeParse(await bodyOf(c));
+    if (!parsed.success) return badRequest(c, "Invalid week plan", parsed.error.issues);
+    const plan = parsed.data;
+    if (plan.weekStart !== weekStart) return badRequest(c, "The plan is for a different week");
+    if (plan.lockedAtUtc !== null && !isReadyToLock(plan)) {
+      return badRequest(c, "Write all 3 big rocks and complete every if-then rule before locking the week");
+    }
+    await savePlan(c.env.DB, plan);
+    return c.json(plan);
+  });
+
+  routes.get("/:weekStart/review", async (c) => {
+    const weekStart = c.req.param("weekStart");
+    if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
+    const [plan, stored, days] = await Promise.all([
+      loadPlan(c.env.DB, weekStart),
+      loadReview(c.env.DB, weekStart),
+      loadDayLogs(c.env.DB, addDays(weekStart, -BASELINE_DAYS), addDays(weekStart, 6)),
+    ]);
+    return c.json({
+      review: stored ?? emptyReview(weekStart, plan?.ifThenRules.length ?? 0),
+      plan,
+      scorecard: scorecardFor(weekStart, days, plan),
+    });
+  });
+
+  routes.put("/:weekStart/review", async (c) => {
+    const today = ownerDay(c, now());
+    if (today === null) return c.json(BAD_TIME_ZONE, 500);
+    const weekStart = c.req.param("weekStart");
+    if (!isMonday(weekStart) || weekStart > mondayOf(today)) {
+      return badRequest(c, "Only this week or an earlier one can be reviewed");
+    }
+    const parsed = weekReviewSchema.safeParse(await bodyOf(c));
+    if (!parsed.success) return badRequest(c, "Invalid week review", parsed.error.issues);
+    if (parsed.data.weekStart !== weekStart) return badRequest(c, "The review is for a different week");
+    await saveReview(c.env.DB, parsed.data);
+    return c.json(parsed.data);
+  });
+
+  return routes;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, isDateKey, isValidTimeZone, isoWeekOf, localDateKey, weekdayOf } from "./dates";
+import { addDays, isDateKey, mondayOf, isValidTimeZone, isoWeekOf, localDateKey, weekdayOf } from "./dates";
 
 describe("localDateKey", () => {
   it("gives the owner's local day, not the UTC day", () => {
@@ -79,5 +79,16 @@ describe("isDateKey", () => {
     expect(isDateKey("2026-02-29")).toBe(false);
     expect(isDateKey("2026-13-01")).toBe(false);
     expect(isDateKey("today")).toBe(false);
+  });
+});
+
+describe("mondayOf", () => {
+  it("returns the same day for a Monday and the previous Monday for a Sunday", () => {
+    expect(mondayOf("2026-12-21")).toBe("2026-12-21");
+    expect(mondayOf("2026-12-27")).toBe("2026-12-21");
+  });
+
+  it("crosses a year end", () => {
+    expect(mondayOf("2027-01-01")).toBe("2026-12-28");
   });
 });
