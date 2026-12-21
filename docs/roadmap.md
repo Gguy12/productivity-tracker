@@ -1,17 +1,67 @@
 # Roadmap
 
-One item per session where possible. Each ends tested and usable.
+One milestone per session where possible. Each ends tested and usable. The boxes under each milestone list every part of the spec (`docs/product.md`) it must deliver, so nothing from the spec is dropped. A milestone is done when all its boxes are ticked.
+
+## Why this order
+
+- Things the owner types in (check-in, week start, week end) come before synced data, because they need no outside service and are useful from day one.
+- Each data source (LiftTrack, Garmin) comes with the tab that shows it, so its numbers can be checked on screen right away.
+- Overview's cards and charts come after both sources exist, because they combine all of them.
+- Until a source exists, its numbers show as missing, never as made up.
+
+## Milestones
 
 1. [x] **Foundation:** app skeleton, theme, demo data, commands, and tests on every PR
-2. [ ] **Connection check:** prove where the Garmin sync can run, and whether the app can connect to LiftTrack
-3. [ ] **Login and database:** owner-only access, export and delete; tables for daily check-ins, lift sets, cardio sessions, week plans and week reviews
-4. [ ] **Overview check-in:** feel-first readiness, keystone check-ins, and the 4 lead-versus-lag cards
-5. [ ] **Lifts:** LiftTrack import (connection or CSV), anchor lift strength, bulk efficiency, sets per muscle group, recent sessions
-6. [ ] **Garmin sync and Heart:** sleep, HRV, resting heart rate, runs and swims; aerobic efficiency, cardiac drift, intensity split, milestones
-7. [ ] **Calendar:** read events, add workouts after confirmation
-8. [ ] **Week start and week end:** the two guided reviews, Markdown copy, and offline use on the phone
-9. [ ] **Overview analytics:** hybrid load timeline, this week's focus, 12-week consistency map
-10. [ ] **Install and polish:** Android and iOS install, keyboard shortcuts, week-over-week history, setup guide
+2. [ ] **Connection check:** findings written (Garmin Personal API from the owner's PC; LiftTrack through its MCP server or CSV). Left: a live test with the owner's Garmin key, then record the decision in `docs/architecture.md`.
+3. [ ] **Login and database**
+   - [ ] Owner-only login; turn `DEMO_MODE` off for real installs
+   - [ ] Tables: daily logs (feel, HRV, resting HR, sleep, weight, calories, protein, morning protocol, deep work blocks), lift sets, cardio sessions, week plans, week reviews
+   - [ ] Export and delete all data
+4. [ ] **Daily check-in (Overview top strip)**
+   - [ ] Feel 1 to 5 in one tap; HRV and resting HR stay blurred until then
+   - [ ] Status badge: push, auto-regulate or rest, with the numbers behind it
+   - [ ] Keystones: morning protocol, fuel target hit, deep work blocks (done/planned), body weight input
+   - [ ] Whole check-in under 15 seconds; works offline and syncs later
+5. [ ] **Week start and week end**
+   - [ ] Shared wizard: one 720 px column, 4-step progress bar, elapsed timer with target
+   - [ ] Start 1: friction chips and a line on tight days
+   - [ ] Start 2: exactly 3 big rocks (work or study, training and fuel, personal)
+   - [ ] Start 3: at most 2 if-then rules (obstacle, if, then)
+   - [ ] Start 4: targets pre-filled from last week, then lock the week; last week's system upgrade shown on top
+   - [ ] End 1: automatic scorecard (lifts and records, muscle groups under target, Zone 2 versus harder minutes, efficiency and drift, 7-day weight and change, calorie compliance, HRV against baseline, keystone %, big rocks done). Parts whose data comes later show as missing.
+   - [ ] End 2: energy, training quality and focus 1 to 5, plus a short diagnosis
+   - [ ] End 3: keep, tweak or drop each rule; win, friction, one system upgrade
+   - [ ] End 4: save, and copy as Markdown with YAML front matter for Obsidian
+   - [ ] Both work offline on the phone and sync later
+6. [ ] **Lifts tab and LiftTrack import**
+   - [ ] Import from LiftTrack (connection, or CSV drag-and-drop); safe to repeat (date, exercise, set number)
+   - [ ] Exercise-to-muscle-group list, editable by the owner
+   - [ ] Anchor lift chart: Epley e1RM over time, filter pills, tooltip with top set (weight × reps @ RPE), PR badges, absolute or per-body-weight toggle
+   - [ ] Bulk efficiency: 7-day body weight against a combined strength index
+   - [ ] Working sets (RPE 7+) per muscle group in the last 7 days, against the owner's target bands; grey, blue, amber
+   - [ ] Recent sessions table; a row opens to every set
+   - [ ] Timeframe 4W, 12W, 6M, All
+7. [ ] **Garmin sync and Heart tab**
+   - [ ] Sync job pulls sleep, HRV, resting HR, runs and swims, including the split data drift needs; app shows data age
+   - [ ] Match activities that are in both LiftTrack and Garmin; never count one twice; flag impossible values
+   - [ ] Efficiency factor on Zone 2 runs over 25 min, dots plus 4-week trend
+   - [ ] Cardiac drift on steady runs over 30 min, 5% line, green or amber, lifting-day tag
+   - [ ] Weekly intensity split with the easy-share (80/20) badge
+   - [ ] HRV (7-day rolling, personal baseline band) and resting HR over 30 days; flag 2+ days below baseline
+   - [ ] Swim: distance, pace per 100 m, drill tags. Milestone ladder: longest run, longest swim, monthly aerobic volume
+   - [ ] Filters: sport (all, run, swim) and timeframe (4W, 12W, 6M, 1Y)
+8. [ ] **Overview cards and analytics**
+   - [ ] 4 lead-versus-lag cards (lean bulk, strength velocity, aerobic engine, deep work), each with its lead bar and a 14-day sparkline
+   - [ ] Hybrid load timeline: 14 days of hard sets and cardio load, HRV line in its band, interference dot after heavy legs plus a run
+   - [ ] This week's focus: the 3 big rocks (checkable) and the if-then rules
+   - [ ] 12-week consistency map with toggleable rows (lifts, cardio, morning protocol, calories, deep work)
+9. [ ] **Calendar:** read events, suggest workouts, add them only after the owner confirms the exact change
+10. [ ] **Install and polish**
+    - [ ] Install on Android and iOS (manifest, service worker)
+    - [ ] Keyboard shortcuts: 1 to 5 switch tabs, C opens the check-in
+    - [ ] Week-over-week history in Week end
+    - [ ] Collapsible desktop sidebar with sync status at the bottom; optional light mode
+    - [ ] Deploy to Cloudflare and a setup guide for people who clone it
 
 Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 
