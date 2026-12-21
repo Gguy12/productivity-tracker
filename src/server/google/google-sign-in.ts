@@ -7,7 +7,7 @@ const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
 
-const tokenAnswerSchema = z.object({ id_token: z.string() });
+const tokenAnswerSchema = z.object({ id_token: z.string(), refresh_token: z.string().optional() });
 const claimsSchema = z.object({
   email: z.string(),
   email_verified: z.boolean(),
@@ -16,9 +16,11 @@ const claimsSchema = z.object({
   exp: z.number(),
 });
 
-export type SignInResult = { ok: true; email: string } | { ok: false; reason: string };
+export type SignInResult = { ok: true; email: string; refreshToken: string | null } | { ok: false; reason: string };
 
-export function googleSignInUrl({ clientId, redirectUri, state }: { clientId: string; redirectUri: string; state: string }) {
+type UrlOptions = { clientId: string; redirectUri: string; state: string };
+
+export function googleSignInUrl({ clientId, redirectUri, state }: UrlOptions) {
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -26,6 +28,21 @@ export function googleSignInUrl({ clientId, redirectUri, state }: { clientId: st
     scope: "openid email",
     state,
     prompt: "select_account",
+  });
+  return `${AUTH_URL}?${params.toString()}`;
+}
+
+/** Asks for extra scopes with offline access, so Google returns a refresh token the server can keep. */
+export function googleConsentUrl({ clientId, redirectUri, state, scopes }: UrlOptions & { scopes: string[] }) {
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: ["openid", "email", ...scopes].join(" "),
+    state,
+    access_type: "offline",
+    // Without "consent" Google sends a refresh token only the first time.
+    prompt: "consent select_account",
   });
   return `${AUTH_URL}?${params.toString()}`;
 }
@@ -74,5 +91,5 @@ export async function signedInEmailFromCode(options: ExchangeOptions): Promise<S
   if (!ISSUERS.has(iss)) return { ok: false, reason: "wrong issuer" };
   if (exp <= options.nowSec) return { ok: false, reason: "expired" };
   if (!email_verified) return { ok: false, reason: "unverified email" };
-  return { ok: true, email };
+  return { ok: true, email, refreshToken: answer.data.refresh_token ?? null };
 }

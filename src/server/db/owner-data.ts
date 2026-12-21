@@ -25,6 +25,9 @@ export async function exportOwnerData(db: SqlDatabase, now: Date): Promise<Owner
   return { exportedAtUtc: now.toISOString(), tables: tables as OwnerDataExport["tables"] };
 }
 
+// Credentials are deleted with everything else but never exported, so an export file holds no key to the owner's accounts.
+const CREDENTIAL_TABLES = ["calendar_link"] as const;
+
 export async function deleteOwnerData(db: SqlDatabase): Promise<void> {
-  await db.batch(OWNER_DATA_TABLES.map((table) => db.prepare(`DELETE FROM ${table}`)));
+  await db.batch([...OWNER_DATA_TABLES, ...CREDENTIAL_TABLES].map((table) => db.prepare(`DELETE FROM ${table}`)));
 }

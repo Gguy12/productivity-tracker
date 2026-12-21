@@ -13,6 +13,7 @@ import {
 } from "../../core/week";
 import { Chip, TextField } from "../components/fields";
 import { Stepper } from "../components/Stepper";
+import { CalendarCard } from "./CalendarCard";
 import { Wizard } from "../components/Wizard";
 import { formatDayLabel } from "../format";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
@@ -246,6 +247,7 @@ function LockedWeek({ plan, onUnlock }: { plan: WeekPlan; onUnlock: () => void }
       <button type="button" className={`self-start ${SECONDARY_BUTTON}`} onClick={onUnlock}>
         Unlock to edit
       </button>
+      <CalendarCard />
     </div>
   );
 }

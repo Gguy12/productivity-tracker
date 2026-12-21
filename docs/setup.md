@@ -11,7 +11,18 @@ Only one Google account, `OWNER_EMAIL`, can open the app. The app asks Google fo
 3. Go to **Clients → Create client**. Type: **Web application**. Under **Authorized redirect URIs** add `https://<your app's address>/api/v1/auth/google/callback`.
 4. Copy the client ID and client secret.
 
-Sign-in only asks for the email address, so Google needs no review for it. The Calendar milestone will ask for more later.
+Sign-in only asks for the email address, so Google needs no review for it.
+
+## Google Calendar (optional)
+
+The Week start tab can suggest workout times around your events and add one to your main calendar after you confirm that exact event. It uses the same Google client:
+
+1. In Google Cloud, **APIs & Services → Library**: enable the **Google Calendar API**.
+2. In **Data access** (scopes), add `https://www.googleapis.com/auth/calendar.events.owned` (see, add and change events in calendars you own).
+3. In the client from step 3 above, add a second redirect URI: `https://<your app's address>/api/v1/auth/google/calendar/callback`.
+4. In the app, lock this week's plan, then press **Connect Google Calendar**.
+
+While the Google project is in "Testing", Google ends the calendar link after 7 days; the app then asks you to connect again. Publishing the app to "In production" removes that limit, but this scope is sensitive, so Google shows an "unverified app" warning you can click through for your own account. The refresh token is stored sealed with a key from `SESSION_SECRET`; changing that secret means connecting again. **Disconnect calendar** and **Delete all data** both revoke the app's access at Google.
 
 ## Secrets
 

@@ -3,11 +3,11 @@ import { createSessionToken } from "../auth/session";
 import { fakeTokenEndpoint } from "../google/fake-google";
 import { createTestDatabase } from "./test-database";
 
-const SESSION_SECRET = "test-session-secret-at-least-32-chars";
+export const SESSION_SECRET = "test-session-secret-at-least-32-chars";
 
 /** An app with a fixed clock, a fresh database and a signed-in owner, for API tests. */
-export function testApp(now: Date, overrides: Partial<Bindings> = {}) {
-  const app = createApp({ now: () => now, fetch: fakeTokenEndpoint({}) });
+export function testApp(now: Date, overrides: Partial<Bindings> = {}, fetcher: typeof fetch = fakeTokenEndpoint({})) {
+  const app = createApp({ now: () => now, fetch: fetcher });
   const env: Bindings = {
     DEMO_MODE: "false",
     OWNER_TIME_ZONE: "UTC",
@@ -29,6 +29,8 @@ export function testApp(now: Date, overrides: Partial<Bindings> = {}) {
       app.request(path, await signedIn({ method: "PUT", body: JSON.stringify(body) }), env),
     post: async (path: string, body: string, contentType: string) =>
       app.request(path, await signedIn({ method: "POST", body }, contentType), env),
+    delete: async (path: string, body?: unknown) =>
+      app.request(path, await signedIn({ method: "DELETE", ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env),
     anonymous: (path: string, init: RequestInit = {}) => app.request(path, init, env),
   };
 }
