@@ -1,6 +1,9 @@
 import { bindings, defineConfig } from "cf/config";
 
-export default defineConfig({
+// A fixed id for the local development database, so the `db:migrate:local` script in package.json (same id) and `npm run dev` share it.
+const LOCAL_DATABASE_ID = "00000000-0000-4000-8000-000000000001";
+
+export default defineConfig(({ mode }) => ({
   worker: {
     name: "productivity-tracker",
     compatibilityDate: "2026-12-01",
@@ -10,9 +13,14 @@ export default defineConfig({
       runWorkerFirst: ["/api/*"],
     },
     env: {
-      // Demo mode serves made-up data without login. Turned off in milestone 3, once login exists.
-      DEMO_MODE: bindings.text("true"),
+      // `npm run dev` serves made-up data without login. Built and deployed apps always need sign-in.
+      DEMO_MODE: bindings.text(mode === "development" ? "true" : "false"),
       OWNER_TIME_ZONE: bindings.text("UTC"),
+      DB: bindings.d1(mode === "development" ? { id: LOCAL_DATABASE_ID } : { name: "productivity-tracker" }),
+      OWNER_EMAIL: bindings.secret(),
+      GOOGLE_CLIENT_ID: bindings.secret(),
+      GOOGLE_CLIENT_SECRET: bindings.secret(),
+      SESSION_SECRET: bindings.secret(),
     },
   },
-});
+}));
