@@ -1,0 +1,45 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+client_secret*.json
+credentials.json
+token.json
+garmin_tokens.json
+.garminconnect*
+
+# Personal data
+/data/
+*.fit
+*.tcx
+*.gpx
+*.sqlite
+*.sqlite3
+*.db
+
+# Dependencies and builds
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+dist/
+build/
+.next/
+.expo/
+.gradle/
+.dart_tool/
+coverage/
+*.log
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
