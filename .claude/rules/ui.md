@@ -7,7 +7,7 @@ paths:
 
 Look: dark and sporty. Calm background, bold numbers, one bright accent.
 
-- **One question per screen.** The answer is the largest thing on it. Details come after a tap.
+- **Every chart answers one decision.** Dense is fine, clutter is not. The most important number in a card is the largest thing in it. Details come after a tap.
 - **Phone first.** Design at 360 px wide, then check 768 and 1280. Main actions sit within thumb reach.
 - **Tokens only.** Colors, spacing, type sizes and corners come from the theme file. No one-off values in components.
 - **Color has meaning.** Accent marks the main action or current item. Good, warning and bad colors are only for status, always with text or an icon.
