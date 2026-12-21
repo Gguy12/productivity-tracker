@@ -8,8 +8,8 @@ import { CARD, SECONDARY_BUTTON } from "../styles";
 const LABELS: Record<ReminderKind, string> = {
   "weigh-in": "Weigh in, every day",
   "missed-workout": "A missed workout, the next morning",
-  "week-end": "Week end, Friday",
-  "week-start": "Week start, Sunday",
+  "week-end": "Wrap-Up, Friday afternoon",
+  "week-start": "Kickoff, Saturday evening",
 };
 
 const at = (kind: ReminderKind) => `${String(REMINDER_TIMES[kind].hour).padStart(2, "0")}:00`;

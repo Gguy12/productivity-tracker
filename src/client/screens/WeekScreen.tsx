@@ -2,9 +2,10 @@ import { WEEK_END_HASH, WEEK_START_HASH } from "../tabs";
 import { WeekEndScreen } from "./WeekEndScreen";
 import { WeekStartScreen } from "./WeekStartScreen";
 
-/** The two weekly questionnaires, one at a time. Week end opens from its own address, Week start otherwise. */
+/** The two weekly questionnaires, one at a time. Wrap-Up opens from its own address, Kickoff otherwise. */
 export function WeekScreen({ hash }: { hash: string }) {
-  const showEnd = hash === WEEK_END_HASH;
+  // "#end" is the address from before the rename.
+  const showEnd = hash === WEEK_END_HASH || hash === "#end";
   const link = (href: string, label: string, current: boolean) => (
     <a
       href={href}
@@ -19,8 +20,8 @@ export function WeekScreen({ hash }: { hash: string }) {
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Week" className="flex gap-1 rounded-md border border-line bg-surface p-1">
-        {link(WEEK_START_HASH, "Week start", !showEnd)}
-        {link(WEEK_END_HASH, "Week end", showEnd)}
+        {link(WEEK_START_HASH, "Kickoff", !showEnd)}
+        {link(WEEK_END_HASH, "Wrap-Up", showEnd)}
       </nav>
       {showEnd ? <WeekEndScreen /> : <WeekStartScreen />}
     </div>

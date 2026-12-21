@@ -18,7 +18,7 @@ const plan: WeekPlan = {
 };
 const scorecard = scorecardFor(
   "2026-12-21",
-  [{ date: "2026-12-22", morningProtocolDone: true, fuelTargetHit: true, deepWorkBlocks: 3, bodyweightKg: 70.2, hrvMs: null }],
+  [{ date: "2026-12-22", deepWorkBlocks: 3, bodyweightKg: 70.2, hrvMs: null }],
   plan,
 );
 
@@ -48,7 +48,8 @@ describe("WeekEndScreen", () => {
     serve();
     render(<WeekEndScreen />);
     expect(await screen.findByText("70.2 kg")).toBeInTheDocument();
-    expect(screen.getByText("1/7 days")).toBeInTheDocument();
+    expect(screen.queryByText("Morning protocol")).not.toBeInTheDocument();
+    expect(screen.queryByText("Fuel target")).not.toBeInTheDocument();
     expect(screen.getByText("2/3")).toBeInTheDocument();
     expect(screen.getByText("4/5")).toBeInTheDocument();
     expect(screen.getByText("6.4 h (6 nights)")).toBeInTheDocument();

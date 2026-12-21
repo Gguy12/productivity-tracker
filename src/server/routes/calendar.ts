@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { suggestWorkouts, suggestionSchema, zonedTimeToUtc } from "../../core/calendar";
 import type { CalendarWeek } from "../../core/calendar-view";
-import { addDays, mondayOf } from "../../core/dates";
+import { addDays, weekStartOf } from "../../core/dates";
 import { STARTER_TARGETS } from "../../core/week";
 import type { Bindings } from "../app";
 import { toBase64Url } from "../auth/encoding";
@@ -71,7 +71,7 @@ export function calendarRoutes({ now, fetch: fetcher }: { now: () => Date; fetch
     const code = c.req.query("code");
     if (!expectedState || c.req.query("state") !== expectedState || !code) {
       console.warn("Calendar link refused: missing or mismatched state");
-      return c.redirect("/?calendar=failed#start", 302);
+      return c.redirect("/?calendar=failed#kickoff", 302);
     }
     const result = await signedInEmailFromCode({
       fetch: fetcher,
@@ -83,10 +83,10 @@ export function calendarRoutes({ now, fetch: fetcher }: { now: () => Date; fetch
     });
     if (!result.ok || result.email.toLowerCase() !== settings.ownerEmail.toLowerCase() || result.refreshToken === null) {
       console.warn(`Calendar link refused: ${result.ok ? "wrong account or no refresh token" : result.reason}`);
-      return c.redirect("/?calendar=failed#start", 302);
+      return c.redirect("/?calendar=failed#kickoff", 302);
     }
     await saveCalendarLink(c.env.DB, await seal(settings.sessionSecret, result.refreshToken), now());
-    return c.redirect("/#start", 302);
+    return c.redirect("/#kickoff", 302);
   });
 
   routes.get("/calendar/week", async (c) => {
@@ -99,15 +99,15 @@ export function calendarRoutes({ now, fetch: fetcher }: { now: () => Date; fetch
       console.warn(`Calendar unavailable: ${token.detail}`);
       return c.json({ status: token.problem } satisfies CalendarWeek);
     }
-    const monday = mondayOf(today);
-    const sunday = addDays(monday, 6);
+    const weekStart = weekStartOf(today);
+    const weekEnd = addDays(weekStart, 6);
     const fromUtc = instant.toISOString();
-    const toUtc = zonedTimeToUtc(addDays(sunday, 1), 0, c.env.OWNER_TIME_ZONE).toISOString();
+    const toUtc = zonedTimeToUtc(addDays(weekEnd, 1), 0, c.env.OWNER_TIME_ZONE).toISOString();
     const [events, sets, sessions, plan] = await Promise.all([
       listEvents(fetcher, token.value, fromUtc, toUtc),
-      loadSets(c.env.DB, monday),
+      loadSets(c.env.DB, weekStart),
       loadCardioSessions(c.env.DB),
-      loadPlan(c.env.DB, monday),
+      loadPlan(c.env.DB, weekStart),
     ]);
     if (!events.ok) {
       console.warn(`Calendar unavailable: ${events.detail}`);

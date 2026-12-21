@@ -14,8 +14,6 @@ import {
 
 const day = (date: string, fields: Partial<DayLog> = {}): DayLog => ({
   date,
-  morningProtocolDone: null,
-  fuelTargetHit: null,
   deepWorkBlocks: null,
   bodyweightKg: null,
   hrvMs: null,
@@ -30,22 +28,22 @@ const plan: WeekPlan = {
     { area: "personal", text: "Call family", done: true },
   ],
   ifThenRules: [{ obstacle: "Late train", ifCue: "I get home after 19:30", thenAction: "do a 30 min top-set session" }],
-  targets: { liftingSessions: 4, cardioSessions: 2, dailyKcal: null, deepWorkBlocks: 10 },
+  targets: { liftingSessions: 4, cardioSessions: 2, deepWorkBlocks: 10 },
   lockedAtUtc: "2026-12-20T18:00:00.000Z",
 };
 
 describe("which week to plan and review", () => {
-  it("plans the coming week from Saturday on, and this week on weekdays", () => {
-    expect(weekToPlan("2026-12-26")).toBe("2026-12-28"); // Saturday
-    expect(weekToPlan("2026-12-27")).toBe("2026-12-28"); // Sunday
-    expect(weekToPlan("2026-12-21")).toBe("2026-12-21"); // Monday
-    expect(weekToPlan("2026-12-25")).toBe("2026-12-21"); // Friday
+  it("plans the coming week from Friday on, and this week from Sunday to Thursday", () => {
+    expect(weekToPlan("2026-12-25")).toBe("2026-12-27"); // Friday
+    expect(weekToPlan("2026-12-26")).toBe("2026-12-27"); // Saturday
+    expect(weekToPlan("2026-12-20")).toBe("2026-12-20"); // Sunday
+    expect(weekToPlan("2026-12-24")).toBe("2026-12-20"); // Thursday
   });
 
-  it("reviews last week on Monday, and this week on other days", () => {
-    expect(weekToReview("2026-12-21")).toBe("2026-12-14");
-    expect(weekToReview("2026-12-25")).toBe("2026-12-21");
-    expect(weekToReview("2026-12-27")).toBe("2026-12-21");
+  it("reviews last week on Sunday, and this week on other days", () => {
+    expect(weekToReview("2026-12-27")).toBe("2026-12-20"); // Sunday
+    expect(weekToReview("2026-12-25")).toBe("2026-12-20"); // Friday
+    expect(weekToReview("2026-12-26")).toBe("2026-12-20"); // Saturday
   });
 });
 
@@ -72,15 +70,9 @@ describe("withRock", () => {
 describe("scorecardFor", () => {
   const thisWeek = ["21", "22", "23", "24", "25", "26", "27"].map((d) => `2026-12-${d}`);
 
-  it("counts keystones over the 7 days", () => {
-    const days = thisWeek.map((date, i) =>
-      day(date, { morningProtocolDone: i < 5, fuelTargetHit: i < 3 ? true : i < 6 ? false : null, deepWorkBlocks: 2 }),
-    );
-    const card = scorecardFor("2026-12-21", days, plan);
-    expect(card.morningProtocolDays).toBe(5);
-    expect(card.fuelTargetDays).toEqual({ hit: 3, logged: 6 });
-    expect(card.deepWorkBlocks).toEqual({ done: 14, target: 10 });
-    expect(card.keystonePct).toBe(57); // (5 + 3) of 14
+  it("adds up deep work blocks over the 7 days against the target", () => {
+    const days = thisWeek.map((date) => day(date, { deepWorkBlocks: 2 }));
+    expect(scorecardFor("2026-12-21", days, plan).deepWorkBlocks).toEqual({ done: 14, target: 10 });
   });
 
   it("uses the 7-day median weight and its change from the week before", () => {
@@ -110,10 +102,7 @@ describe("scorecardFor", () => {
   it("shows everything as missing when there is no data", () => {
     const card = scorecardFor("2026-12-21", [], null);
     expect(card).toEqual({
-      morningProtocolDays: 0,
-      fuelTargetDays: { hit: 0, logged: 0 },
       deepWorkBlocks: { done: 0, target: null },
-      keystonePct: null,
       weightMedianKg: null,
       weightChangeKg: null,
       hrvAvgMs: null,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, isoWeekOf, mondayOf, weekdayOf, WEEKDAYS, type DateKey } from "./dates";
+import { addDays, isoWeekOf, weekStartOf, weekdayOf, WEEKDAYS, type DateKey } from "./dates";
 import { percentChange } from "./readiness";
 
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -27,7 +27,6 @@ const ifThenRuleSchema = z.object({
 export const weekTargetsSchema = z.object({
   liftingSessions: z.number().int().min(0).max(14),
   cardioSessions: z.number().int().min(0).max(14),
-  dailyKcal: z.number().int().min(1000).max(8000).nullable(),
   deepWorkBlocks: z.number().int().min(0).max(50),
 });
 
@@ -74,10 +73,7 @@ export const weekReviewSchema = z.object({
 });
 
 export const scorecardSchema = z.object({
-  morningProtocolDays: z.number(),
-  fuelTargetDays: z.object({ hit: z.number(), logged: z.number() }),
   deepWorkBlocks: z.object({ done: z.number(), target: z.number().nullable() }),
-  keystonePct: z.number().nullable(),
   weightMedianKg: z.number().nullable(),
   weightChangeKg: z.number().nullable(),
   hrvAvgMs: z.number().nullable(),
@@ -107,15 +103,13 @@ export type WeekReview = z.infer<typeof weekReviewSchema>;
 export type Scorecard = z.infer<typeof scorecardSchema>;
 export type DayLog = {
   date: DateKey;
-  morningProtocolDone: boolean | null;
-  fuelTargetHit: boolean | null;
   deepWorkBlocks: number | null;
   bodyweightKg: number | null;
   hrvMs: number | null;
 };
 
 // Neutral starting targets for a first week. Later weeks start from the previous week's.
-export const STARTER_TARGETS: WeekTargets = { liftingSessions: 3, cardioSessions: 2, dailyKcal: null, deepWorkBlocks: 5 };
+export const STARTER_TARGETS: WeekTargets = { liftingSessions: 3, cardioSessions: 2, deepWorkBlocks: 5 };
 
 export function emptyPlan(weekStart: DateKey, targets: WeekTargets = STARTER_TARGETS): WeekPlan {
   return {
@@ -163,15 +157,15 @@ export function emptyReview(weekStart: DateKey, ruleCount: number): WeekReview {
   };
 }
 
-/** Week start is done on Sunday evening or Monday: from Saturday on, plan the coming week. */
+/** Kickoff is done at the weekend before a Sunday-start week: from Friday on, plan the coming week. */
 export function weekToPlan(today: DateKey): DateKey {
   const weekday = weekdayOf(today);
-  return weekday === "saturday" || weekday === "sunday" ? addDays(mondayOf(today), 7) : mondayOf(today);
+  return weekday === "friday" || weekday === "saturday" ? addDays(weekStartOf(today), 7) : weekStartOf(today);
 }
 
-/** Week end is done on Friday or Saturday; on Monday the week just ended is still open for review. */
+/** Wrap-Up is done on Friday or Saturday; on Sunday the week just ended is still open for review. */
 export function weekToReview(today: DateKey): DateKey {
-  return weekdayOf(today) === "monday" ? addDays(today, -7) : mondayOf(today);
+  return weekdayOf(today) === "sunday" ? addDays(today, -7) : weekStartOf(today);
 }
 
 export function isReadyToLock(plan: WeekPlan): boolean {
@@ -199,7 +193,6 @@ const numbers = (values: (number | null)[]) => values.filter((value): value is n
 
 const MIN_HRV_READINGS_WEEK = 3;
 const MIN_HRV_READINGS_BASELINE = 10;
-const KEYSTONES_PER_DAY = 2; // morning protocol and fuel target
 
 /** The week end scorecard, worked out only from stored data. Anything without data stays null. */
 export function scorecardFor(weekStart: DateKey, days: DayLog[], plan: WeekPlan | null): Scorecard {
@@ -208,22 +201,14 @@ export function scorecardFor(weekStart: DateKey, days: DayLog[], plan: WeekPlan 
   const weekBefore = days.filter((d) => d.date >= addDays(weekStart, -7) && d.date < weekStart);
   const baselineDays = days.filter((d) => d.date >= addDays(weekStart, -30) && d.date < weekStart);
 
-  const morningProtocolDays = inWeek.filter((d) => d.morningProtocolDone === true).length;
-  const fuelHit = inWeek.filter((d) => d.fuelTargetHit === true).length;
-  const fuelLogged = inWeek.filter((d) => d.fuelTargetHit !== null).length;
-  const anyKeystoneLogged = inWeek.some((d) => d.morningProtocolDone !== null || d.fuelTargetHit !== null);
-
   const weightMedianKg = median(numbers(inWeek.map((d) => d.bodyweightKg)));
   const previousMedianKg = median(numbers(weekBefore.map((d) => d.bodyweightKg)));
 
   return {
-    morningProtocolDays,
-    fuelTargetDays: { hit: fuelHit, logged: fuelLogged },
     deepWorkBlocks: {
       done: numbers(inWeek.map((d) => d.deepWorkBlocks)).reduce((sum, blocks) => sum + blocks, 0),
       target: plan?.targets.deepWorkBlocks ?? null,
     },
-    keystonePct: anyKeystoneLogged ? Math.round(((morningProtocolDays + fuelHit) / (7 * KEYSTONES_PER_DAY)) * 100) : null,
     weightMedianKg: weightMedianKg === null ? null : roundTo(weightMedianKg, 1),
     weightChangeKg:
       weightMedianKg === null || previousMedianKg === null ? null : roundTo(weightMedianKg - previousMedianKg, 1),
@@ -245,8 +230,9 @@ function yamlNumber(value: number | null): string {
 /** The review as Markdown for a notes app. Free text stays out of the YAML front matter, so it can't break it. */
 export function weekReviewMarkdown(review: WeekReview, plan: WeekPlan | null, card: Scorecard): string {
   const { weekStart } = review;
-  const week = isoWeekOf(weekStart);
-  const isoYear = addDays(weekStart, 3).slice(0, 4); // the week's Thursday decides its year
+  // Weeks start on Sunday, so Monday's ISO week names it, and its Thursday decides the year.
+  const week = isoWeekOf(addDays(weekStart, 1));
+  const isoYear = addDays(weekStart, 4).slice(0, 4);
   const hrvChangePct =
     card.hrvAvgMs !== null && card.hrvBaselineMs !== null ? Math.round(percentChange(card.hrvAvgMs, card.hrvBaselineMs)) : null;
   const frontMatter = [
@@ -261,7 +247,6 @@ export function weekReviewMarkdown(review: WeekReview, plan: WeekPlan | null, ca
     `weight_change_kg: ${yamlNumber(card.weightChangeKg)}`,
     `hrv_avg_ms: ${yamlNumber(card.hrvAvgMs === null ? null : Math.round(card.hrvAvgMs))}`,
     `hrv_vs_baseline_pct: ${yamlNumber(hrvChangePct)}`,
-    `keystones_pct: ${yamlNumber(card.keystonePct)}`,
     `deep_work_blocks: ${card.deepWorkBlocks.done}`,
     `big_rocks_done: ${yamlNumber(card.bigRocks?.done ?? null)}`,
     "---",

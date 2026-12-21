@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { addDays, isDateKey, mondayOf, type DateKey } from "../../core/dates";
+import { addDays, isDateKey, weekStartOf, type DateKey } from "../../core/dates";
 import {
   emptyPlan,
   emptyReview,
@@ -25,8 +25,8 @@ const HISTORY_WEEKS = 8;
 // Weeks looked back on for the workout suggestion and for miss reasons that keep coming back.
 const COACH_WEEKS = 8;
 
-function isMonday(weekStart: string): boolean {
-  return isDateKey(weekStart) && mondayOf(weekStart) === weekStart;
+function isWeekStart(weekStart: string): boolean {
+  return isDateKey(weekStart) && weekStartOf(weekStart) === weekStart;
 }
 
 function badRequest(c: AppContext, message: string, issues?: z.core.$ZodIssue[]) {
@@ -56,7 +56,7 @@ export function weekRoutes(now: () => Date) {
 
   routes.get("/:weekStart/plan", async (c) => {
     const weekStart = c.req.param("weekStart");
-    if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
+    if (!isWeekStart(weekStart)) return badRequest(c, "The week must start on a Sunday, as YYYY-MM-DD");
     const previousWeek: DateKey = addDays(weekStart, -7);
     const today = ownerDay(c, now());
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
@@ -87,7 +87,7 @@ export function weekRoutes(now: () => Date) {
 
   routes.put("/:weekStart/plan", async (c) => {
     const weekStart = c.req.param("weekStart");
-    if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
+    if (!isWeekStart(weekStart)) return badRequest(c, "The week must start on a Sunday, as YYYY-MM-DD");
     const parsed = weekPlanSchema.safeParse(await bodyOf(c));
     if (!parsed.success) return badRequest(c, "Invalid week plan", parsed.error.issues);
     const plan = parsed.data;
@@ -103,7 +103,7 @@ export function weekRoutes(now: () => Date) {
   routes.get("/history", async (c) => {
     const today = ownerDay(c, now());
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
-    const lastWeek = addDays(mondayOf(today), -7);
+    const lastWeek = addDays(weekStartOf(today), -7);
     const firstWeek = addDays(lastWeek, -7 * (HISTORY_WEEKS - 1));
     const days = await loadDayLogs(c.env.DB, addDays(firstWeek, -BASELINE_DAYS), addDays(lastWeek, 6));
     const weekStarts = Array.from({ length: HISTORY_WEEKS }, (_, i) => addDays(lastWeek, -7 * i));
@@ -129,7 +129,7 @@ export function weekRoutes(now: () => Date) {
 
   routes.get("/:weekStart/review", async (c) => {
     const weekStart = c.req.param("weekStart");
-    if (!isMonday(weekStart)) return badRequest(c, "The week must start on a Monday, as YYYY-MM-DD");
+    if (!isWeekStart(weekStart)) return badRequest(c, "The week must start on a Sunday, as YYYY-MM-DD");
     const today = ownerDay(c, now());
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
     const [plan, stored, days, inputs, sleep] = await Promise.all([
@@ -155,7 +155,7 @@ export function weekRoutes(now: () => Date) {
     const today = ownerDay(c, now());
     if (today === null) return c.json(BAD_TIME_ZONE, 500);
     const weekStart = c.req.param("weekStart");
-    if (!isMonday(weekStart) || weekStart > mondayOf(today)) {
+    if (!isWeekStart(weekStart) || weekStart > weekStartOf(today)) {
       return badRequest(c, "Only this week or an earlier one can be reviewed");
     }
     const parsed = weekReviewSchema.safeParse(await bodyOf(c));

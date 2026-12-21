@@ -16,12 +16,12 @@ export const TABS: readonly Tab[] = [
 
 /** Opens Home with the check-in focused. */
 export const CHECKIN_HASH = "#checkin";
-/** Week start and Week end are two parts of the Week tab, each with its own address. */
-export const WEEK_START_HASH = "#start";
-export const WEEK_END_HASH = "#end";
+/** Kickoff and Wrap-Up are two parts of the Week tab, each with its own address. */
+export const WEEK_START_HASH = "#kickoff";
+export const WEEK_END_HASH = "#wrapup";
 
 // Addresses from before the 3-tab layout still open the tab that now holds their screen.
-const ALIASES: Record<string, TabId> = { checkin: "home", overview: "home", lifts: "trends", heart: "trends", start: "week", end: "week" };
+const ALIASES: Record<string, TabId> = { checkin: "home", overview: "home", lifts: "trends", heart: "trends", start: "week", end: "week", kickoff: "week", wrapup: "week" };
 
 export function tabFromHash(hash: string): Tab {
   const name = hash.replace(/^#/, "");

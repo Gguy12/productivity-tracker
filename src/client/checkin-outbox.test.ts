@@ -9,8 +9,8 @@ afterEach(() => {
 describe("check-in outbox", () => {
   it("merges changes for the same day", () => {
     queuePatch("2026-12-21", { feel: 3 });
-    queuePatch("2026-12-21", { feel: 4, morningProtocolDone: true });
-    expect(pendingPatches()).toEqual({ "2026-12-21": { feel: 4, morningProtocolDone: true } });
+    queuePatch("2026-12-21", { feel: 4, bodyweightKg: 70.2 });
+    expect(pendingPatches()).toEqual({ "2026-12-21": { feel: 4, bodyweightKg: 70.2 } });
   });
 
   it("survives a reload because it is kept on the device", () => {

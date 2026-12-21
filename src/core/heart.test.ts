@@ -111,15 +111,15 @@ describe("efficiencyTrend", () => {
 });
 
 describe("weeklyIntensity", () => {
-  it("adds easy, middle and hard minutes per Monday week and gives the easy share", () => {
+  it("adds easy, middle and hard minutes per Sunday-to-Saturday week and gives the easy share", () => {
     const weeks = weeklyIntensity([
       run({ date: "2026-11-30", zone12Sec: 3600, zone3Sec: 600, zone45Sec: 300 }),
       run({ activityId: "2", date: "2026-12-02", zone12Sec: 1800, zone3Sec: 0, zone45Sec: 0 }),
       run({ activityId: "3", date: "2026-12-07", zone12Sec: 600, zone3Sec: 600, zone45Sec: 600 }),
     ]);
     expect(weeks).toEqual([
-      { weekStart: "2026-11-30", easyMin: 90, middleMin: 10, hardMin: 5, easySharePct: 85.7 },
-      { weekStart: "2026-12-07", easyMin: 10, middleMin: 10, hardMin: 10, easySharePct: 33.3 },
+      { weekStart: "2026-11-29", easyMin: 90, middleMin: 10, hardMin: 5, easySharePct: 85.7 },
+      { weekStart: "2026-12-06", easyMin: 10, middleMin: 10, hardMin: 10, easySharePct: 33.3 },
     ]);
   });
   it("skips sessions without zone data", () => {

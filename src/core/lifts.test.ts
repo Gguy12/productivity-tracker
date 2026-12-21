@@ -139,8 +139,8 @@ describe("bulkEfficiency", () => {
       { date: "2026-12-08", bodyweightKg: 70.7 },
     ];
     expect(bulkEfficiency(sets, ["Squat"], weights)).toEqual([
-      { weekStart: "2026-11-30", strengthIndex: 100, bodyweightIndex: 100 },
-      { weekStart: "2026-12-07", strengthIndex: 110, bodyweightIndex: 101 },
+      { weekStart: "2026-11-29", strengthIndex: 100, bodyweightIndex: 100 },
+      { weekStart: "2026-12-06", strengthIndex: 110, bodyweightIndex: 101 },
     ]);
   });
 

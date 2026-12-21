@@ -31,16 +31,18 @@ describe("dueReminders", () => {
     });
   });
 
-  it("asks for Week end on Friday afternoon only, until it is saved", () => {
+  it("asks for Wrap-Up on Friday afternoon only, until it is saved", () => {
     const state = { ...NOTHING_DONE, weighedInToday: true };
     expect(kinds(dueReminders({ date: "2026-12-25", hour: 14 }, DEFAULT_REMINDER_SETTINGS, [], state))).toEqual(["week-end"]);
     expect(kinds(dueReminders({ date: "2026-12-24", hour: 14 }, DEFAULT_REMINDER_SETTINGS, [], state))).toEqual([]);
     expect(dueReminders({ date: "2026-12-25", hour: 14 }, DEFAULT_REMINDER_SETTINGS, [], { ...state, weekReviewed: true })).toEqual([]);
   });
 
-  it("asks for Week start on Sunday evening until next week is locked", () => {
+  it("asks for Kickoff on Saturday evening, before the Sunday the week starts, until next week is locked", () => {
     const state = { ...NOTHING_DONE, weighedInToday: true };
-    expect(kinds(dueReminders({ date: "2026-12-27", hour: 18 }, DEFAULT_REMINDER_SETTINGS, [], state))).toEqual(["week-start"]);
-    expect(dueReminders({ date: "2026-12-27", hour: 18 }, DEFAULT_REMINDER_SETTINGS, [], { ...state, nextWeekLocked: true })).toEqual([]);
+    expect(kinds(dueReminders({ date: "2026-12-26", hour: 20 }, DEFAULT_REMINDER_SETTINGS, [], state))).toEqual(["week-start"]);
+    expect(kinds(dueReminders({ date: "2026-12-26", hour: 19 }, DEFAULT_REMINDER_SETTINGS, [], state))).toEqual([]);
+    expect(kinds(dueReminders({ date: "2026-12-27", hour: 20 }, DEFAULT_REMINDER_SETTINGS, [], state))).toEqual([]);
+    expect(dueReminders({ date: "2026-12-26", hour: 20 }, DEFAULT_REMINDER_SETTINGS, [], { ...state, nextWeekLocked: true })).toEqual([]);
   });
 });

@@ -11,7 +11,6 @@ const signedKg = (n: number | null) => (n === null ? dash : `${n > 0 ? "+" : n <
 function hasData({ scores, scorecard: card }: WeekHistoryEntry): boolean {
   return (
     scores !== null ||
-    card.keystonePct !== null ||
     card.deepWorkBlocks.done > 0 ||
     card.bigRocks !== null ||
     card.weightMedianKg !== null
@@ -32,7 +31,6 @@ function HistoryRow({ week }: { week: WeekHistoryEntry }) {
           <span className="font-sans text-muted">No debrief</span>
         )}
       </td>
-      <td className="py-2 pl-2 text-right">{value(card.keystonePct, "%")}</td>
       <td className="py-2 pl-2 text-right">
         {card.deepWorkBlocks.done}
         {card.deepWorkBlocks.target !== null && ` / ${card.deepWorkBlocks.target}`}
@@ -71,7 +69,6 @@ export function WeekHistory() {
                     E / T / F
                   </abbr>
                 </th>
-                <th className="py-2 pl-2 text-right font-normal">Keystones</th>
                 <th className="py-2 pl-2 text-right font-normal">Deep work</th>
                 <th className="py-2 pl-2 text-right font-normal">Rocks</th>
                 <th className="py-2 pl-2 text-right font-normal">Weight</th>

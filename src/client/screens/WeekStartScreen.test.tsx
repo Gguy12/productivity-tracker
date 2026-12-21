@@ -54,7 +54,7 @@ describe("WeekStartScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await userEvent.type(screen.getByLabelText("Work or study rock"), "Ship the week planner");
-    await userEvent.type(screen.getByLabelText("Training and fuel rock"), "All lifts");
+    await userEvent.type(screen.getByLabelText("Training rock"), "All lifts");
     await userEvent.type(screen.getByLabelText("Personal rock"), "Read 2 chapters");
     await goToStep("Targets");
     await userEvent.click(screen.getByRole("button", { name: "Lock week" }));

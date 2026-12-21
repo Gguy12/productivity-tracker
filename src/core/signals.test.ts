@@ -62,8 +62,8 @@ const find = (all: Signal[], id: string) => {
 describe("trendWeeks", () => {
   it("gives the 12 finished weeks before this one, oldest first", () => {
     expect(WEEKS).toHaveLength(12);
-    expect(WEEKS.at(-1)).toBe("2026-12-14");
-    expect(WEEKS[0]).toBe("2026-09-28");
+    expect(WEEKS.at(-1)).toBe("2026-12-13");
+    expect(WEEKS[0]).toBe("2026-09-27");
   });
 });
 
@@ -232,31 +232,31 @@ describe("groupSignals", () => {
 });
 
 describe("this week", () => {
-  const monday = "2026-12-21";
+  const weekStart = "2026-12-20";
   const scheduled = [
-    { date: monday, workoutName: "Push" },
+    { date: "2026-12-21", workoutName: "Push" },
     { date: "2026-12-22", workoutName: "Legs" },
     { date: "2026-12-24", workoutName: "Pull" },
     { date: "2026-12-26", workoutName: "Run" },
   ];
 
   it("counts done against the goal, lists misses and names the next workout", () => {
-    const week = thisWeek(inputs({ scheduled, sets: [set(monday)], sessions: [run("2026-12-23")] }), [{ weekStart: monday, goal: 5 }]);
-    expect(week).toMatchObject({ weekStart: monday, done: 2, goal: 5, daysLeft: 4, next: { date: TODAY, workoutName: "Pull" } });
+    const week = thisWeek(inputs({ scheduled, sets: [set("2026-12-21")], sessions: [run("2026-12-23")] }), [{ weekStart, goal: 5 }]);
+    expect(week).toMatchObject({ weekStart, done: 2, goal: 5, daysLeft: 3, next: { date: TODAY, workoutName: "Pull" } });
     expect(week.missed).toEqual([{ date: "2026-12-22", workoutName: "Legs" }]);
   });
 
   it("warns not to miss twice when last week was under its goal", () => {
-    const goals = [{ weekStart: "2026-12-14", goal: 4 }, { weekStart: monday, goal: 4 }];
+    const goals = [{ weekStart: "2026-12-13", goal: 4 }, { weekStart, goal: 4 }];
     expect(thisWeek(inputs({ sets: [set("2026-12-15")] }), goals).lastWeek).toEqual({ done: 1, goal: 4 });
-    expect(thisWeek(inputs(), [{ weekStart: monday, goal: 4 }]).lastWeek).toEqual({ done: 0, goal: null });
+    expect(thisWeek(inputs(), [{ weekStart, goal: 4 }]).lastWeek).toEqual({ done: 0, goal: null });
   });
 
   it("leaves the goal missing when LiftTrack gave none", () => {
     expect(thisWeek(inputs(), []).goal).toBeNull();
   });
 
-  it("finds the first free day from today to Sunday", () => {
+  it("finds the first free day from today to Saturday, the last day of the week", () => {
     expect(freeDayThisWeek(scheduled, TODAY)).toBe("2026-12-25");
     expect(freeDayThisWeek([...scheduled, { date: "2026-12-25", workoutName: "X" }, { date: "2026-12-27", workoutName: "Y" }], TODAY)).toBeNull();
   });
@@ -268,9 +268,9 @@ describe("this week", () => {
 
 describe("consistencyWeeks", () => {
   it("pairs each finished week's workouts with its goal, missing where unknown", () => {
-    const weeks = consistencyWeeks(inputs({ sets: liftWeeks([...Array<number>(11).fill(0), 2]) }), [{ weekStart: "2026-12-14", goal: 5 }]);
+    const weeks = consistencyWeeks(inputs({ sets: liftWeeks([...Array<number>(11).fill(0), 2]) }), [{ weekStart: "2026-12-13", goal: 5 }]);
     expect(weeks).toHaveLength(12);
-    expect(weeks.at(-1)).toEqual({ weekStart: "2026-12-14", done: 2, goal: 5 });
+    expect(weeks.at(-1)).toEqual({ weekStart: "2026-12-13", done: 2, goal: 5 });
     expect(weeks[0]?.goal).toBeNull();
   });
 });

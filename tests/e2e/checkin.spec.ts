@@ -10,11 +10,11 @@ test("the daily check-in reveals readiness after one tap and is still there afte
   await expect(page.getByRole("group", { name: "Status" })).toContainText(/Push|Auto-regulate|Rest/);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
-  await checkIn.getByRole("button", { name: "Morning protocol" }).click();
-  await expect(checkIn.getByRole("button", { name: "Morning protocol" })).toHaveAttribute("aria-pressed", "true");
+  await checkIn.getByLabel("Body weight (kg)").fill("70.4");
+  await checkIn.getByLabel("Body weight (kg)").blur();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("radio", { name: "4" })).toBeChecked();
-  await expect(checkIn.getByRole("button", { name: "Morning protocol" })).toHaveAttribute("aria-pressed", "true");
+  await expect(checkIn.getByLabel("Body weight (kg)")).toHaveValue("70.4");
 });

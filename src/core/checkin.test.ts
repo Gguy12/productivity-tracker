@@ -8,7 +8,7 @@ describe("applyPatch", () => {
   });
 
   it("clears a field set to null", () => {
-    expect(applyPatch({ ...EMPTY_CHECK_IN, fuelTargetHit: true }, { fuelTargetHit: null }).fuelTargetHit).toBeNull();
+    expect(applyPatch({ ...EMPTY_CHECK_IN, bodyweightKg: 70.2 }, { bodyweightKg: null }).bodyweightKg).toBeNull();
   });
 
   it("leaves everything alone for an empty patch", () => {

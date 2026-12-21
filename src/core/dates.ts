@@ -69,8 +69,7 @@ export function isDateKey(text: string): boolean {
   return addDays(text, 0) === text;
 }
 
-/** The Monday that starts the ISO week holding this day. */
-export function mondayOf(dateKey: DateKey): DateKey {
-  const mondayBasedWeekday = (utcMidnight(dateKey).getUTCDay() + 6) % 7;
-  return addDays(dateKey, -mondayBasedWeekday);
+/** The Sunday that starts the owner's week holding this day. The owner's weeks run Sunday to Saturday. */
+export function weekStartOf(dateKey: DateKey): DateKey {
+  return addDays(dateKey, -utcMidnight(dateKey).getUTCDay());
 }

@@ -6,10 +6,7 @@ import { fakeWeekServer } from "./week-test-server";
 import { WeekHistory } from "./WeekHistory";
 
 const emptyCard: Scorecard = {
-  morningProtocolDays: 0,
-  fuelTargetDays: { hit: 0, logged: 0 },
   deepWorkBlocks: { done: 0, target: null },
-  keystonePct: null,
   weightMedianKg: null,
   weightChangeKg: null,
   hrvAvgMs: null,
@@ -25,7 +22,6 @@ const loggedWeek: WeekHistoryEntry = {
   weekStart: "2026-12-14",
   scorecard: {
     ...emptyCard,
-    keystonePct: 80,
     deepWorkBlocks: { done: 9, target: 10 },
     weightMedianKg: 70.4,
     weightChangeKg: 0.3,
@@ -59,7 +55,6 @@ describe("WeekHistory", () => {
     if (row === undefined) throw new Error("No week row");
     expect(row).toHaveTextContent("2026-12-14");
     expect(row).toHaveTextContent("4 / 3 / 5");
-    expect(row).toHaveTextContent("80%");
     expect(row).toHaveTextContent("9 / 10");
     expect(row).toHaveTextContent("2 / 3");
     expect(row).toHaveTextContent("+0.3 kg");
@@ -70,7 +65,7 @@ describe("WeekHistory", () => {
       {
         ...loggedWeek,
         scores: null,
-        scorecard: { ...emptyCard, keystonePct: 50 },
+        scorecard: { ...emptyCard, weightMedianKg: 70.1 },
       },
     ]);
     render(<WeekHistory />);

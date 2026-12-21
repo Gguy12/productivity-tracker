@@ -1,4 +1,4 @@
-import { addDays, isValidTimeZone, localDateKey, localHour, mondayOf, type DateKey } from "../../core/dates";
+import { addDays, isValidTimeZone, localDateKey, localHour, weekStartOf, type DateKey } from "../../core/dates";
 import { dueReminders, type ReminderState } from "../../core/reminders";
 import { missedWorkouts } from "../../core/signals";
 import { weekToPlan } from "../../core/week";
@@ -25,7 +25,7 @@ async function reminderState(db: SqlDatabase, today: DateKey): Promise<ReminderS
     loadSchedule(db, yesterday),
     loadSets(db, yesterday),
     loadPlan(db, weekToPlan(today)),
-    loadReview(db, mondayOf(today)),
+    loadReview(db, weekStartOf(today)),
   ]);
   return {
     weighedInToday: readings.some((d) => d.bodyweightKg !== null),
