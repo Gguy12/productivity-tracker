@@ -4,6 +4,7 @@ import { weekHistorySchema, type WeekHistoryEntry } from "../core/week";
 import { homeViewSchema, type HomeView } from "../core/home-view";
 import type { ReminderSettings } from "../core/reminders";
 import { refreshResultSchema, scheduleSchema, type RefreshResult, type Schedule } from "../core/schedule";
+import { weekBoardViewSchema, type WeekBoardView } from "../core/week-board";
 import { remindersViewSchema, type RemindersView } from "../core/reminders-view";
 import { heartViewSchema, syncStatusSchema, type HeartView, type SyncStatus } from "../core/heart-view";
 import { z } from "zod";
@@ -199,4 +200,22 @@ export async function refreshAll(): Promise<RefreshResult> {
   const response = await fetch("/api/v1/sync/refresh", { method: "POST" });
   if (!response.ok) throw new Error(`Refresh failed with status ${response.status}`);
   return refreshResultSchema.parse(await response.json());
+}
+
+export async function fetchWeekBoard(weekStart: string | null): Promise<WeekBoardView> {
+  const response = await fetch(weekStart === null ? "/api/v1/week/board" : `/api/v1/week/board?week=${weekStart}`);
+  if (!response.ok) throw new Error(`Week request failed with status ${response.status}`);
+  return weekBoardViewSchema.parse(await response.json());
+}
+
+/** Removes one event the app added, after the owner confirmed it. A refusal comes back as its reason. */
+export async function removeCalendarEvent(eventId: string): Promise<{ removed: true } | { error: string }> {
+  const response = await fetch(`/api/v1/calendar/events/${encodeURIComponent(eventId)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirmed: true }),
+  });
+  if (response.ok) return { removed: true };
+  const body: unknown = await response.json().catch(() => null);
+  return { error: z.object({ error: z.string() }).catch({ error: "Removing the event failed" }).parse(body).error };
 }

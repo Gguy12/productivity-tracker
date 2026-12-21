@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calendarWeekSchema } from "../core/calendar-view";
+import { weekBoardViewSchema } from "../core/week-board";
+import { saveSchedule } from "./db/lifttrack";
 import { seal } from "./auth/token-box";
 import { saveCalendarLink } from "./db/calendar-link";
 import { fakeIdToken, ownerClaims, TEST_CLIENT_ID } from "./google/fake-google";
@@ -12,7 +14,7 @@ const nowSec = now.getTime() / 1000;
 type Call = { url: string; method: string; body: string };
 
 /** Stands in for Google's token, events, insert and revoke endpoints, and records every call. */
-function fakeGoogle(options: { tokenStatus?: number; events?: unknown[]; insertStatus?: number; idClaims?: object } = {}) {
+function fakeGoogle(options: { tokenStatus?: number; events?: unknown[]; insertStatus?: number; idClaims?: object; stored?: Record<string, unknown> } = {}) {
   const calls: Call[] = [];
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   const fetcher: typeof fetch = (input, init) => {
@@ -27,6 +29,12 @@ function fakeGoogle(options: { tokenStatus?: number; events?: unknown[]; insertS
     }
     if (url.startsWith("https://oauth2.googleapis.com/revoke")) return Promise.resolve(json({}));
     if (url.includes("/events?")) return Promise.resolve(json({ items: options.events ?? [] }));
+    const one = /\/events\/([^/?]+)$/.exec(url)?.[1];
+    if (one !== undefined) {
+      const stored = options.stored?.[decodeURIComponent(one)];
+      if (stored === undefined) return Promise.resolve(json({ error: "not found" }, 404));
+      return Promise.resolve(init?.method === "DELETE" ? new Response(null, { status: 204 }) : json(stored));
+    }
     if (url.endsWith("/events")) return Promise.resolve(json({ id: "evt-1", htmlLink: "https://calendar.google.com/event?eid=1" }, options.insertStatus ?? 200));
     return Promise.resolve(json({ error: "unexpected" }, 404));
   };
@@ -150,5 +158,72 @@ describe("linking and unlinking", () => {
     expect((await app.delete("/api/v1/data", { confirm: "DELETE" })).status).toBe(204);
     expect(calls.some((call) => call.url.startsWith("https://oauth2.googleapis.com/revoke"))).toBe(true);
     expect(await week(app)).toEqual({ status: "not-connected" });
+  });
+});
+
+describe("GET /api/v1/week/board", () => {
+  const board = async (app: ReturnType<typeof testApp>, query = "") => weekBoardViewSchema.parse(await (await app.get(`/api/v1/week/board${query}`)).json());
+  const appEvent = { id: "app-1", summary: "Legs", start: { dateTime: "2026-12-24T07:00:00Z" }, end: { dateTime: "2026-12-24T08:15:00Z" }, extendedProperties: { private: { app: "productivity-tracker" } } };
+
+  it("gives this week's 7 days with the plan, even without a calendar", async () => {
+    const app = testApp(now);
+    await saveSchedule(app.env.DB, "2026-12-20", [{ date: "2026-12-22", workoutName: "Legs" }]);
+    const view = await board(app);
+    expect(view).toMatchObject({ weekStart: "2026-12-20", today: "2026-12-21", calendar: "not-connected" });
+    expect(view.days).toHaveLength(7);
+    expect(view.days[2]).toMatchObject({ date: "2026-12-22", planned: [{ workoutName: "Legs", status: "planned" }], slots: [] });
+  });
+
+  it("adds the calendar's events and a free time for each planned workout not in it", async () => {
+    const { app } = await linkedApp(fakeGoogle({ events: [meeting, appEvent] }));
+    await saveSchedule(app.env.DB, "2026-12-20", [{ date: "2026-12-22", workoutName: "Legs" }, { date: "2026-12-24", workoutName: "Legs" }]);
+    const view = await board(app);
+    expect(view.calendar).toBe("connected");
+    expect(view.days[1]?.events.map((e) => e.title)).toEqual(["Team meeting"]);
+    expect(view.days[2]?.slots).toEqual([expect.objectContaining({ title: "Legs", date: "2026-12-22", startUtc: "2026-12-22T06:00:00.000Z" })]);
+    expect(view.days[4]).toMatchObject({ events: [{ id: "app-1", fromApp: true }], slots: [] });
+  });
+
+  it("opens next week, and refuses a day that doesn't start a week", async () => {
+    const app = testApp(now);
+    expect((await board(app, "?week=2026-12-27")).weekStart).toBe("2026-12-27");
+    expect((await app.get("/api/v1/week/board?week=2026-12-28")).status).toBe(400);
+  });
+
+  it("needs login", async () => {
+    expect((await testApp(now).anonymous("/api/v1/week/board")).status).toBe(401);
+  });
+});
+
+describe("DELETE /api/v1/calendar/events/:id", () => {
+  const ours = { id: "app-1", summary: "Legs", start: { dateTime: "2026-12-24T07:00:00Z" }, end: { dateTime: "2026-12-24T08:15:00Z" }, extendedProperties: { private: { app: "productivity-tracker" } } };
+  const theirs = { id: "mine", summary: "Dentist", start: { dateTime: "2026-12-24T07:00:00Z" }, end: { dateTime: "2026-12-24T08:00:00Z" } };
+  const remove = (app: ReturnType<typeof testApp>, id: string, body: unknown = { confirmed: true }) => app.delete(`/api/v1/calendar/events/${id}`, body);
+
+  it("removes an event the app added, once confirmed", async () => {
+    const { app, calls } = await linkedApp(fakeGoogle({ stored: { "app-1": ours } }));
+    expect((await remove(app, "app-1")).status).toBe(204);
+    expect(calls.some((call) => call.method === "DELETE" && call.url.endsWith("/events/app-1"))).toBe(true);
+  });
+
+  it("never removes an event the owner made", async () => {
+    const { app, calls } = await linkedApp(fakeGoogle({ stored: { mine: theirs } }));
+    expect((await remove(app, "mine")).status).toBe(403);
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+  });
+
+  it("removes nothing without confirmation", async () => {
+    const { app, calls } = await linkedApp(fakeGoogle({ stored: { "app-1": ours } }));
+    expect((await remove(app, "app-1", {})).status).toBe(400);
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+  });
+
+  it("says when the event is gone already", async () => {
+    const { app } = await linkedApp(fakeGoogle({ stored: {} }));
+    expect((await remove(app, "app-1")).status).toBe(404);
+  });
+
+  it("needs login", async () => {
+    expect((await testApp(now).anonymous("/api/v1/calendar/events/app-1", { method: "DELETE" })).status).toBe(401);
   });
 });
