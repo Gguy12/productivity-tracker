@@ -21,7 +21,8 @@ test("light mode stays on after a reload and passes the accessibility check", as
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const screens = [
     ["#home", /Check-in/],
-    ["#trends", /Heart progress/],
+    ["#trends", /Slipping/],
+    ["#heart", /Heart progress/],
     ["#wrapup", /Week over week/],
   ] as const;
   for (const [hash, heading] of screens) {

@@ -90,7 +90,7 @@ export function App() {
 
 const SCREENS: Record<TabId, (hash: string) => ReactNode> = {
   home: () => <HomeScreen />,
-  trends: () => <TrendsScreen />,
+  trends: (hash) => <TrendsScreen hash={hash} />,
   week: (hash) => <WeekScreen hash={hash} />,
 };
 

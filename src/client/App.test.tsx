@@ -29,14 +29,18 @@ describe("App navigation", () => {
     expect(tabs.map((link) => link.textContent)).toEqual(["Home", "Trends", "Week"]);
   });
 
-  it("switches to Trends, which holds lifts and heart, and marks it as current", async () => {
+  it("switches to Trends, which opens on Changes with tabs for Lifts and Heart, and marks it as current", async () => {
     render(<App />);
     const [firstTrendsLink] = screen.getAllByRole("link", { name: "Trends" });
     if (firstTrendsLink === undefined) throw new Error("No Trends link");
     await userEvent.click(firstTrendsLink);
-    expect(screen.getByText("Loading lifts…")).toBeInTheDocument();
-    expect(screen.getByText("Loading heart data…")).toBeInTheDocument();
+    expect(screen.getByText("Loading trends…")).toBeInTheDocument();
+    expect(screen.queryByText("Loading lifts…")).not.toBeInTheDocument();
     for (const link of screen.getAllByRole("link", { name: "Trends" })) expect(link).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getByRole("link", { name: "Lifts" }));
+    expect(screen.getByText("Loading lifts…")).toBeInTheDocument();
+    expect(screen.queryByText("Loading heart data…")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lifts" })).toHaveAttribute("aria-current", "page");
   });
 
   it("opens Kickoff or Wrap-Up from their addresses, old and new", () => {
@@ -78,7 +82,7 @@ describe("App keyboard shortcuts", () => {
     render(<App />);
     await userEvent.keyboard("2");
     expect(window.location.hash).toBe("#trends");
-    expect(await screen.findByText("Loading heart data…")).toBeInTheDocument();
+    expect(await screen.findByText("Loading trends…")).toBeInTheDocument();
   });
 
   it("opens Home from another tab with C", async () => {
