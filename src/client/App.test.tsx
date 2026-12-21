@@ -39,10 +39,15 @@ describe("App navigation", () => {
     for (const link of screen.getAllByRole("link", { name: "Trends" })) expect(link).toHaveAttribute("aria-current", "page");
   });
 
-  it("opens Week start or Week end from their addresses", () => {
+  it("opens Kickoff or Wrap-Up from their addresses, old and new", () => {
+    window.location.hash = "#wrapup";
+    render(<App />);
+    expect(screen.getByRole("link", { name: "Wrap-Up" })).toHaveAttribute("aria-current", "page");
+    for (const link of screen.getAllByRole("link", { name: "Week" })) expect(link).toHaveAttribute("aria-current", "page");
+    cleanup();
     window.location.hash = "#end";
     render(<App />);
-    expect(screen.getByRole("link", { name: "Week end" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Wrap-Up" })).toHaveAttribute("aria-current", "page");
     for (const link of screen.getAllByRole("link", { name: "Week" })) expect(link).toHaveAttribute("aria-current", "page");
   });
 

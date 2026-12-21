@@ -1,6 +1,6 @@
 import type { DateKey } from "../../core/dates";
 import { weekPlanSchema, weekReviewSchema, type DayLog, type WeekPlan, type WeekReview } from "../../core/week";
-import { booleanOrNull, numberOrNull } from "./checkins";
+import { numberOrNull } from "./checkins";
 import type { SqlDatabase } from "./sql";
 
 function text(value: unknown): string {
@@ -108,15 +108,13 @@ export async function saveReview(db: SqlDatabase, review: WeekReview): Promise<v
 export async function loadDayLogs(db: SqlDatabase, from: DateKey, to: DateKey): Promise<DayLog[]> {
   const { results } = await db
     .prepare(
-      `SELECT date, morning_protocol_done, fuel_target_hit, deep_work_blocks, bodyweight_kg, hrv_ms
+      `SELECT date, deep_work_blocks, bodyweight_kg, hrv_ms
        FROM daily_logs WHERE date BETWEEN ? AND ?`,
     )
     .bind(from, to)
     .all();
   return results.map((row) => ({
     date: text(row.date),
-    morningProtocolDone: booleanOrNull(row.morning_protocol_done),
-    fuelTargetHit: booleanOrNull(row.fuel_target_hit),
     deepWorkBlocks: numberOrNull(row.deep_work_blocks),
     bodyweightKg: numberOrNull(row.bodyweight_kg),
     hrvMs: numberOrNull(row.hrv_ms),

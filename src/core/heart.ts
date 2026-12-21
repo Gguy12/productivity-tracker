@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, mondayOf, type DateKey } from "./dates";
+import { addDays, weekStartOf, type DateKey } from "./dates";
 import { recoveryBaselineFor, type DailyRecovery } from "./readiness";
 
 export const SPORTS = ["RUN", "SWIM"] as const;
@@ -122,12 +122,12 @@ export function efficiencyTrend(sessions: CardioSession[]): EfficiencyPoint[] {
 
 export type WeekIntensity = { weekStart: DateKey; easyMin: number; middleMin: number; hardMin: number; easySharePct: number };
 
-/** Minutes in easy (zones 1–2), middle (zone 3) and hard (zones 4–5) per Monday week. Sessions without zone data are left out. */
+/** Minutes in easy (zones 1–2), middle (zone 3) and hard (zones 4–5) per week (Sunday to Saturday). Sessions without zone data are left out. */
 export function weeklyIntensity(sessions: CardioSession[]): WeekIntensity[] {
   const weeks = new Map<DateKey, { easySec: number; middleSec: number; hardSec: number }>();
   for (const s of sessions) {
     if (s.zone12Sec === null || s.zone3Sec === null || s.zone45Sec === null) continue;
-    const key = mondayOf(s.date);
+    const key = weekStartOf(s.date);
     const week = weeks.get(key) ?? { easySec: 0, middleSec: 0, hardSec: 0 };
     weeks.set(key, { easySec: week.easySec + s.zone12Sec, middleSec: week.middleSec + s.zone3Sec, hardSec: week.hardSec + s.zone45Sec });
   }

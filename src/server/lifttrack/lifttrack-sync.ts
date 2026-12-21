@@ -1,5 +1,5 @@
 import type { LiftTrackSyncResult } from "../../core/lifttrack-view";
-import { addDays, localDateKey, mondayOf } from "../../core/dates";
+import { addDays, localDateKey, weekStartOf } from "../../core/dates";
 import type { Bindings } from "../app";
 import { signInSettings } from "../auth/settings";
 import { seal, unseal } from "../auth/token-box";
@@ -49,7 +49,7 @@ export async function syncLiftTrack(env: Bindings, fetcher: typeof fetch, now: D
 
     const scheduled = readSchedule(await mcp.call("get_schedule", { days_ahead: SCHEDULE_DAYS }));
     await saveSchedule(env.DB, today, scheduled);
-    const goal = readWeekGoal(await mcp.call("get_weekly_training_status", { week_start: mondayOf(today), timezone: timeZone }));
+    const goal = readWeekGoal(await mcp.call("get_weekly_training_status", { week_start: weekStartOf(today), timezone: timeZone }));
     await saveWorkoutGoal(env.DB, goal.weekStart, goal.goal);
     await recordSync(env.DB, LIFTTRACK, now);
     return { status: "synced", newSessions, scheduled: scheduled.length };

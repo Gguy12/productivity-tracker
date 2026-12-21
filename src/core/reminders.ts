@@ -15,14 +15,14 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { "weigh-in": true, "
 
 /**
  * When each reminder is due, in the owner's local time. Weigh in first thing; hear about a missed workout the next
- * morning while the week can still absorb it; Week end on Friday afternoon and Week start on Sunday evening, matching
- * when those screens offer the week.
+ * morning while the week can still absorb it; Wrap-Up on Friday afternoon and Kickoff on Saturday evening, before the
+ * Sunday the owner's week starts, matching when those screens offer the week.
  */
 export const REMINDER_TIMES: Record<ReminderKind, { hour: number; weekday?: Weekday }> = {
   "weigh-in": { hour: 8 },
   "missed-workout": { hour: 9 },
   "week-end": { hour: 14, weekday: "friday" },
-  "week-start": { hour: 18, weekday: "sunday" },
+  "week-start": { hour: 20, weekday: "saturday" },
 };
 
 export type Reminder = { kind: ReminderKind; date: DateKey; title: string; body: string; url: string };
@@ -32,9 +32,9 @@ export type ReminderState = {
   weighedInToday: boolean;
   /** Workouts scheduled yesterday with no session that day. */
   missedYesterday: string[];
-  /** Whether the week that Week start would plan now is already locked. */
+  /** Whether the week that Kickoff would plan now is already locked. */
   nextWeekLocked: boolean;
-  /** Whether this week's Week end is saved. */
+  /** Whether this week's Wrap-Up is saved. */
   weekReviewed: boolean;
 };
 
@@ -57,9 +57,9 @@ function reminderFor(kind: ReminderKind, now: LocalNow, state: ReminderState): R
       return { ...base, title: `Missed ${what} yesterday`, body: "Move it to a free day this week, or do a shorter version.", url: "/#home" };
     }
     case "week-end":
-      return state.weekReviewed ? null : { ...base, title: "Week end", body: "Ten minutes: what happened this week and one change for the next.", url: "/#end" };
+      return state.weekReviewed ? null : { ...base, title: "Wrap-Up", body: "Ten minutes: what happened this week and one change for the next.", url: "/#wrapup" };
     case "week-start":
-      return state.nextWeekLocked ? null : { ...base, title: "Week start", body: "Plan next week: how many workouts, and which day is the hardest.", url: "/#start" };
+      return state.nextWeekLocked ? null : { ...base, title: "Kickoff", body: "Plan next week: how many workouts, and which day is the hardest.", url: "/#kickoff" };
   }
 }
 

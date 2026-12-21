@@ -26,9 +26,9 @@ test("Home shows this week, what is slipping and planned against done, with no a
   expect(results.violations).toEqual([]);
 });
 
-test("the Week tab switches between Week start and Week end", async ({ page }) => {
+test("the Week tab switches between Kickoff and Wrap-Up", async ({ page }) => {
   await page.goto("/#week");
-  await page.getByRole("link", { name: "Week end" }).click();
-  await expect(page).toHaveURL(/#end$/);
+  await page.getByRole("link", { name: "Wrap-Up" }).click();
+  await expect(page).toHaveURL(/#wrapup$/);
   await expect(page.getByRole("heading", { name: /Week over week/ })).toBeVisible();
 });

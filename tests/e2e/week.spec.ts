@@ -10,8 +10,8 @@ async function expectNoAxeViolations(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
-test("week start: write 3 big rocks and lock the week", async ({ page }) => {
-  await page.goto("/#start");
+test("Kickoff: write 3 big rocks and lock the week", async ({ page }) => {
+  await page.goto("/#kickoff");
   // The local database keeps the last run's plan; unlock it to start over.
   const unlock = page.getByRole("button", { name: "Unlock to edit" });
   const reality = page.getByRole("heading", { name: /Reality check/ });
@@ -22,7 +22,7 @@ test("week start: write 3 big rocks and lock the week", async ({ page }) => {
   await expectNoAxeViolations(page);
   await next(page, 1);
   await page.getByLabel("Work or study rock").fill("Ship the planner");
-  await page.getByLabel("Training and fuel rock").fill("All lifts");
+  await page.getByLabel("Training rock").fill("All lifts");
   await page.getByLabel("Personal rock").fill("Read");
   await next(page, 2);
   await page.getByRole("button", { name: "Lock week" }).click();
@@ -33,8 +33,8 @@ test("week start: write 3 big rocks and lock the week", async ({ page }) => {
   await expect(page.getByText("Ship the planner")).toBeVisible();
 });
 
-test("week end: walk the 5 steps and save the debrief", async ({ page }) => {
-  await page.goto("/#end");
+test("Wrap-Up: walk the 5 steps and save the debrief", async ({ page }) => {
+  await page.goto("/#wrapup");
   await expect(page.getByRole("heading", { name: /Scorecard/ })).toBeVisible();
   await expectNoAxeViolations(page);
   await next(page, 1);

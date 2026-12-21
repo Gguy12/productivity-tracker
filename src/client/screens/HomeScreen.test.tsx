@@ -20,8 +20,8 @@ const EMPTY: HomeView = { today: TODAY, sets: [], sessions: [], days: [], schedu
 // 4 workouts a week for 10 weeks, then 1 a week: workouts are slipping. A goal of 4 every week.
 const SLIPPING: HomeView = {
   ...EMPTY,
-  sets: WEEKS.flatMap((monday, w) => Array.from({ length: w < 10 ? 4 : 1 }, (_, d) => set(addDays(monday, d)))),
-  goals: [...WEEKS, "2026-12-21"].map((weekStart) => ({ weekStart, goal: 4 })),
+  sets: WEEKS.flatMap((weekStart, w) => Array.from({ length: w < 10 ? 4 : 1 }, (_, d) => set(addDays(weekStart, d)))),
+  goals: [...WEEKS, "2026-12-20"].map((weekStart) => ({ weekStart, goal: 4 })),
   scheduled: [
     { date: "2026-12-22", workoutName: "Legs" },
     { date: TODAY, workoutName: "Pull" },

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, mondayOf, type DateKey } from "./dates";
+import { addDays, weekStartOf, type DateKey } from "./dates";
 
 export const MUSCLE_GROUPS = ["chest", "back", "quads", "hamstrings", "delts", "biceps", "triceps", "core"] as const;
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
@@ -146,13 +146,13 @@ export function bulkEfficiency(sets: LiftSet[], anchors: string[], weights: Body
   const weeklyBest = anchors.map((exercise) => {
     const byWeek = new Map<DateKey, number>();
     for (const point of e1rmHistory(sets, exercise)) {
-      const week = mondayOf(point.date);
+      const week = weekStartOf(point.date);
       byWeek.set(week, Math.max(byWeek.get(week) ?? 0, point.e1rmKg));
     }
     return byWeek;
   });
   const weeks = [...new Set(weeklyBest.flatMap((byWeek) => [...byWeek.keys()]))].sort();
-  const firstWeight = median(weights.filter((w) => mondayOf(w.date) === weeks[0]).map((w) => w.bodyweightKg));
+  const firstWeight = median(weights.filter((w) => weekStartOf(w.date) === weeks[0]).map((w) => w.bodyweightKg));
 
   return weeks.map((weekStart) => {
     const ratios = weeklyBest.flatMap((byWeek) => {
@@ -160,7 +160,7 @@ export function bulkEfficiency(sets: LiftSet[], anchors: string[], weights: Body
       const first = [...byWeek.entries()].sort(([a], [b]) => a.localeCompare(b))[0]?.[1];
       return best === undefined || first === undefined ? [] : [best / first];
     });
-    const weekWeight = median(weights.filter((w) => mondayOf(w.date) === weekStart).map((w) => w.bodyweightKg));
+    const weekWeight = median(weights.filter((w) => weekStartOf(w.date) === weekStart).map((w) => w.bodyweightKg));
     return {
       weekStart,
       strengthIndex: roundTo1((ratios.reduce((sum, r) => sum + r, 0) / ratios.length) * 100),

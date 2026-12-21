@@ -54,7 +54,7 @@ export function WeekEndScreen() {
   if (state.kind === "loading" || review === null) {
     return (
       <p role="status" className="text-sm text-muted">
-        Loading week end…
+        Loading Wrap-Up…
       </p>
     );
   }
@@ -67,7 +67,7 @@ export function WeekEndScreen() {
   return (
     <div className="flex flex-col gap-6">
       <Wizard
-        domain="Week end"
+        domain="Wrap-Up"
         title="Debrief"
         subtitle={weekLabel(review.weekStart)}
         targetMin={10}
@@ -138,7 +138,7 @@ function ScorecardStep({ scorecard, plan, training, sleep }: { scorecard: Scorec
   if (scorecard === null) {
     return <p className="text-sm text-muted">The scorecard needs a connection. Your answers in the next steps are kept on this device.</p>;
   }
-  const { hrvAvgMs, hrvBaselineMs, weightMedianKg, weightChangeKg, deepWorkBlocks, fuelTargetDays } = scorecard;
+  const { hrvAvgMs, hrvBaselineMs, weightMedianKg, weightChangeKg, deepWorkBlocks } = scorecard;
   return (
     <dl className="flex flex-col">
       <Row label="Workouts done">
@@ -155,11 +155,6 @@ function ScorecardStep({ scorecard, plan, training, sleep }: { scorecard: Scorec
           `${weightMedianKg} kg${weightChangeKg === null ? "" : ` (${signed(weightChangeKg, " kg")})`}`
         )}
       </Row>
-      <Row label="Fuel target">
-        {fuelTargetDays.logged === 0 ? <Missing why="not logged" /> : `${fuelTargetDays.hit}/${fuelTargetDays.logged} days`}
-      </Row>
-      <Row label="Morning protocol">{scorecard.morningProtocolDays}/7 days</Row>
-      <Row label="Keystones">{scorecard.keystonePct === null ? <Missing why="not logged" /> : `${scorecard.keystonePct}%`}</Row>
       <Row label="Deep work blocks">
         {deepWorkBlocks.done}
         {deepWorkBlocks.target === null ? "" : `/${deepWorkBlocks.target}`}
@@ -265,7 +260,7 @@ function MissesStep({ misses, onChange }: { misses: Miss[]; onChange: (misses: M
   };
   return (
     <>
-      <p className="text-sm text-muted">One tap each. Over weeks, the reasons that keep coming back show up at Week start.</p>
+      <p className="text-sm text-muted">One tap each. Over weeks, the reasons that keep coming back show up at Kickoff.</p>
       {misses.map((miss, i) => (
         <fieldset key={`${miss.date}-${miss.workoutName}`} className="flex flex-col gap-2">
           <legend className="text-sm font-semibold">

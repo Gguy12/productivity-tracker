@@ -146,7 +146,7 @@ export function CheckInStrip() {
           />
           <Readiness feel={checkIn.feel} recovery={recovery} />
         </div>
-        <Keystones checkIn={checkIn} onChange={change} />
+        <WeighIn checkIn={checkIn} onChange={change} />
       </div>
     </section>
   );
@@ -227,14 +227,9 @@ function Tile({ label, detail, wide = false, children }: { label: string; detail
   );
 }
 
-function Keystones({ checkIn, onChange }: { checkIn: CheckIn; onChange: (patch: CheckInPatch) => void }) {
+function WeighIn({ checkIn, onChange }: { checkIn: CheckIn; onChange: (patch: CheckInPatch) => void }) {
   return (
     <div className="flex flex-col gap-3 lg:col-span-5">
-      <p className="text-sm">Keystones</p>
-      <div className="grid grid-cols-2 gap-2">
-        <Toggle label="Morning protocol" on={checkIn.morningProtocolDone === true} onToggle={(on) => { onChange({ morningProtocolDone: on }); }} />
-        <Toggle label="Fuel target hit" on={checkIn.fuelTargetHit === true} onToggle={(on) => { onChange({ fuelTargetHit: on }); }} />
-      </div>
       <WeightInput
         weightKg={checkIn.bodyweightKg}
         onSave={(bodyweightKg) => {
@@ -242,26 +237,6 @@ function Keystones({ checkIn, onChange }: { checkIn: CheckIn; onChange: (patch: 
         }}
       />
     </div>
-  );
-}
-
-function Toggle({ label, on, onToggle }: { label: string; on: boolean; onToggle: (on: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={() => {
-        onToggle(!on);
-      }}
-      className={`min-h-11 rounded-md border px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text ${
-        on ? "border-protocol bg-protocol/15 font-semibold text-text" : "border-line text-muted hover:text-text"
-      }`}
-    >
-      <span aria-hidden="true" className="mr-2 font-mono">
-        {on ? "✓" : "○"}
-      </span>
-      {label}
-    </button>
   );
 }
 

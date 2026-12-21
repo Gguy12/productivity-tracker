@@ -44,7 +44,7 @@ describe("GET /api/v1/checkin/today", () => {
     const { status, view } = await getToday(liveEnv());
     expect(status).toBe(200);
     expect(view.date).toBe("2026-12-21");
-    expect(view.checkIn).toEqual({ feel: null, morningProtocolDone: null, fuelTargetHit: null, deepWorkBlocks: null, bodyweightKg: null });
+    expect(view.checkIn).toEqual({ feel: null, deepWorkBlocks: null, bodyweightKg: null });
     expect(view.recovery).toEqual({ hrv7dMs: null, hrvBaselineMs: null, restingHrBpm: null, restingHrBaselineBpm: null });
   });
 
@@ -77,9 +77,9 @@ describe("PUT /api/v1/checkin/:date", () => {
   it("saves the fields sent and leaves the others alone", async () => {
     const env = liveEnv();
     expect((await put(env, "2026-12-21", { feel: 4 })).status).toBe(200);
-    expect((await put(env, "2026-12-21", { bodyweightKg: 70.4, morningProtocolDone: true })).status).toBe(200);
+    expect((await put(env, "2026-12-21", { bodyweightKg: 70.4 })).status).toBe(200);
     const { view } = await getToday(env);
-    expect(view.checkIn).toEqual({ feel: 4, morningProtocolDone: true, fuelTargetHit: null, deepWorkBlocks: null, bodyweightKg: 70.4 });
+    expect(view.checkIn).toEqual({ feel: 4, deepWorkBlocks: null, bodyweightKg: 70.4 });
   });
 
   it("returns the saved check-in", async () => {
@@ -89,9 +89,9 @@ describe("PUT /api/v1/checkin/:date", () => {
 
   it("can clear a field by sending null", async () => {
     const env = liveEnv();
-    await put(env, "2026-12-21", { fuelTargetHit: true });
-    await put(env, "2026-12-21", { fuelTargetHit: null });
-    expect((await getToday(env)).view.checkIn.fuelTargetHit).toBeNull();
+    await put(env, "2026-12-21", { bodyweightKg: 70.4 });
+    await put(env, "2026-12-21", { bodyweightKg: null });
+    expect((await getToday(env)).view.checkIn.bodyweightKg).toBeNull();
   });
 
   it("keeps synced HRV when the check-in is saved", async () => {

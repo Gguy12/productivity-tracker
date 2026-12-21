@@ -118,7 +118,7 @@ describe("linking and unlinking", () => {
     const app = testApp(now, { GOOGLE_CLIENT_ID: TEST_CLIENT_ID }, google.fetcher);
     const { cookie, state } = await startLink(app);
     const callback = await app.anonymous(`/api/v1/auth/google/calendar/callback?code=abc&state=${state}`, { headers: { Cookie: cookie } });
-    expect(callback.headers.get("Location")).toBe("/#start");
+    expect(callback.headers.get("Location")).toBe("/#kickoff");
     expect((await week(app)).status).toBe("connected");
     const exported = await (await app.get("/api/v1/export")).text();
     expect(exported).not.toContain("refresh-123");
@@ -130,10 +130,10 @@ describe("linking and unlinking", () => {
     const app = testApp(now, { GOOGLE_CLIENT_ID: TEST_CLIENT_ID }, stranger.fetcher);
     const { cookie, state } = await startLink(app);
     const wrongState = await app.anonymous(`/api/v1/auth/google/calendar/callback?code=abc&state=nope`, { headers: { Cookie: cookie } });
-    expect(wrongState.headers.get("Location")).toBe("/?calendar=failed#start");
+    expect(wrongState.headers.get("Location")).toBe("/?calendar=failed#kickoff");
     const { cookie: cookie2, state: state2 } = await startLink(app);
     const wrongAccount = await app.anonymous(`/api/v1/auth/google/calendar/callback?code=abc&state=${state2}`, { headers: { Cookie: cookie2 } });
-    expect(wrongAccount.headers.get("Location")).toBe("/?calendar=failed#start");
+    expect(wrongAccount.headers.get("Location")).toBe("/?calendar=failed#kickoff");
     expect(state).not.toBe(state2);
     expect(await week(app)).toEqual({ status: "not-connected" });
   });

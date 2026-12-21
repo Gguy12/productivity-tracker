@@ -1,4 +1,4 @@
-import { addDays, mondayOf, type DateKey } from "./dates";
+import { addDays, weekStartOf, type DateKey } from "./dates";
 import { impossibleReasons, type CardioSession } from "./heart";
 import { epleyKg, median, MUSCLE_GROUPS, topExercises, type LiftSet, type MuscleGroup } from "./lifts";
 
@@ -51,10 +51,10 @@ const round = (value: number, places: number) => Math.round(value * 10 ** places
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 const known = (values: (number | null)[]): number[] => values.filter((v): v is number => v !== null);
 
-/** The Mondays of the last 12 finished weeks, oldest first. The current week is left out: it isn't over. */
+/** The first days (Sundays) of the last 12 finished weeks, oldest first. The current week is left out: it isn't over. */
 export function trendWeeks(today: DateKey): DateKey[] {
-  const lastMonday = addDays(mondayOf(today), -7);
-  return Array.from({ length: TREND_WEEKS }, (_, i) => addDays(lastMonday, -7 * (TREND_WEEKS - 1 - i)));
+  const lastWeek = addDays(weekStartOf(today), -7);
+  return Array.from({ length: TREND_WEEKS }, (_, i) => addDays(lastWeek, -7 * (TREND_WEEKS - 1 - i)));
 }
 
 const inWeek = (date: DateKey, weekStart: DateKey) => date >= weekStart && date <= addDays(weekStart, 6);
@@ -253,7 +253,7 @@ export type ThisWeek = WeekTraining & {
 
 /** This week so far: workouts done against the goal, what was missed and the next planned workout. */
 export function thisWeek(input: SignalInputs, goals: WorkoutGoal[]): ThisWeek {
-  const weekStart = mondayOf(input.today);
+  const weekStart = weekStartOf(input.today);
   const lifts = liftSessions(input.sets);
   const upcoming = input.scheduled
     .filter((w) => w.date >= input.today && !lifts.some((s) => s.date === w.date && s.workoutName === w.workoutName))
@@ -268,10 +268,10 @@ export function thisWeek(input: SignalInputs, goals: WorkoutGoal[]): ThisWeek {
   };
 }
 
-/** The first day from today to Sunday with nothing scheduled, to move a missed workout to. Null when the week is full. */
+/** The first day from today to Saturday, the week's last day, with nothing scheduled, to move a missed workout to. Null when the week is full. */
 export function freeDayThisWeek(scheduled: ScheduledWorkout[], today: DateKey): DateKey | null {
-  const sunday = addDays(mondayOf(today), 6);
-  for (let day = today; day <= sunday; day = addDays(day, 1)) if (!scheduled.some((w) => w.date === day)) return day;
+  const weekEnd = addDays(weekStartOf(today), 6);
+  for (let day = today; day <= weekEnd; day = addDays(day, 1)) if (!scheduled.some((w) => w.date === day)) return day;
   return null;
 }
 

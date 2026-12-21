@@ -32,7 +32,7 @@ const TAG_LABELS: Record<(typeof CONSTRAINT_TAGS)[number], string> = {
   deload: "Deload week",
 };
 
-const ROCK_LABELS = ["Work or study rock", "Training and fuel rock", "Personal rock"] as const;
+const ROCK_LABELS = ["Work or study rock", "Training rock", "Personal rock"] as const;
 const ROCK_INDEXES: RockIndex[] = [0, 1, 2];
 
 export function weekLabel(weekStart: DateKey): string {
@@ -52,7 +52,7 @@ export function WeekStartScreen() {
   if (state.kind === "loading" || plan === null) {
     return (
       <p role="status" className="text-sm text-muted">
-        Loading week start…
+        Loading Kickoff…
       </p>
     );
   }
@@ -67,7 +67,7 @@ export function WeekStartScreen() {
   const { lastUpgrade, coach } = state.answer;
   return (
     <Wizard
-      domain="Week start"
+      domain="Kickoff"
       title="Plan"
       subtitle={weekLabel(plan.weekStart)}
       targetMin={8}
@@ -220,19 +220,6 @@ function TargetsStep({ targets, suggestion, onChange }: { targets: WeekTargets; 
       <Stepper label="Lifting sessions" value={targets.liftingSessions} max={14} onChange={(liftingSessions) => { onChange({ ...targets, liftingSessions }); }} />
       <Stepper label="Cardio sessions" value={targets.cardioSessions} max={14} onChange={(cardioSessions) => { onChange({ ...targets, cardioSessions }); }} />
       <Stepper label="Deep work blocks" value={targets.deepWorkBlocks} max={50} onChange={(deepWorkBlocks) => { onChange({ ...targets, deepWorkBlocks }); }} />
-      <label className="flex items-center justify-between gap-3 text-sm">
-        Daily calories (kcal)
-        <input
-          inputMode="numeric"
-          value={targets.dailyKcal ?? ""}
-          placeholder="Not set"
-          onChange={(event) => {
-            const kcal = Number.parseInt(event.target.value, 10);
-            onChange({ ...targets, dailyKcal: Number.isNaN(kcal) ? null : kcal });
-          }}
-          className="min-h-11 w-28 rounded-md border border-line bg-bg px-3 text-right font-mono text-text tabular-nums focus-visible:outline-2 focus-visible:outline-text"
-        />
-      </label>
     </>
   );
 }
@@ -240,8 +227,8 @@ function TargetsStep({ targets, suggestion, onChange }: { targets: WeekTargets; 
 const DAY_LABELS: Record<(typeof WEEKDAYS)[number], string> = {
   sunday: "Sun", monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu", friday: "Fri", saturday: "Sat",
 };
-// Monday first, like the week itself.
-const WEEK_ORDER = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
+// Sunday first, like the week itself.
+const WEEK_ORDER = WEEKDAYS;
 
 /** Last week from the numbers, and the miss reasons that keep coming back, before planning. */
 function YourNumbers({ coach }: { coach: PlanCoach }) {
@@ -291,7 +278,7 @@ function LockedWeek({ plan, onUnlock }: { plan: WeekPlan; onUnlock: () => void }
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-4">
       <h1 className="text-base font-bold tracking-wide uppercase">
-        <span className="text-protocol">Week start</span> · Locked
+        <span className="text-protocol">Kickoff</span> · Locked
       </h1>
       <p className="text-xs tracking-wide text-muted uppercase">{weekLabel(plan.weekStart)}</p>
       <section aria-labelledby="rocks-heading" className={CARD}>

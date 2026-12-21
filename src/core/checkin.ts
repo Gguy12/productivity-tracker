@@ -6,8 +6,6 @@ const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /** The daily check-in. null means not entered yet. */
 export const checkInSchema = z.object({
   feel: z.number().int().min(1).max(5).nullable(),
-  morningProtocolDone: z.boolean().nullable(),
-  fuelTargetHit: z.boolean().nullable(),
   deepWorkBlocks: z.number().int().min(0).max(24).nullable(),
   bodyweightKg: z.number().min(20).max(300).nullable(),
 });
@@ -27,8 +25,6 @@ export type CheckInView = z.infer<typeof checkInViewSchema>;
 
 export const EMPTY_CHECK_IN: CheckIn = {
   feel: null,
-  morningProtocolDone: null,
-  fuelTargetHit: null,
   deepWorkBlocks: null,
   bodyweightKg: null,
 };
@@ -37,8 +33,6 @@ export const EMPTY_CHECK_IN: CheckIn = {
 export function applyPatch(checkIn: CheckIn, patch: CheckInPatch): CheckIn {
   return {
     feel: patch.feel === undefined ? checkIn.feel : patch.feel,
-    morningProtocolDone: patch.morningProtocolDone === undefined ? checkIn.morningProtocolDone : patch.morningProtocolDone,
-    fuelTargetHit: patch.fuelTargetHit === undefined ? checkIn.fuelTargetHit : patch.fuelTargetHit,
     deepWorkBlocks: patch.deepWorkBlocks === undefined ? checkIn.deepWorkBlocks : patch.deepWorkBlocks,
     bodyweightKg: patch.bodyweightKg === undefined ? checkIn.bodyweightKg : patch.bodyweightKg,
   };

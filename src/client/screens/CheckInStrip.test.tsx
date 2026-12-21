@@ -89,19 +89,18 @@ describe("CheckInStrip", () => {
     expect(screen.getByText("HRV and resting HR are missing, so this is based on feel only")).toBeInTheDocument();
   });
 
-  it("ticks a keystone in one tap", async () => {
+  it("asks no morning protocol or fuel target, which the owner dropped", async () => {
     serverWith(view);
     render(<CheckInStrip />);
-    const button = await screen.findByRole("button", { name: "Morning protocol" });
-    await userEvent.click(button);
-    expect(button).toHaveAttribute("aria-pressed", "true");
-    expect(puts()).toEqual([["/api/v1/checkin/2026-12-21", { morningProtocolDone: true }]]);
+    await screen.findByLabelText("Body weight (kg)");
+    expect(screen.queryByRole("button", { name: "Morning protocol" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fuel target hit" })).not.toBeInTheDocument();
   });
 
   it("leaves deep work off the daily check-in, which stays about training", async () => {
     serverWith(view);
     render(<CheckInStrip />);
-    await screen.findByRole("button", { name: "Morning protocol" });
+    await screen.findByLabelText("Body weight (kg)");
     expect(screen.queryByRole("group", { name: /Deep work/ })).not.toBeInTheDocument();
   });
 

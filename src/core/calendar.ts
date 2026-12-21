@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, mondayOf, type DateKey } from "./dates";
+import { addDays, weekStartOf, type DateKey } from "./dates";
 
 const MINUTE_MS = 60_000;
 // Workouts go between 06:00 and 21:00 local time, on the half hour, with 15 minutes kept free around meetings.
@@ -69,14 +69,14 @@ function firstFreeSlot(date: DateKey, kind: WorkoutKind, input: ScheduleInput, t
 }
 
 /**
- * Workouts for the rest of this week (to Sunday) that fill what is left of the targets: lifts never on back-to-back
+ * Workouts for the rest of this week (to Saturday) that fill what is left of the targets: lifts never on back-to-back
  * days, cardio on days without a lift where possible. Only suggestions: nothing is added without the owner's yes.
  */
 export function suggestWorkouts(input: ScheduleInput): Suggestion[] {
-  const sunday = addDays(mondayOf(input.today), 6);
+  const weekEnd = addDays(weekStartOf(input.today), 6);
   const days: DateKey[] = [];
-  for (let day = input.today; day <= sunday; day = addDays(day, 1)) days.push(day);
-  const thisWeek = (dates: DateKey[]) => dates.filter((d) => d >= mondayOf(input.today) && d <= sunday);
+  for (let day = input.today; day <= weekEnd; day = addDays(day, 1)) days.push(day);
+  const thisWeek = (dates: DateKey[]) => dates.filter((d) => d >= weekStartOf(input.today) && d <= weekEnd);
 
   const liftDays = new Set(thisWeek(input.liftDates));
   const cardioDays = new Set(thisWeek(input.cardioDates));

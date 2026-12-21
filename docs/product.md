@@ -25,7 +25,7 @@ The goal is consistency, not a dashboard of everything. Home shows only what hel
 
 ## Home
 
-- **Daily check-in:** feel 1 to 5 (unlocks HRV, resting heart rate and a status: push, auto-regulate, or rest), morning protocol, fuel target and body weight.
+- **Daily check-in:** feel 1 to 5 (unlocks HRV, resting heart rate and a status: push, auto-regulate, or rest) and body weight.
 - **This week:** workouts done against the LiftTrack weekly goal, days left, and the next planned workout.
 - **Get back on track:** each workout missed this week, with the first free day to move it to.
 - **Slipping and Exceptional:** up to 3 trends each, worst or best first. Each trend compares the last 2 finished weeks with the 6 weeks before them, and shows the numbers. Trends: workouts done, planned workouts missed, working sets, volume per lift session, sets per muscle group, cardio minutes, days weighed in, body weight (judged by its lean-bulk rate), resting heart rate and HRV (`src/core/signals.ts`).
@@ -39,7 +39,7 @@ The detail behind Home: the Lifts and Heart sections below, one under the other.
 
 ## Week
 
-Week start and Week end, described below, switched at the top of the tab. Week end asks one reason for each missed workout and one change for next week; Week start shows last week's numbers, reasons that keep coming back, a realistic lifting target and a backup for the hardest day.
+Kickoff and Wrap-Up, described below, switched at the top of the tab. Weeks run Sunday to Saturday. Wrap-Up asks one reason for each missed workout and one change for next week; Kickoff shows last week's numbers, reasons that keep coming back, a realistic lifting target and a backup for the hardest day.
 
 ### Lifts
 
@@ -58,20 +58,20 @@ Week start and Week end, described below, switched at the top of the tab. Week e
 - **Swim:** distance, pace per 100 m and drill tags. **Milestones:** longest run, longest swim and monthly aerobic volume toward long-term events.
 - Filters: sport (all, run, swim) and timeframe.
 
-### Week start (under 10 minutes)
+### Kickoff (under 10 minutes)
 
 Four steps in one column, with a timer:
 
 1. **Reality check:** chips for the week's friction (normal, heavy work or commute, travel or duty, late nights, deload) and a line on which days are tight.
-2. **3 big rocks:** one each for work or study, training and fuel, and personal life. Never more than 3.
+2. **3 big rocks:** one each for work or study, training, and personal life. Never more than 3.
 3. **If-then rules:** at most 2, each an obstacle with a concrete fallback.
 4. **Targets:** lifting sessions, cardio sessions, daily calories and deep work blocks, pre-filled from last week. Then lock the week. Workouts go to Google Calendar only after the owner confirms them.
 
 Last week's "one system upgrade" shows at the top.
 
-### Week end (under 10 minutes)
+### Wrap-Up (under 10 minutes)
 
-1. **Scorecard (automatic):** lifts and records, muscle groups under target, Zone 2 versus harder minutes, efficiency and drift, 7-day weight and change, calorie compliance, HRV against baseline, keystone %, big rocks done.
+1. **Scorecard (automatic):** lifts and records, muscle groups under target, Zone 2 versus harder minutes, efficiency and drift, 7-day weight and change, HRV against baseline, big rocks done.
 2. **Diagnosis:** energy, training quality and focus, 1 to 5 each, and 2 or 3 sentences on what collided.
 3. **Rule audit and reflection:** keep, change or drop each rule. Biggest win, biggest friction, and one system upgrade for next week.
 4. **Close:** save the review, or copy it as Markdown with YAML front matter for a notes app such as Obsidian.
