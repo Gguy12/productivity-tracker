@@ -1,0 +1,241 @@
+date,workout_name,exercise_name,set_type,reps,weight,unit,rpe
+2026-10-05,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-10-05,Upper A,Bench Press,working,5,60.0,kg,7.5
+2026-10-05,Upper A,Bench Press,working,5,60.0,kg,7.5
+2026-10-05,Upper A,Bench Press,working,5,60.0,kg,7.5
+2026-10-05,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-10-05,Upper A,Barbell Row,working,5,55.0,kg,7.5
+2026-10-05,Upper A,Barbell Row,working,5,55.0,kg,7.5
+2026-10-05,Upper A,Barbell Row,working,5,55.0,kg,7.5
+2026-10-07,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-10-07,Lower A,Back Squat,working,5,80.0,kg,7.5
+2026-10-07,Lower A,Back Squat,working,5,80.0,kg,7.5
+2026-10-07,Lower A,Back Squat,working,5,80.0,kg,7.5
+2026-10-07,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-10-07,Lower A,Romanian Deadlift,working,5,70.0,kg,7.5
+2026-10-07,Lower A,Romanian Deadlift,working,5,70.0,kg,7.5
+2026-10-07,Lower A,Romanian Deadlift,working,5,70.0,kg,7.5
+2026-10-09,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-10-09,Upper B,Overhead Press,working,5,35.0,kg,7.5
+2026-10-09,Upper B,Overhead Press,working,5,35.0,kg,7.5
+2026-10-09,Upper B,Overhead Press,working,5,35.0,kg,7.5
+2026-10-09,Upper B,Pull-up,warmup,8,,kg,
+2026-10-09,Upper B,Pull-up,working,8,,kg,7.5
+2026-10-09,Upper B,Pull-up,working,8,,kg,7.5
+2026-10-09,Upper B,Pull-up,working,8,,kg,7.5
+2026-10-12,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-10-12,Upper A,Bench Press,working,5,61.2,kg,8
+2026-10-12,Upper A,Bench Press,working,5,61.2,kg,8
+2026-10-12,Upper A,Bench Press,working,5,61.2,kg,8
+2026-10-12,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-10-12,Upper A,Barbell Row,working,5,56.2,kg,8
+2026-10-12,Upper A,Barbell Row,working,5,56.2,kg,8
+2026-10-12,Upper A,Barbell Row,working,5,56.2,kg,8
+2026-10-14,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-10-14,Lower A,Back Squat,working,5,81.2,kg,8
+2026-10-14,Lower A,Back Squat,working,5,81.2,kg,8
+2026-10-14,Lower A,Back Squat,working,5,81.2,kg,8
+2026-10-14,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-10-14,Lower A,Romanian Deadlift,working,5,71.2,kg,8
+2026-10-14,Lower A,Romanian Deadlift,working,5,71.2,kg,8
+2026-10-14,Lower A,Romanian Deadlift,working,5,71.2,kg,8
+2026-10-16,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-10-16,Upper B,Overhead Press,working,5,36.2,kg,8
+2026-10-16,Upper B,Overhead Press,working,5,36.2,kg,8
+2026-10-16,Upper B,Overhead Press,working,5,36.2,kg,8
+2026-10-16,Upper B,Pull-up,warmup,8,,kg,
+2026-10-16,Upper B,Pull-up,working,8,,kg,8
+2026-10-16,Upper B,Pull-up,working,8,,kg,8
+2026-10-16,Upper B,Pull-up,working,8,,kg,8
+2026-10-19,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-10-19,Upper A,Bench Press,working,5,62.5,kg,8
+2026-10-19,Upper A,Bench Press,working,5,62.5,kg,8
+2026-10-19,Upper A,Bench Press,working,5,62.5,kg,8
+2026-10-19,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-10-19,Upper A,Barbell Row,working,5,57.5,kg,8
+2026-10-19,Upper A,Barbell Row,working,5,57.5,kg,8
+2026-10-19,Upper A,Barbell Row,working,5,57.5,kg,8
+2026-10-21,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-10-21,Lower A,Back Squat,working,5,82.5,kg,8
+2026-10-21,Lower A,Back Squat,working,5,82.5,kg,8
+2026-10-21,Lower A,Back Squat,working,5,82.5,kg,8
+2026-10-21,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-10-21,Lower A,Romanian Deadlift,working,5,72.5,kg,8
+2026-10-21,Lower A,Romanian Deadlift,working,5,72.5,kg,8
+2026-10-21,Lower A,Romanian Deadlift,working,5,72.5,kg,8
+2026-10-23,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-10-23,Upper B,Overhead Press,working,5,37.5,kg,8
+2026-10-23,Upper B,Overhead Press,working,5,37.5,kg,8
+2026-10-23,Upper B,Overhead Press,working,5,37.5,kg,8
+2026-10-23,Upper B,Pull-up,warmup,8,,kg,
+2026-10-23,Upper B,Pull-up,working,8,,kg,8
+2026-10-23,Upper B,Pull-up,working,8,,kg,8
+2026-10-23,Upper B,Pull-up,working,8,,kg,8
+2026-10-26,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-10-26,Upper A,Bench Press,working,5,63.8,kg,7.5
+2026-10-26,Upper A,Bench Press,working,5,63.8,kg,7.5
+2026-10-26,Upper A,Bench Press,working,5,63.8,kg,7.5
+2026-10-26,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-10-26,Upper A,Barbell Row,working,5,58.8,kg,7.5
+2026-10-26,Upper A,Barbell Row,working,5,58.8,kg,7.5
+2026-10-26,Upper A,Barbell Row,working,5,58.8,kg,7.5
+2026-10-28,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-10-28,Lower A,Back Squat,working,5,83.8,kg,7.5
+2026-10-28,Lower A,Back Squat,working,5,83.8,kg,7.5
+2026-10-28,Lower A,Back Squat,working,5,83.8,kg,7.5
+2026-10-28,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-10-28,Lower A,Romanian Deadlift,working,5,73.8,kg,7.5
+2026-10-28,Lower A,Romanian Deadlift,working,5,73.8,kg,7.5
+2026-10-28,Lower A,Romanian Deadlift,working,5,73.8,kg,7.5
+2026-10-30,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-10-30,Upper B,Overhead Press,working,5,38.8,kg,7.5
+2026-10-30,Upper B,Overhead Press,working,5,38.8,kg,7.5
+2026-10-30,Upper B,Overhead Press,working,5,38.8,kg,7.5
+2026-10-30,Upper B,Pull-up,warmup,8,,kg,
+2026-10-30,Upper B,Pull-up,working,8,,kg,7.5
+2026-10-30,Upper B,Pull-up,working,8,,kg,7.5
+2026-10-30,Upper B,Pull-up,working,8,,kg,7.5
+2026-11-02,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-11-02,Upper A,Bench Press,working,5,65.0,kg,8
+2026-11-02,Upper A,Bench Press,working,5,65.0,kg,8
+2026-11-02,Upper A,Bench Press,working,5,65.0,kg,8
+2026-11-02,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-11-02,Upper A,Barbell Row,working,5,60.0,kg,8
+2026-11-02,Upper A,Barbell Row,working,5,60.0,kg,8
+2026-11-02,Upper A,Barbell Row,working,5,60.0,kg,8
+2026-11-04,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-11-04,Lower A,Back Squat,working,5,85.0,kg,8
+2026-11-04,Lower A,Back Squat,working,5,85.0,kg,8
+2026-11-04,Lower A,Back Squat,working,5,85.0,kg,8
+2026-11-04,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-11-04,Lower A,Romanian Deadlift,working,5,75.0,kg,8
+2026-11-04,Lower A,Romanian Deadlift,working,5,75.0,kg,8
+2026-11-04,Lower A,Romanian Deadlift,working,5,75.0,kg,8
+2026-11-06,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-11-06,Upper B,Overhead Press,working,5,40.0,kg,8
+2026-11-06,Upper B,Overhead Press,working,5,40.0,kg,8
+2026-11-06,Upper B,Overhead Press,working,5,40.0,kg,8
+2026-11-06,Upper B,Pull-up,warmup,8,,kg,
+2026-11-06,Upper B,Pull-up,working,8,,kg,8
+2026-11-06,Upper B,Pull-up,working,8,,kg,8
+2026-11-06,Upper B,Pull-up,working,8,,kg,8
+2026-11-09,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-11-09,Upper A,Bench Press,working,5,66.2,kg,8
+2026-11-09,Upper A,Bench Press,working,5,66.2,kg,8
+2026-11-09,Upper A,Bench Press,working,5,66.2,kg,8
+2026-11-09,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-11-09,Upper A,Barbell Row,working,5,61.2,kg,8
+2026-11-09,Upper A,Barbell Row,working,5,61.2,kg,8
+2026-11-09,Upper A,Barbell Row,working,5,61.2,kg,8
+2026-11-11,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-11-11,Lower A,Back Squat,working,5,86.2,kg,8
+2026-11-11,Lower A,Back Squat,working,5,86.2,kg,8
+2026-11-11,Lower A,Back Squat,working,5,86.2,kg,8
+2026-11-11,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-11-11,Lower A,Romanian Deadlift,working,5,76.2,kg,8
+2026-11-11,Lower A,Romanian Deadlift,working,5,76.2,kg,8
+2026-11-11,Lower A,Romanian Deadlift,working,5,76.2,kg,8
+2026-11-13,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-11-13,Upper B,Overhead Press,working,5,41.2,kg,8
+2026-11-13,Upper B,Overhead Press,working,5,41.2,kg,8
+2026-11-13,Upper B,Overhead Press,working,5,41.2,kg,8
+2026-11-13,Upper B,Pull-up,warmup,8,,kg,
+2026-11-13,Upper B,Pull-up,working,8,,kg,8
+2026-11-13,Upper B,Pull-up,working,8,,kg,8
+2026-11-13,Upper B,Pull-up,working,8,,kg,8
+2026-11-16,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-11-16,Upper A,Bench Press,working,5,67.5,kg,7.5
+2026-11-16,Upper A,Bench Press,working,5,67.5,kg,7.5
+2026-11-16,Upper A,Bench Press,working,5,67.5,kg,7.5
+2026-11-16,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-11-16,Upper A,Barbell Row,working,5,62.5,kg,7.5
+2026-11-16,Upper A,Barbell Row,working,5,62.5,kg,7.5
+2026-11-16,Upper A,Barbell Row,working,5,62.5,kg,7.5
+2026-11-18,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-11-18,Lower A,Back Squat,working,5,87.5,kg,7.5
+2026-11-18,Lower A,Back Squat,working,5,87.5,kg,7.5
+2026-11-18,Lower A,Back Squat,working,5,87.5,kg,7.5
+2026-11-18,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-11-18,Lower A,Romanian Deadlift,working,5,77.5,kg,7.5
+2026-11-18,Lower A,Romanian Deadlift,working,5,77.5,kg,7.5
+2026-11-18,Lower A,Romanian Deadlift,working,5,77.5,kg,7.5
+2026-11-20,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-11-20,Upper B,Overhead Press,working,5,42.5,kg,7.5
+2026-11-20,Upper B,Overhead Press,working,5,42.5,kg,7.5
+2026-11-20,Upper B,Overhead Press,working,5,42.5,kg,7.5
+2026-11-20,Upper B,Pull-up,warmup,8,,kg,
+2026-11-20,Upper B,Pull-up,working,8,,kg,7.5
+2026-11-20,Upper B,Pull-up,working,8,,kg,7.5
+2026-11-20,Upper B,Pull-up,working,8,,kg,7.5
+2026-11-23,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-11-23,Upper A,Bench Press,working,5,68.8,kg,8
+2026-11-23,Upper A,Bench Press,working,5,68.8,kg,8
+2026-11-23,Upper A,Bench Press,working,5,68.8,kg,8
+2026-11-23,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-11-23,Upper A,Barbell Row,working,5,63.8,kg,8
+2026-11-23,Upper A,Barbell Row,working,5,63.8,kg,8
+2026-11-23,Upper A,Barbell Row,working,5,63.8,kg,8
+2026-11-25,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-11-25,Lower A,Back Squat,working,5,88.8,kg,8
+2026-11-25,Lower A,Back Squat,working,5,88.8,kg,8
+2026-11-25,Lower A,Back Squat,working,5,88.8,kg,8
+2026-11-25,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-11-25,Lower A,Romanian Deadlift,working,5,78.8,kg,8
+2026-11-25,Lower A,Romanian Deadlift,working,5,78.8,kg,8
+2026-11-25,Lower A,Romanian Deadlift,working,5,78.8,kg,8
+2026-11-27,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-11-27,Upper B,Overhead Press,working,5,43.8,kg,8
+2026-11-27,Upper B,Overhead Press,working,5,43.8,kg,8
+2026-11-27,Upper B,Overhead Press,working,5,43.8,kg,8
+2026-11-27,Upper B,Pull-up,warmup,8,,kg,
+2026-11-27,Upper B,Pull-up,working,8,,kg,8
+2026-11-27,Upper B,Pull-up,working,8,,kg,8
+2026-11-27,Upper B,Pull-up,working,8,,kg,8
+2026-11-30,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-11-30,Upper A,Bench Press,working,5,70.0,kg,8
+2026-11-30,Upper A,Bench Press,working,5,70.0,kg,8
+2026-11-30,Upper A,Bench Press,working,5,70.0,kg,8
+2026-11-30,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-11-30,Upper A,Barbell Row,working,5,65.0,kg,8
+2026-11-30,Upper A,Barbell Row,working,5,65.0,kg,8
+2026-11-30,Upper A,Barbell Row,working,5,65.0,kg,8
+2026-12-02,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-12-02,Lower A,Back Squat,working,5,90.0,kg,8
+2026-12-02,Lower A,Back Squat,working,5,90.0,kg,8
+2026-12-02,Lower A,Back Squat,working,5,90.0,kg,8
+2026-12-02,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-12-02,Lower A,Romanian Deadlift,working,5,80.0,kg,8
+2026-12-02,Lower A,Romanian Deadlift,working,5,80.0,kg,8
+2026-12-02,Lower A,Romanian Deadlift,working,5,80.0,kg,8
+2026-12-04,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-12-04,Upper B,Overhead Press,working,5,45.0,kg,8
+2026-12-04,Upper B,Overhead Press,working,5,45.0,kg,8
+2026-12-04,Upper B,Overhead Press,working,5,45.0,kg,8
+2026-12-04,Upper B,Pull-up,warmup,8,,kg,
+2026-12-04,Upper B,Pull-up,working,8,,kg,8
+2026-12-04,Upper B,Pull-up,working,8,,kg,8
+2026-12-04,Upper B,Pull-up,working,8,,kg,8
+2026-12-07,Upper A,Bench Press,warmup,8,36.0,kg,
+2026-12-07,Upper A,Bench Press,working,5,71.2,kg,7.5
+2026-12-07,Upper A,Bench Press,working,5,71.2,kg,7.5
+2026-12-07,Upper A,Bench Press,working,5,71.2,kg,7.5
+2026-12-07,Upper A,Barbell Row,warmup,8,33.0,kg,
+2026-12-07,Upper A,Barbell Row,working,5,66.2,kg,7.5
+2026-12-07,Upper A,Barbell Row,working,5,66.2,kg,7.5
+2026-12-07,Upper A,Barbell Row,working,5,66.2,kg,7.5
+2026-12-09,Lower A,Back Squat,warmup,8,48.0,kg,
+2026-12-09,Lower A,Back Squat,working,5,91.2,kg,7.5
+2026-12-09,Lower A,Back Squat,working,5,91.2,kg,7.5
+2026-12-09,Lower A,Back Squat,working,5,91.2,kg,7.5
+2026-12-09,Lower A,Romanian Deadlift,warmup,8,42.0,kg,
+2026-12-09,Lower A,Romanian Deadlift,working,5,81.2,kg,7.5
+2026-12-09,Lower A,Romanian Deadlift,working,5,81.2,kg,7.5
+2026-12-09,Lower A,Romanian Deadlift,working,5,81.2,kg,7.5
+2026-12-11,Upper B,Overhead Press,warmup,8,21.0,kg,
+2026-12-11,Upper B,Overhead Press,working,5,46.2,kg,7.5
+2026-12-11,Upper B,Overhead Press,working,5,46.2,kg,7.5
+2026-12-11,Upper B,Overhead Press,working,5,46.2,kg,7.5
+2026-12-11,Upper B,Pull-up,warmup,8,,kg,
+2026-12-11,Upper B,Pull-up,working,8,,kg,7.5
+2026-12-11,Upper B,Pull-up,working,8,,kg,7.5
+2026-12-11,Upper B,Pull-up,working,8,,kg,7.5

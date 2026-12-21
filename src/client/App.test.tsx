@@ -24,12 +24,12 @@ describe("App navigation", () => {
 
   it("switches to another tab and says when that screen is not built yet", async () => {
     render(<App />);
-    const [firstLiftsLink] = screen.getAllByRole("link", { name: "Lifts" });
-    if (firstLiftsLink === undefined) throw new Error("No Lifts link");
-    await userEvent.click(firstLiftsLink);
-    expect(screen.getByRole("heading", { level: 1, name: "Lift progress" })).toBeInTheDocument();
+    const [firstHeartLink] = screen.getAllByRole("link", { name: "Heart" });
+    if (firstHeartLink === undefined) throw new Error("No Heart link");
+    await userEvent.click(firstHeartLink);
+    expect(screen.getByRole("heading", { level: 1, name: "Heart progress" })).toBeInTheDocument();
     expect(screen.getByText(/Not built yet/)).toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: "Lifts" })) expect(link).toHaveAttribute("aria-current", "page");
+    for (const link of screen.getAllByRole("link", { name: "Heart" })) expect(link).toHaveAttribute("aria-current", "page");
   });
 
   it("opens the tab named in the address", () => {

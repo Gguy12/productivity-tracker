@@ -1,7 +1,15 @@
 import type { SqlDatabase } from "./sql";
 
 // Every table that holds the owner's data. Export and delete both use this list, so neither can miss one.
-export const OWNER_DATA_TABLES = ["daily_logs", "lift_sets", "cardio_sessions", "week_plans", "week_reviews"] as const;
+export const OWNER_DATA_TABLES = [
+  "daily_logs",
+  "lift_sets",
+  "cardio_sessions",
+  "week_plans",
+  "week_reviews",
+  "exercise_muscle_groups",
+  "muscle_targets",
+] as const;
 
 export type OwnerDataExport = {
   exportedAtUtc: string;
