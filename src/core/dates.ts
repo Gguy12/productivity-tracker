@@ -50,3 +50,16 @@ export function isValidTimeZone(timeZone: string): boolean {
     throw error;
   }
 }
+
+/** The date key `days` calendar days after (or before, if negative) the given one. */
+export function addDays(dateKey: DateKey, days: number): DateKey {
+  const day = utcMidnight(dateKey);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+/** True for a real calendar day written as YYYY-MM-DD (so "2026-02-30" is false). */
+export function isDateKey(text: string): boolean {
+  if (!DATE_KEY_PATTERN.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00Z`))) return false;
+  return addDays(text, 0) === text;
+}

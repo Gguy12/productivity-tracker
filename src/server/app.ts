@@ -1,14 +1,17 @@
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
-import { isValidTimeZone, localDateKey } from "../core/dates";
+import { checkInPatchSchema, type CheckInView } from "../core/checkin";
+import { addDays, isDateKey, isValidTimeZone, localDateKey, type DateKey } from "../core/dates";
 import { workoutForDay } from "../core/plan";
+import { recoveryBaselineFor } from "../core/readiness";
 import type { TodayView } from "../core/today";
 import { toBase64Url } from "./auth/encoding";
 import { createSessionToken, isValidSessionToken } from "./auth/session";
+import { loadCheckIn, loadRecoveryHistory, saveCheckIn } from "./db/checkins";
 import { deleteOwnerData, exportOwnerData } from "./db/owner-data";
 import type { SqlDatabase } from "./db/sql";
-import { DEMO_PLAN, DEMO_RECOVERY, DEMO_SYNC_AGE_SEC } from "./demo/demo-data";
+import { DEMO_PLAN, DEMO_RECOVERY, DEMO_RECOVERY_BASELINE, DEMO_SYNC_AGE_SEC } from "./demo/demo-data";
 import { googleSignInUrl, signedInEmailFromCode } from "./google/google-sign-in";
 import { isPublicRoute } from "./public-routes";
 
@@ -56,6 +59,14 @@ function notSetUp(c: AppContext) {
 
 function callbackUrl(c: AppContext): string {
   return `${new URL(c.req.url).origin}/api/v1/auth/google/callback`;
+}
+
+const BAD_TIME_ZONE = { error: "Server setting OWNER_TIME_ZONE is not a valid time zone" } as const;
+
+/** The owner's calendar day at this instant, or null if the time zone setting is broken. */
+function ownerDay(c: AppContext, instant: Date): DateKey | null {
+  const timeZone = c.env.OWNER_TIME_ZONE;
+  return isValidTimeZone(timeZone) ? localDateKey(instant, timeZone) : null;
 }
 
 const deleteRequestSchema = z.object({ confirm: z.literal(DELETE_CONFIRMATION) });
@@ -142,12 +153,9 @@ export function createApp({ now, fetch }: AppOptions) {
   app.get("/me", (c) => c.json({ demo: c.env.DEMO_MODE === "true" }));
 
   app.get("/today", (c) => {
-    const timeZone = c.env.OWNER_TIME_ZONE;
-    if (!isValidTimeZone(timeZone)) {
-      return c.json({ error: "Server setting OWNER_TIME_ZONE is not a valid time zone" }, 500);
-    }
     const instant = now();
-    const date = localDateKey(instant, timeZone);
+    const date = ownerDay(c, instant);
+    if (date === null) return c.json(BAD_TIME_ZONE, 500);
     const view: TodayView = {
       date,
       workout: workoutForDay(DEMO_PLAN, date),
@@ -157,9 +165,33 @@ export function createApp({ now, fetch }: AppOptions) {
     return c.json(view);
   });
 
+  app.get("/checkin/today", async (c) => {
+    const date = ownerDay(c, now());
+    if (date === null) return c.json(BAD_TIME_ZONE, 500);
+    const recovery =
+      c.env.DEMO_MODE === "true"
+        ? DEMO_RECOVERY_BASELINE
+        : recoveryBaselineFor(await loadRecoveryHistory(c.env.DB, addDays(date, -29), date), date);
+    const view: CheckInView = { date, checkIn: await loadCheckIn(c.env.DB, date), recovery };
+    return c.json(view);
+  });
+
+  app.put("/checkin/:date", async (c) => {
+    const today = ownerDay(c, now());
+    if (today === null) return c.json(BAD_TIME_ZONE, 500);
+    const date = c.req.param("date");
+    if (!isDateKey(date) || date > today) {
+      return c.json({ error: "The date must be a real day, today or earlier, as YYYY-MM-DD" }, 400);
+    }
+    const patch = checkInPatchSchema.safeParse(await c.req.json().catch(() => null));
+    if (!patch.success) return c.json({ error: "Invalid check-in", issues: patch.error.issues }, 400);
+    return c.json(await saveCheckIn(c.env.DB, date, patch.data, now()));
+  });
+
   app.get("/export", async (c) => {
     const instant = now();
-    const day = isValidTimeZone(c.env.OWNER_TIME_ZONE) ? localDateKey(instant, c.env.OWNER_TIME_ZONE) : instant.toISOString().slice(0, 10);
+    const day = ownerDay(c, instant);
+    if (day === null) return c.json(BAD_TIME_ZONE, 500);
     c.header("Content-Disposition", `attachment; filename="productivity-tracker-export-${day}.json"`);
     return c.json(await exportOwnerData(c.env.DB, instant));
   });

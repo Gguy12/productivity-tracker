@@ -1,4 +1,5 @@
 import type { WeeklyPlan } from "../../core/plan";
+import type { RecoveryBaseline } from "../../core/readiness";
 import type { Recovery } from "../../core/today";
 
 // Made-up data for demo mode and local development. Not anyone's real training.
@@ -34,3 +35,10 @@ export const DEMO_PLAN: WeeklyPlan = {
 export const DEMO_RECOVERY: Recovery = { sleepDurationSec: 7 * 3600 + 20 * 60, restingHeartRateBpm: 52 };
 
 export const DEMO_SYNC_AGE_SEC = 2 * 3600;
+
+export const DEMO_RECOVERY_BASELINE: RecoveryBaseline = {
+  hrv7dMs: 58,
+  hrvBaselineMs: 62,
+  restingHrBpm: 52,
+  restingHrBaselineBpm: 51,
+};
