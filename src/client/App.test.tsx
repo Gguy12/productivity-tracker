@@ -43,4 +43,13 @@ describe("App navigation", () => {
     render(<App />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading today");
   });
+
+  it("opens the account screen from the account link", async () => {
+    render(<App />);
+    const [accountLink] = screen.getAllByRole("link", { name: "Account" });
+    if (accountLink === undefined) throw new Error("No Account link");
+    await userEvent.click(accountLink);
+    expect(screen.getByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: "Overview" })) expect(link).not.toHaveAttribute("aria-current");
+  });
 });

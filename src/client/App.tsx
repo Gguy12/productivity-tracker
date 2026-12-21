@@ -1,55 +1,78 @@
+import { CircleUser } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Brand } from "./Brand";
+import { AccountScreen } from "./screens/AccountScreen";
 import { NotBuiltScreen } from "./screens/NotBuiltScreen";
 import { TodayScreen } from "./screens/TodayScreen";
 import { TABS, tabFromHash, type Tab } from "./tabs";
 
-function useCurrentTab(): Tab {
-  const [tab, setTab] = useState(() => tabFromHash(window.location.hash));
+const ACCOUNT_HASH = "#account";
+
+function useHash(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
     const onHashChange = () => {
-      setTab(tabFromHash(window.location.hash));
+      setHash(window.location.hash);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => {
       window.removeEventListener("hashchange", onHashChange);
     };
   }, []);
-  return tab;
+  return hash;
 }
 
+const reloadPage = () => {
+  window.location.reload();
+};
+
 export function App() {
-  const tab = useCurrentTab();
+  const hash = useHash();
+  const onAccount = hash === ACCOUNT_HASH;
+  const tab = tabFromHash(hash);
 
   return (
     <div className="min-h-dvh lg:flex">
-      <Sidebar current={tab} />
+      <Sidebar current={onAccount ? null : tab} onAccount={onAccount} />
       <div className="flex-1">
         <header className="border-b border-line pt-[env(safe-area-inset-top)] lg:hidden">
-          <div className="mx-auto max-w-xl px-5 py-4">
+          <div className="mx-auto flex max-w-xl items-center justify-between px-5 py-2">
             <Brand />
+            <AccountLink active={onAccount} />
           </div>
         </header>
         <main className="mx-auto max-w-xl px-5 pt-6 pb-[calc(theme(spacing.24)+env(safe-area-inset-bottom))] lg:max-w-5xl lg:px-8 lg:pb-8">
-          {tab.milestone === null ? <TodayScreen /> : <NotBuiltScreen tab={tab} />}
+          {onAccount ? (
+            <AccountScreen reload={reloadPage} />
+          ) : tab.milestone === null ? (
+            <TodayScreen />
+          ) : (
+            <NotBuiltScreen tab={tab} />
+          )}
         </main>
       </div>
-      <BottomTabBar current={tab} />
+      <BottomTabBar current={onAccount ? null : tab} />
     </div>
   );
 }
 
-function Brand() {
+function AccountLink({ active, withLabel = false }: { active: boolean; withLabel?: boolean }) {
   return (
-    <span className="flex items-center gap-2">
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-text">
-        <path d="M12 2 22 21h-6l-4-8-4 8H2z" />
-      </svg>
-      <span className="text-base font-bold tracking-wide uppercase">Productivity Tracker</span>
-    </span>
+    <a
+      href={ACCOUNT_HASH}
+      aria-label={withLabel ? undefined : "Account"}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-11 min-w-11 items-center justify-center gap-3 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-text ${
+        withLabel ? "lg:justify-start" : ""
+      } ${active ? "font-semibold text-text" : "text-muted hover:text-text"}`}
+    >
+      <CircleUser aria-hidden="true" className="size-5" />
+      {withLabel && "Account"}
+    </a>
   );
 }
 
-function Sidebar({ current }: { current: Tab }) {
+function Sidebar({ current, onAccount }: { current: Tab | null; onAccount: boolean }) {
   return (
     <nav
       aria-label="Main"
@@ -60,7 +83,7 @@ function Sidebar({ current }: { current: Tab }) {
       </div>
       <ul className="flex flex-col gap-1">
         {TABS.map((tab) => {
-          const active = tab.id === current.id;
+          const active = tab.id === current?.id;
           const Icon = tab.icon;
           return (
             <li key={tab.id}>
@@ -78,11 +101,14 @@ function Sidebar({ current }: { current: Tab }) {
           );
         })}
       </ul>
+      <div className="mt-auto">
+        <AccountLink active={onAccount} withLabel />
+      </div>
     </nav>
   );
 }
 
-function BottomTabBar({ current }: { current: Tab }) {
+function BottomTabBar({ current }: { current: Tab | null }) {
   return (
     <nav
       aria-label="Tabs"
@@ -90,7 +116,7 @@ function BottomTabBar({ current }: { current: Tab }) {
     >
       <ul className="mx-auto flex max-w-xl">
         {TABS.map((tab) => {
-          const active = tab.id === current.id;
+          const active = tab.id === current?.id;
           const Icon = tab.icon;
           return (
             <li key={tab.id} className="flex-1">

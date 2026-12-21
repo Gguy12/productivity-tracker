@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { SignInGate } from "./SignInGate";
 import "./theme.css";
 
 const root = document.getElementById("root");
@@ -8,6 +9,8 @@ if (root === null) throw new Error("Missing #root element in index.html");
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <SignInGate>
+      <App />
+    </SignInGate>
   </StrictMode>,
 );

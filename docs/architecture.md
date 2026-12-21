@@ -14,6 +14,7 @@ Phone or browser -> Web app + API (Cloudflare) -> Database
 - **Cloudflare:** free plan covers site, API, database and scheduled jobs for one user. Limits checked 2026-12-21: Workers 100,000 requests a day and 10 ms CPU per request, 5 cron triggers per account; D1 5 million rows read and 100,000 written a day, 5 GB storage. The 10 ms CPU limit is the one to watch: keep heavy work in the sync job, not in requests.
 - **Cloudflare tooling:** configured in `cloudflare.config.ts`, built with the Cloudflare Vite plugin v2 and deployed with the `cf` CLI. Wrangler cannot deploy v2 builds, so it is not used.
 - **Python for Garmin only:** the best-known unofficial library is in Python.
+- **Sign-in (owner's choice):** Sign in with Google, limited to one email. The app keeps no Google tokens for sign-in; a signed, HttpOnly cookie holds the session for 30 days.
 
 ## Integrations
 

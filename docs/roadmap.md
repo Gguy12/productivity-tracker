@@ -13,10 +13,10 @@ One milestone per session where possible. Each ends tested and usable. The boxes
 
 1. [x] **Foundation:** app skeleton, theme, demo data, commands, and tests on every PR
 2. [ ] **Connection check:** findings written (Garmin Personal API from the owner's PC; LiftTrack through its MCP server or CSV). Left: a live test with the owner's Garmin key, then record the decision in `docs/architecture.md`.
-3. [ ] **Login and database**
-   - [ ] Owner-only login; turn `DEMO_MODE` off for real installs
-   - [ ] Tables: daily logs (feel, HRV, resting HR, sleep, weight, calories, protein, morning protocol, deep work blocks), lift sets, cardio sessions, week plans, week reviews
-   - [ ] Export and delete all data
+3. [x] **Login and database**
+   - [x] Owner-only login (Sign in with Google, one allowed account); `DEMO_MODE` is on only in `npm run dev`
+   - [x] Tables: daily logs (feel, HRV, resting HR, sleep, weight, calories, protein, morning protocol, deep work blocks), lift sets, cardio sessions, week plans, week reviews
+   - [x] Export and delete all data
 4. [ ] **Daily check-in (Overview top strip)**
    - [ ] Feel 1 to 5 in one tap; HRV and resting HR stay blurred until then
    - [ ] Status badge: push, auto-regulate or rest, with the numbers behind it
@@ -68,3 +68,4 @@ Later: full calorie logging, AI summaries, Strava, Garmin watch app.
 ## Notes from finished milestones
 
 - **1 Foundation (2026-12-21):** app shell with the 5-tab navigation (bottom bar on phones, sidebar on desktop) in the PRD look. Overview shows today's session, last night's recovery and data age on demo data; the other tabs say which milestone builds them. API at `/api/v1`; `/health` is the only public route (`src/server/public-routes.ts`). Every other route answers 401 unless `DEMO_MODE` is `"true"`, which it is for now; milestone 3 must turn it off once login exists. Not deployed yet.
+- **3 Login and database (2026-12-21):** Sign in with Google, limited to `OWNER_EMAIL`; a signed cookie keeps a device signed in for 30 days. Setup steps and secrets are in `docs/setup.md`. Tables are in `migrations/0001_initial.sql`. Server code takes a small `SqlDatabase` interface (`src/server/db/sql.ts`), so API tests run against a real in-memory SQLite with the same migrations (`src/server/testing/test-database.ts`). Account screen (`#account`): export as JSON, delete all after typing DELETE, sign out. Not deployed yet: needs the Google client and secrets first.

@@ -4,6 +4,7 @@ import { isOutOfDate } from "../../core/freshness";
 import type { Recovery, TodayView, Workout } from "../../core/today";
 import { fetchToday } from "../api";
 import { formatAge, formatDayLabel, formatSetsAndLoad, formatSleep } from "../format";
+import { PRIMARY_BUTTON } from "../styles";
 
 const MAX_DATA_AGE_SEC = 24 * 3600;
 
@@ -56,7 +57,7 @@ export function TodayScreen() {
         <button
           type="button"
           onClick={retry}
-          className="mt-2 min-h-11 rounded-md bg-protocol px-6 font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+          className={`mt-2 self-start ${PRIMARY_BUTTON}`}
         >
           Try again
         </button>
