@@ -53,4 +53,38 @@ describe("dueReminders", () => {
     expect(kinds(dueReminders({ date: "2026-12-27", hour: 20 }, DEFAULT_REMINDER_SETTINGS, [], state))).toEqual([]);
     expect(dueReminders({ date: "2026-12-26", hour: 20 }, DEFAULT_REMINDER_SETTINGS, [], { ...state, nextWeekLocked: true })).toEqual([]);
   });
+
+  describe("with a place instead of an hour", () => {
+    const HOME = { label: "Home", lat: 32.08, lng: 34.78 };
+    const times = DEFAULT_SCHEDULE.reminderTimes;
+
+    it("waits for arrival, whatever the hour", () => {
+      const trigger = { places: { "weigh-in": HOME }, arrivedFor: null };
+      expect(dueReminders({ date: "2026-12-24", hour: 12 }, DEFAULT_REMINDER_SETTINGS, [], NOTHING_DONE, times, trigger)).toEqual([]);
+    });
+
+    it("comes on arriving, even before its hour", () => {
+      const trigger = { places: { "weigh-in": HOME }, arrivedFor: "weigh-in" as const };
+      expect(kinds(dueReminders({ date: "2026-12-24", hour: 6 }, DEFAULT_REMINDER_SETTINGS, [], NOTHING_DONE, times, trigger))).toEqual(["weigh-in"]);
+    });
+
+    it("still comes once a day and only while it is needed", () => {
+      const trigger = { places: { "weigh-in": HOME }, arrivedFor: "weigh-in" as const };
+      expect(dueReminders({ date: "2026-12-24", hour: 6 }, DEFAULT_REMINDER_SETTINGS, ["weigh-in"], NOTHING_DONE, times, trigger)).toEqual([]);
+      expect(dueReminders({ date: "2026-12-24", hour: 6 }, DEFAULT_REMINDER_SETTINGS, [], { ...NOTHING_DONE, weighedInToday: true }, times, trigger)).toEqual([]);
+    });
+
+    it("keeps a weekly reminder on its day", () => {
+      const state = { ...NOTHING_DONE, weighedInToday: true };
+      const trigger = { places: { "week-end": HOME }, arrivedFor: "week-end" as const };
+      expect(kinds(dueReminders({ date: "2026-12-25", hour: 9 }, DEFAULT_REMINDER_SETTINGS, [], state, times, trigger))).toEqual(["week-end"]);
+      expect(dueReminders({ date: "2026-12-24", hour: 9 }, DEFAULT_REMINDER_SETTINGS, [], state, times, trigger)).toEqual([]);
+    });
+
+    it("leaves the other reminders on their hours", () => {
+      const trigger = { places: { "weigh-in": HOME }, arrivedFor: null };
+      const state = { ...NOTHING_DONE, missedYesterday: ["Legs"] };
+      expect(kinds(dueReminders({ date: "2026-12-24", hour: 9 }, DEFAULT_REMINDER_SETTINGS, [], state, times, trigger))).toEqual(["missed-workout"]);
+    });
+  });
 });

@@ -123,3 +123,42 @@ describe("runReminders", () => {
     expect(await runReminders(testApp(MORNING).env, pushService().fetcher, MORNING)).toEqual({ status: "not-set-up" });
   });
 });
+
+describe("reminders on arriving at a place", () => {
+  const HOME = { label: "Home", lat: 32.08, lng: 34.78 };
+  // 06:30 in Jerusalem, before the 08:00 weigh-in.
+  const EARLY = new Date("2026-12-24T04:30:00Z");
+
+  async function appWithPlace(fetcher: typeof fetch) {
+    const app = testApp(EARLY, { OWNER_TIME_ZONE: "Asia/Jerusalem", ...(await vapid()) }, fetcher);
+    await app.postJson("/api/v1/reminders/devices", { endpoint: ENDPOINT });
+    await app.put("/api/v1/schedule", { ...DEFAULT_SCHEDULE, reminderPlaces: { "weigh-in": HOME } });
+    return app;
+  }
+
+  it("sends the weigh-in on arriving home, before its hour", async () => {
+    const push = pushService();
+    const app = await appWithPlace(push.fetcher);
+    expect(await (await app.postJson("/api/v1/reminders/arrived", { kind: "weigh-in" })).json()).toEqual({ status: "sent", reminders: 1, devices: 1 });
+    expect(push.pushed).toEqual([ENDPOINT]);
+  });
+
+  it("no longer sends it at its hour", async () => {
+    const app = await appWithPlace(pushService().fetcher);
+    expect(await runReminders(app.env, pushService().fetcher, MORNING)).toEqual({ status: "nothing-due" });
+  });
+
+  it("ignores an arrival for a reminder without a place", async () => {
+    const app = await appWithPlace(pushService().fetcher);
+    expect(await (await app.postJson("/api/v1/reminders/arrived", { kind: "week-start" })).json()).toEqual({ status: "nothing-due" });
+  });
+
+  it("refuses an unknown reminder", async () => {
+    const app = await appWithPlace(pushService().fetcher);
+    expect((await app.postJson("/api/v1/reminders/arrived", { kind: "nap" })).status).toBe(400);
+  });
+
+  it("needs login", async () => {
+    expect((await testApp(EARLY).anonymous("/api/v1/reminders/arrived", { method: "POST" })).status).toBe(401);
+  });
+});

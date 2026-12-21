@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { weekdayOf, type DateKey, type Weekday } from "./dates";
-import { DEFAULT_SCHEDULE, type ReminderTimes } from "./schedule";
+import { DEFAULT_SCHEDULE, type ReminderPlaces, type ReminderTimes } from "./schedule";
 
 export const REMINDER_KINDS = ["weigh-in", "missed-workout", "week-start", "week-end"] as const;
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
@@ -29,9 +29,16 @@ export type ReminderState = {
 
 export type LocalNow = { date: DateKey; hour: number };
 
-function isDue(kind: ReminderKind, now: LocalNow, times: ReminderTimes): boolean {
+/** What sets reminders off: the hour, or arriving at the place of a reminder that has one. */
+export type Trigger = { places: ReminderPlaces; arrivedFor: ReminderKind | null };
+const BY_HOUR: Trigger = { places: {}, arrivedFor: null };
+
+function isDue(kind: ReminderKind, now: LocalNow, times: ReminderTimes, trigger: Trigger): boolean {
   const time: { hour: number; weekday?: Weekday } = times[kind];
-  return now.hour >= time.hour && (time.weekday === undefined || weekdayOf(now.date) === time.weekday);
+  const onDay = time.weekday === undefined || weekdayOf(now.date) === time.weekday;
+  // A reminder with a place ignores the hour and waits for the owner to get there.
+  if (trigger.places[kind] !== undefined) return onDay && trigger.arrivedFor === kind;
+  return onDay && now.hour >= time.hour;
 }
 
 function reminderFor(kind: ReminderKind, now: LocalNow, state: ReminderState): Reminder | null {
@@ -59,8 +66,9 @@ export function dueReminders(
   sentToday: ReminderKind[],
   state: ReminderState,
   times: ReminderTimes = DEFAULT_SCHEDULE.reminderTimes,
+  trigger: Trigger = BY_HOUR,
 ): Reminder[] {
-  return REMINDER_KINDS.filter((kind) => settings[kind] && !sentToday.includes(kind) && isDue(kind, now, times)).flatMap((kind) => {
+  return REMINDER_KINDS.filter((kind) => settings[kind] && !sentToday.includes(kind) && isDue(kind, now, times, trigger)).flatMap((kind) => {
     const reminder = reminderFor(kind, now, state);
     return reminder === null ? [] : [reminder];
   });

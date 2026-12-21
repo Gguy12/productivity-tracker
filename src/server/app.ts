@@ -176,7 +176,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/home", homeRoutes(now));
   app.route("/", calendarRoutes({ now, fetch }));
   app.route("/", liftTrackRoutes({ now, fetch }));
-  app.route("/", reminderRoutes(now));
+  app.route("/", reminderRoutes({ now, fetch }));
   app.route("/schedule", scheduleRoutes());
   app.route("/", workRoutes(now));
 

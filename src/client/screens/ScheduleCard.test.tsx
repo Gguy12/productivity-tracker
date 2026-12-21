@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SCHEDULE } from "../../core/schedule";
@@ -57,5 +57,44 @@ describe("ScheduleCard", () => {
       liftTrackEveryHours: 6,
       reminderTimes: { ...DEFAULT_SCHEDULE.reminderTimes, "week-end": { hour: 16, weekday: "friday" } },
     });
+  });
+
+  it("sends the weigh-in on arriving at a place pasted from Google Maps instead of at its hour", async () => {
+    const fetchMock = serve();
+    render(<ScheduleCard />);
+    await screen.findByLabelText("Weigh-in reminder at");
+    await userEvent.click(within(screen.getByRole("group", { name: "Weigh-in reminder comes" })).getByRole("button", { name: "Near a place" }));
+    await userEvent.type(screen.getByLabelText("Weigh-in reminder place: Google Maps link or coordinates"), "32.0853, 34.7818");
+    await userEvent.click(screen.getByRole("button", { name: "Set place" }));
+
+    expect(puts(fetchMock).at(-1)).toEqual({ ...DEFAULT_SCHEDULE, reminderPlaces: { "weigh-in": { label: "the pinned place", lat: 32.0853, lng: 34.7818 } } });
+    expect(screen.getByText(/Within 1 km of the pinned place/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Weigh-in reminder at")).toBeNull();
+  });
+
+  it("says when pasted text has no coordinates, and saves nothing", async () => {
+    const fetchMock = serve();
+    render(<ScheduleCard />);
+    await screen.findByLabelText("Weigh-in reminder at");
+    const [nearPlace] = screen.getAllByRole("button", { name: "Near a place" });
+    await userEvent.click(nearPlace ?? document.body);
+    await userEvent.type(screen.getByLabelText(/Weigh-in reminder place/), "my gym");
+    await userEvent.click(screen.getByRole("button", { name: "Set place" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("No coordinates");
+    expect(puts(fetchMock)).toEqual([]);
+  });
+
+  it("goes back to the hour when At a time is picked", async () => {
+    const fetchMock = serve();
+    render(<ScheduleCard />);
+    await screen.findByLabelText("Weigh-in reminder at");
+    const [nearPlace] = screen.getAllByRole("button", { name: "Near a place" });
+    await userEvent.click(nearPlace ?? document.body);
+    await userEvent.type(screen.getByLabelText(/Weigh-in reminder place/), "32.0853, 34.7818");
+    await userEvent.click(screen.getByRole("button", { name: "Set place" }));
+    const [atTime] = screen.getAllByRole("button", { name: "At a time" });
+    await userEvent.click(atTime ?? document.body);
+    expect(puts(fetchMock).at(-1)).toEqual(DEFAULT_SCHEDULE);
+    expect(screen.getByLabelText("Weigh-in reminder at")).toBeInTheDocument();
   });
 });
