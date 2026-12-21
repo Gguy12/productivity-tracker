@@ -19,7 +19,7 @@ Answer a few decisions fast, with little daily effort: Am I recovering? Is my bu
 
 Dark, dense and calm, like Linear, Grafana or Whoop: near-black background, 1 px bordered surfaces, Inter for text and JetBrains Mono for every number. Colors mean one thing each: blue for strength, green for cardio and heart, purple for productivity and weekly reviews, amber for warnings, red for alerts. Exact tokens live in `src/client/theme.css`; rules in `.claude/rules/ui.md`.
 
-Navigation has 5 tabs: a bottom tab bar on phones and a slim sidebar on desktop.
+Navigation has 5 tabs: a bottom tab bar on phones and a slim, collapsible sidebar on desktop with sync status at the bottom. Dark by default; a light mode is optional.
 
 ## The 5 tabs
 
@@ -31,12 +31,12 @@ A 30-second morning and evening check.
 - **Today:** today's session and last night's recovery.
 - **4 lead-versus-lag cards:** lean bulk (7-day rolling median weight; lead: days on calorie target), strength (4-week change in estimated one-rep max on anchor lifts; lead: sessions done), aerobic engine (Zone 2 efficiency; lead: Zone 2 minutes), deep work (focused hours; lead: weekly big rocks done). Each has a 14-day sparkline.
 - **Hybrid load timeline:** 14 days of muscular load (hard sets) and cardio load, with the 7-day HRV line in its normal band. A dot marks a run within 12 to 24 hours of heavy legs.
-- **This week's focus:** the 3 big rocks and up to 2 if-then rules from Week start.
-- **12-week consistency map:** lifts, cardio, morning protocol, calories and deep work, without punishing one missed day.
+- **This week's focus:** the 3 big rocks (checkable) and up to 2 if-then rules from Week start.
+- **12-week consistency map:** toggleable rows for lifts, cardio, morning protocol, calories and deep work, without punishing one missed day.
 
 ### 2. Lifts
 
-- **Anchor lifts:** estimated one-rep max (Epley: weight × (1 + reps / 30)) over time, with the top set and personal records. Toggle absolute kg or kg per body weight.
+- **Anchor lifts:** estimated one-rep max (Epley: weight × (1 + reps / 30)) over time, with the top set (weight × reps @ RPE) and personal record badges. Toggle absolute kg or kg per body weight.
 - **Bulk efficiency:** 7-day body weight next to a combined strength index, to check that weight gain becomes strength.
 - **Effective sets per muscle group:** working sets at RPE 7 or more in the last 7 days, against a target band. Grey under, blue in range, amber over.
 - **Recent sessions:** date, split, duration, working sets, average RPE and records. A row opens to show every set.
@@ -46,7 +46,7 @@ A 30-second morning and evening check.
 
 - **Aerobic efficiency:** speed per heartbeat on steady Zone 2 runs over 25 minutes, with a 4-week trend.
 - **Cardiac drift:** first half versus second half of steady runs over 30 minutes, against a 5% line. Runs on lifting days are tagged.
-- **Intensity split:** weekly easy, middle and hard minutes, with the easy share shown so easy runs stay easy.
+- **Intensity split:** weekly easy, middle and hard minutes, with the easy share (80/20 badge) shown so easy runs stay easy.
 - **Recovery:** 30 days of HRV (7-day rolling, in a personal baseline band) and resting heart rate.
 - **Swim:** distance, pace per 100 m and drill tags. **Milestones:** longest run, longest swim and monthly aerobic volume toward long-term events.
 - Filters: sport (all, run, swim) and timeframe.
@@ -64,10 +64,10 @@ Last week's "one system upgrade" shows at the top.
 
 ### 5. Week end (under 10 minutes)
 
-1. **Scorecard (automatic):** lifts and records, Zone 2 minutes and efficiency, 7-day weight and change, HRV against baseline, big rocks done.
+1. **Scorecard (automatic):** lifts and records, muscle groups under target, Zone 2 versus harder minutes, efficiency and drift, 7-day weight and change, calorie compliance, HRV against baseline, keystone %, big rocks done.
 2. **Diagnosis:** energy, training quality and focus, 1 to 5 each, and 2 or 3 sentences on what collided.
 3. **Rule audit and reflection:** keep, change or drop each rule. Biggest win, biggest friction, and one system upgrade for next week.
-4. **Close:** save the review, or copy it as Markdown for a notes app.
+4. **Close:** save the review, or copy it as Markdown with YAML front matter for a notes app such as Obsidian.
 
 ## Where it is used
 
