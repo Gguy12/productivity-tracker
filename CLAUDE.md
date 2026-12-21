@@ -2,7 +2,7 @@
 
 A personal telemetry dashboard (working title APEX-OS) for training, bulking, recovery and deep work. It combines Garmin, Google Calendar and lifting data, shows progress, and says what to do next. One owner per install; others can clone it and run their own.
 
-**Status:** milestones 1 to 10 built (foundation; Google sign-in and database; daily check-in; week start and end; Lifts tab; Garmin sync and Heart tab; Overview cards; Calendar; install and polish). Deployed. Now rebuilding around consistency: Home, Trends and Week tabs, LiftTrack pulled automatically. See `docs/roadmap.md`.
+**Status:** milestones 1 to 10 built (foundation; Google sign-in and database; daily check-in; week start and end; Lifts tab; Garmin sync and Heart tab; Overview cards; Calendar; install and polish). Deployed. Now rebuilding around consistency: Home, Trends, Week and Productivity tabs, LiftTrack pulled automatically. See `docs/roadmap.md`.
 
 ## Working with the owner
 

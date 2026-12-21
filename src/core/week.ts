@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { addDays, isoWeekOf, weekStartOf, weekdayOf, WEEKDAYS, type DateKey } from "./dates";
 import { percentChange } from "./readiness";
+import { EMPTY_WORK_PLAN, workPlanSchema } from "./work";
 
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const shortText = z.string().max(200);
@@ -41,6 +42,8 @@ export const weekPlanSchema = z.object({
   // The day most likely to go wrong, and the shorter workout to do if it does. Plans saved before these existed get the defaults.
   hardestDay: z.enum(WEEKDAYS).nullable().default(null),
   backupPlan: shortText.default(""),
+  // Deep work goal, titled deep work sessions and shallow tasks; the Productivity tab runs their timers.
+  work: workPlanSchema.default(EMPTY_WORK_PLAN),
   lockedAtUtc: z.iso.datetime().nullable(),
 });
 
@@ -125,6 +128,7 @@ export function emptyPlan(weekStart: DateKey, targets: WeekTargets = STARTER_TAR
     targets,
     hardestDay: null,
     backupPlan: "",
+    work: EMPTY_WORK_PLAN,
     lockedAtUtc: null,
   };
 }
@@ -195,7 +199,7 @@ const MIN_HRV_READINGS_WEEK = 3;
 const MIN_HRV_READINGS_BASELINE = 10;
 
 /** The week end scorecard, worked out only from stored data. Anything without data stays null. */
-export function scorecardFor(weekStart: DateKey, days: DayLog[], plan: WeekPlan | null): Scorecard {
+export function scorecardFor(weekStart: DateKey, days: DayLog[], plan: WeekPlan | null, deepSessionsDone = 0): Scorecard {
   const weekEnd = addDays(weekStart, 6);
   const inWeek = days.filter((d) => d.date >= weekStart && d.date <= weekEnd);
   const weekBefore = days.filter((d) => d.date >= addDays(weekStart, -7) && d.date < weekStart);
@@ -206,7 +210,8 @@ export function scorecardFor(weekStart: DateKey, days: DayLog[], plan: WeekPlan 
 
   return {
     deepWorkBlocks: {
-      done: numbers(inWeek.map((d) => d.deepWorkBlocks)).reduce((sum, blocks) => sum + blocks, 0),
+      // Blocks logged by hand before the Productivity tab existed, plus finished deep work timers.
+      done: numbers(inWeek.map((d) => d.deepWorkBlocks)).reduce((sum, blocks) => sum + blocks, deepSessionsDone),
       target: plan?.targets.deepWorkBlocks ?? null,
     },
     weightMedianKg: weightMedianKg === null ? null : roundTo(weightMedianKg, 1),

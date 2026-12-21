@@ -24,6 +24,7 @@ export async function loadPlan(db: SqlDatabase, weekStart: DateKey): Promise<Wee
     targets: json(row.targets_json),
     hardestDay: row.hardest_day ?? null,
     backupPlan: text(row.backup_plan),
+    work: json(row.work_json),
     lockedAtUtc: row.locked_at_utc ?? null,
   });
 }
@@ -33,8 +34,8 @@ export async function savePlan(db: SqlDatabase, plan: WeekPlan): Promise<void> {
     .prepare(
       `INSERT OR REPLACE INTO week_plans
        (week_start_date, constraint_tags_json, tight_days_note, big_rocks_json, if_then_rules_json, targets_json, hardest_day,
-        backup_plan, locked_at_utc)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        backup_plan, work_json, locked_at_utc)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       plan.weekStart,
@@ -45,6 +46,7 @@ export async function savePlan(db: SqlDatabase, plan: WeekPlan): Promise<void> {
       JSON.stringify(plan.targets),
       plan.hardestDay,
       plan.backupPlan,
+      JSON.stringify(plan.work),
       plan.lockedAtUtc,
     )
     .run();

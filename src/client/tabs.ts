@@ -1,6 +1,6 @@
-import { CalendarDays, House, TrendingUp, type LucideIcon } from "lucide-react";
+import { CalendarDays, House, Timer, TrendingUp, type LucideIcon } from "lucide-react";
 
-export type TabId = "home" | "trends" | "week";
+export type TabId = "home" | "trends" | "week" | "productivity";
 
 export type Tab = {
   id: TabId;
@@ -12,6 +12,7 @@ export const TABS: readonly Tab[] = [
   { id: "home", label: "Home", icon: House },
   { id: "trends", label: "Trends", icon: TrendingUp },
   { id: "week", label: "Week", icon: CalendarDays },
+  { id: "productivity", label: "Productivity", icon: Timer },
 ];
 
 /** Opens Home with the check-in focused. */

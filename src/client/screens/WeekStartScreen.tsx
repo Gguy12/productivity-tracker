@@ -15,6 +15,7 @@ import {
 import { Chip, TextField } from "../components/fields";
 import { Stepper } from "../components/Stepper";
 import { CalendarCard } from "./CalendarCard";
+import { KickoffWork } from "./KickoffWork";
 import { Wizard } from "../components/Wizard";
 import { formatDayLabel } from "../format";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../styles";
@@ -133,6 +134,7 @@ export function WeekStartScreen() {
           ),
         },
         { title: "If-then rules", content: <RulesStep plan={plan} set={set} /> },
+        { title: "Deep and shallow work", content: <KickoffWork plan={plan} set={set} /> },
         {
           title: "Targets",
           content: (
@@ -219,7 +221,9 @@ function TargetsStep({ targets, suggestion, onChange }: { targets: WeekTargets; 
       )}
       <Stepper label="Lifting sessions" value={targets.liftingSessions} max={14} onChange={(liftingSessions) => { onChange({ ...targets, liftingSessions }); }} />
       <Stepper label="Cardio sessions" value={targets.cardioSessions} max={14} onChange={(cardioSessions) => { onChange({ ...targets, cardioSessions }); }} />
-      <Stepper label="Deep work blocks" value={targets.deepWorkBlocks} max={50} onChange={(deepWorkBlocks) => { onChange({ ...targets, deepWorkBlocks }); }} />
+      <p className="text-sm">
+        Deep work blocks: <span className="font-mono tabular-nums">{targets.deepWorkBlocks}</span> <span className="text-muted">(one per session you planned)</span>
+      </p>
     </>
   );
 }
@@ -295,6 +299,12 @@ function LockedWeek({ plan, onUnlock }: { plan: WeekPlan; onUnlock: () => void }
             IF {rule.ifCue} THEN {rule.thenAction}
           </p>
         ))}
+        {plan.work.deepSessions.length + plan.work.shallowTasks.length > 0 && (
+          <p className="text-sm text-muted">
+            Deep work: {plan.work.deepSessions.length} sessions{plan.work.deepGoal.trim() === "" ? "" : ` toward ${plan.work.deepGoal}`}. Shallow tasks:{" "}
+            {plan.work.shallowTasks.length}. Timers are in <a href="#productivity" className="underline">Productivity</a>.
+          </p>
+        )}
         {plan.hardestDay !== null && plan.backupPlan.trim() !== "" && (
           <p className="text-sm text-muted">
             Backup for {DAY_LABELS[plan.hardestDay]}: {plan.backupPlan}
