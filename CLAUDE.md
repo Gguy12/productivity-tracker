@@ -1,8 +1,8 @@
 # Productivity Tracker
 
-A personal training and bulk coach. It combines Garmin, Google Calendar and lifting data, shows progress, and says what to do next. One owner per install; others can clone it and run their own.
+A personal telemetry dashboard (working title APEX-OS) for training, bulking, recovery and deep work. It combines Garmin, Google Calendar and lifting data, shows progress, and says what to do next. One owner per install; others can clone it and run their own.
 
-**Status:** milestone 1 (foundation) done: Today screen on demo data. See `docs/roadmap.md`.
+**Status:** milestone 1 (foundation) done: 5-tab shell, Overview on demo data. See `docs/roadmap.md`.
 
 ## Working with the owner
 
