@@ -34,6 +34,7 @@ export const boardDaySchema = z.object({
   ),
   unplannedLifts: z.array(z.string()),
   cardio: z.array(z.object({ sport: z.string(), durationMin: z.number() })),
+  /** The whole calendar that day, so a chosen time that clashes can be named. The Plan tab lists only the training. */
   events: z.array(boardEventSchema),
   /** A free time for each planned workout not yet in the calendar, for the owner to confirm. */
   slots: z.array(suggestionSchema),
@@ -60,9 +61,16 @@ export type BoardInput = {
 
 const WEEK_DAYS = 7;
 
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The day's training in the calendar: what the app added, and the owner's own events named like a planned workout. */
+export function trainingEvents(day: Pick<BoardDay, "events" | "planned">): BoardEvent[] {
+  return day.events.filter((e) => e.fromApp || day.planned.some((w) => sameName(e.title, w.workoutName)));
+}
+
 /** A workout counts as in the calendar when an event that day has its name or was added by the app. */
 function inCalendar(workoutName: string, events: BoardEvent[]): boolean {
-  return events.some((e) => e.fromApp || e.title.trim().toLowerCase() === workoutName.trim().toLowerCase());
+  return events.some((e) => e.fromApp || sameName(e.title, workoutName));
 }
 
 /** The 7 days of a week, Sunday first: what was planned and done, the calendar, and free times for what isn't in it. */

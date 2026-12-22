@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weekBoard, type BoardInput } from "./week-board";
+import { trainingEvents, weekBoard, type BoardInput } from "./week-board";
 
 // Thursday 2026-12-24, 08:00 in Jerusalem (UTC+2). The week runs Sunday 2026-12-20 to Saturday 2026-12-26.
 const input: BoardInput = {
@@ -82,5 +82,18 @@ describe("weekBoard", () => {
   it("offers no slot for a workout already in the calendar, or one in the past", () => {
     expect(day("2026-12-26").slots).toEqual([]);
     expect(day("2026-12-22").slots).toEqual([]);
+  });
+});
+
+describe("trainingEvents", () => {
+  it("keeps what the app added and events named like a planned workout, and drops the rest of the calendar", () => {
+    const at = { startUtc: "2026-12-24T09:00:00Z", endUtc: "2026-12-24T10:00:00Z" };
+    const events = [
+      { id: "1", title: "Standup", fromApp: false, ...at },
+      { id: "2", title: " pull ", fromApp: false, ...at },
+      { id: "3", title: "Lift", fromApp: true, ...at },
+    ];
+    expect(trainingEvents({ events, planned: day("2026-12-24").planned }).map((e) => e.id)).toEqual(["2", "3"]);
+    expect(trainingEvents({ events, planned: [] }).map((e) => e.id)).toEqual(["3"]);
   });
 });

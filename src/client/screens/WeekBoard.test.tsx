@@ -87,7 +87,14 @@ describe("WeekBoard", () => {
     expect(days[4]).toHaveAttribute("aria-pressed", "true");
     const detail = screen.getByRole("region", { name: /Thu, Dec 24/ });
     expect(detail).toHaveTextContent("Pull");
-    expect(detail).toHaveTextContent("Standup");
+  });
+
+  it("lists only training, not the rest of the owner's calendar", async () => {
+    serve();
+    render(<WeekBoard />);
+    expect(await screen.findByRole("region", { name: /Thu, Dec 24/ })).not.toHaveTextContent("Standup");
+    await userEvent.click(screen.getByRole("button", { name: /Sat/ }));
+    expect(within(screen.getByRole("list", { name: "Calendar" })).getByText("Legs")).toBeInTheDocument();
   });
 
   it("opens another day on a tap", async () => {
@@ -140,10 +147,11 @@ describe("WeekBoard", () => {
   });
 
   it("removes an event the app added only after confirming, and offers no removal for the owner's own events", async () => {
-    const fetchMock = serve();
+    const own = { id: "own-1", title: "Pull", startUtc: "2026-12-24T17:00:00.000Z", endUtc: "2026-12-24T18:00:00.000Z", fromApp: false };
+    const fetchMock = serve({ ...VIEW, days: VIEW.days.map((d) => (d.isToday ? { ...d, events: [own], slots: [] } : d)) });
     render(<WeekBoard />);
-    expect(await screen.findByText("Standup")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Remove Standup/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Calendar" })).toHaveTextContent("17:00–18:00 Pull");
+    expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Sat/ }));
     await userEvent.click(screen.getByRole("button", { name: "Remove Legs from calendar" }));
     await userEvent.click(screen.getByRole("button", { name: "Remove this event" }));
