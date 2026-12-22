@@ -36,6 +36,7 @@ A personal telemetry dashboard (working title APEX-OS) for training, bulking, re
 - `npm run check`: types, lint and all unit and API tests
 - `npm run e2e`: browser tests
 - `npm run deploy`: build and deploy to Cloudflare (needs `cf` login)
+- `npm run check:live`: after every deploy, real LiftTrack and Calendar calls (needs `APP_URL` and `SYNC_TOKEN`; a deploy isn't done until it passes)
 
 ## Test first
 

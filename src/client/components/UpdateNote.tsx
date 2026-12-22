@@ -11,7 +11,7 @@ function liftTrackPart(result: RefreshResult, nowMs: number): string {
     case "expired":
       return "LiftTrack needs connecting again in Account";
     case "failed":
-      return `LiftTrack didn't answer, last update ${ago(result.liftTrackSyncedAtUtc, nowMs) ?? "never"}`;
+      return `LiftTrack sync is failing, last update ${ago(result.liftTrackSyncedAtUtc, nowMs) ?? "never"}`;
     case "fresh":
     case "synced":
       return `LiftTrack ${ago(result.liftTrackSyncedAtUtc, nowMs) ?? "never"}`;
@@ -35,12 +35,14 @@ function text(state: RefreshState, nowMs: number): string | null {
   }
 }
 
+const needsAttention = (state: RefreshState) => state.kind === "done" && (state.result.liftTrack === "failed" || state.result.liftTrack === "expired");
+
 /** A small line saying the app pulled fresh data when it opened, and how old each source is. */
 export function UpdateNote({ state, nowMs }: { state: RefreshState; nowMs: () => number }) {
   const shown = text(state, nowMs());
   if (shown === null) return null;
   return (
-    <p role="status" className="text-xs text-muted">
+    <p role="status" className={`text-xs ${needsAttention(state) ? "text-warning" : "text-muted"}`}>
       {shown}
     </p>
   );

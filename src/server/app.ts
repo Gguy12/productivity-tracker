@@ -18,6 +18,7 @@ import { calendarRoutes, forgetCalendar } from "./routes/calendar";
 import { heartRoutes } from "./routes/heart";
 import { liftRoutes } from "./routes/lifts";
 import { liftTrackRoutes } from "./routes/lifttrack";
+import { liveCheckRoutes } from "./routes/live-check";
 import { homeRoutes } from "./routes/home";
 import { scheduleRoutes } from "./routes/schedule";
 import { workRoutes } from "./routes/work";
@@ -177,6 +178,7 @@ export function createApp({ now, fetch }: AppOptions) {
   app.route("/home", homeRoutes(now));
   app.route("/", calendarRoutes({ now, fetch }));
   app.route("/", liftTrackRoutes({ now, fetch }));
+  app.route("/", liveCheckRoutes({ now, fetch }));
   app.route("/", reminderRoutes({ now, fetch }));
   app.route("/schedule", scheduleRoutes());
   app.route("/", workRoutes(now));

@@ -18,6 +18,8 @@ Everything runs on Cloudflare's free plan: one Worker serves the website and the
 
 After a code change, run `npm run deploy` again. When a change adds a file to `migrations/`, apply it first (step 4).
 
+After each deploy, run `npm run check:live` with `APP_URL` and `SYNC_TOKEN` set (the same two the Garmin job uses). It makes the live app pull LiftTrack and read the calendar once, and fails with the reason if a service refuses. The tests in CI use stand-ins and never call the real services, so this is the only check that they accept the new version.
+
 Keyboard on desktop: `1` to `5` switch tabs, `C` jumps to the check-in. Light mode and the narrow sidebar are switched in the sidebar and remembered on each device.
 
 ## Sign-in with Google (once, before the first deploy)

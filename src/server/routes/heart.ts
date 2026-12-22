@@ -17,8 +17,8 @@ const MIN_SYNC_TOKEN_LENGTH = 32;
 export const GARMIN = "garmin";
 export const LIFTTRACK = "lifttrack";
 
-/** The sync job proves itself with SYNC_TOKEN, not the owner's cookie, because it runs unattended on the owner's PC. */
-function hasSyncToken(c: AppContext): boolean {
+/** The sync job proves itself with SYNC_TOKEN, not the owner's cookie, because it runs unattended on the owner's PC. So does the check after a deploy. */
+export function hasSyncToken(c: AppContext): boolean {
   if (c.env.DEMO_MODE === "true") return true;
   const expected = c.env.SYNC_TOKEN;
   const sent = c.req.header("Authorization")?.replace(/^Bearer /, "");

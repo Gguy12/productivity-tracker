@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { calendarWeekSchema } from "../core/calendar-view";
 import { DEFAULT_SCHEDULE } from "../core/schedule";
 import { weekBoardViewSchema } from "../core/week-board";
@@ -13,6 +14,16 @@ const now = new Date("2026-12-21T08:00:00Z");
 const nowSec = now.getTime() / 1000;
 
 type Call = { url: string; method: string; body: string };
+
+// What Google's Calendar API needs in a request (its v3 reference). Anything else gets a 400, as Google would answer.
+const instant = z.iso.datetime({ offset: true });
+const listQuery = z
+  .object({ timeMin: instant, timeMax: instant, singleEvents: z.enum(["true", "false"]), orderBy: z.enum(["startTime", "updated"]), maxResults: z.coerce.number().int().min(1).max(2500) })
+  .refine((q) => Date.parse(q.timeMin) < Date.parse(q.timeMax), "timeMax must be after timeMin")
+  .refine((q) => q.orderBy !== "startTime" || q.singleEvents === "true", "startTime order needs single events");
+const newEvent = z
+  .object({ summary: z.string(), start: z.object({ dateTime: instant }), end: z.object({ dateTime: instant }) })
+  .refine((e) => Date.parse(e.start.dateTime) < Date.parse(e.end.dateTime), "the event must end after it starts");
 
 /** Stands in for Google's token, events, insert and revoke endpoints, and records every call. */
 function fakeGoogle(options: { tokenStatus?: number; events?: unknown[]; insertStatus?: number; idClaims?: object; stored?: Record<string, unknown> } = {}) {
@@ -29,6 +40,8 @@ function fakeGoogle(options: { tokenStatus?: number; events?: unknown[]; insertS
       return Promise.resolve(json({ access_token: "access-123" }, options.tokenStatus ?? 200));
     }
     if (url.startsWith("https://oauth2.googleapis.com/revoke")) return Promise.resolve(json({}));
+    if (new Headers(init?.headers).get("Authorization") !== "Bearer access-123") return Promise.resolve(json({ error: "unauthorized" }, 401));
+    if (url.includes("/events?") && !listQuery.safeParse(Object.fromEntries(new URL(url).searchParams)).success) return Promise.resolve(json({ error: "bad request" }, 400));
     if (url.includes("/events?")) return Promise.resolve(json({ items: options.events ?? [] }));
     const one = /\/events\/([^/?]+)$/.exec(url)?.[1];
     if (one !== undefined) {
@@ -36,6 +49,7 @@ function fakeGoogle(options: { tokenStatus?: number; events?: unknown[]; insertS
       if (stored === undefined) return Promise.resolve(json({ error: "not found" }, 404));
       return Promise.resolve(init?.method === "DELETE" ? new Response(null, { status: 204 }) : json(stored));
     }
+    if (url.endsWith("/events") && !newEvent.safeParse(JSON.parse(body)).success) return Promise.resolve(json({ error: "bad request" }, 400));
     if (url.endsWith("/events")) return Promise.resolve(json({ id: "evt-1", htmlLink: "https://calendar.google.com/event?eid=1" }, options.insertStatus ?? 200));
     return Promise.resolve(json({ error: "unexpected" }, 404));
   };

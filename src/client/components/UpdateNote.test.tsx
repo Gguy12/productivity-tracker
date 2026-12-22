@@ -28,6 +28,11 @@ describe("UpdateNote", () => {
     expect(screen.getByRole("status")).toHaveTextContent("LiftTrack needs connecting again in Account, Garmin 2 hours ago.");
   });
 
+  it("says the LiftTrack sync is failing, and since when", () => {
+    render(<UpdateNote state={{ kind: "done", result: { ...done("failed").result, liftTrackSyncedAtUtc: "2026-12-24T01:00:00Z" } }} nowMs={nowMs} />);
+    expect(screen.getByRole("status")).toHaveTextContent("LiftTrack sync is failing, last update 8 hours ago, Garmin 2 hours ago.");
+  });
+
   it("says LiftTrack isn't connected, and that Garmin has never synced", () => {
     render(<UpdateNote state={{ kind: "done", result: { liftTrack: "not-connected", liftTrackSyncedAtUtc: null, garminSyncedAtUtc: null } }} nowMs={nowMs} />);
     expect(screen.getByRole("status")).toHaveTextContent("LiftTrack not connected, Garmin never synced.");
