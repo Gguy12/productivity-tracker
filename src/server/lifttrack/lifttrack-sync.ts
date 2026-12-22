@@ -54,8 +54,9 @@ export async function syncLiftTrack(env: Bindings, fetcher: typeof fetch, now: D
       const template = readWorkoutTemplate(await mcp.call("get_workout_detail", { workout_id: workoutId }), unit);
       if (template) await saveWorkoutTemplate(env.DB, template.workoutName, template.exercises);
     }
-    const goal = readWeekGoal(await mcp.call("get_weekly_training_status", { week_start: weekStartOf(today), timezone: timeZone }));
-    await saveWorkoutGoal(env.DB, goal.weekStart, goal.goal);
+    // LiftTrack's weeks start on Monday and the owner's on Sunday, so ask for its current week and keep the goal under the owner's.
+    const goal = readWeekGoal(await mcp.call("get_weekly_training_status", { timezone: timeZone }));
+    await saveWorkoutGoal(env.DB, weekStartOf(today), goal);
     await recordSync(env.DB, LIFTTRACK, now);
     return { status: "synced", newSessions, scheduled: scheduled.length };
   } catch (error) {

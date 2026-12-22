@@ -1,3 +1,4 @@
+import { weekdayOf } from "../core/dates";
 import { describe, expect, it } from "vitest";
 import { seal } from "./auth/token-box";
 import { saveLiftTrackLink } from "./db/lifttrack";
@@ -44,7 +45,11 @@ function liftTrackWith(sessions: ReturnType<typeof pull>[], tokens: "ok" | "expi
       get_workout_detail: (args: Record<string, unknown>) => ({
         workouts: args.workout_id === "w-pull" ? [{ workout_id: "w-pull", name: "Pull", exercises: [{ name: "Pull-up", working_sets: [{ reps: 8, weight: 10 }] }] }] : [],
       }),
-      get_weekly_training_status: { week: { start: "2026-12-21", end: "2026-12-27" }, workouts: { completed: 0, goal: 5 } },
+      // LiftTrack's own weeks start on Monday, and it refuses any other start.
+      get_weekly_training_status: ({ week_start: weekStart }: Record<string, unknown>) => {
+        if (typeof weekStart === "string" && weekdayOf(weekStart) !== "monday") throw new Error(`week_start must be a Monday, got '${weekStart}'`);
+        return { week: { start: "2026-12-21", end: "2026-12-27" }, workouts: { completed: 0, goal: 5 } };
+      },
     },
   });
 }
@@ -111,7 +116,14 @@ describe("syncing LiftTrack", () => {
       { date: "2026-12-21", workout_name: "Pull" },
       { date: "2026-12-22", workout_name: "Legs" },
     ]);
-    expect(await rows(app, "SELECT week_start, goal FROM workout_goals")).toEqual([{ week_start: "2026-12-21", goal: 5 }]);
+    expect(await rows(app, "SELECT week_start, goal FROM workout_goals")).toEqual([{ week_start: "2026-12-20", goal: 5 }]);
+  });
+
+  it("keeps the goal under the owner's new week on a Sunday, when LiftTrack is still in the week before", async () => {
+    const liftTrack = liftTrackWith([]);
+    const app = await linkedApp(liftTrack);
+    expect(await syncLiftTrack(app.env, liftTrack.fetch, new Date("2026-12-27T09:00:00Z"))).toMatchObject({ status: "synced" });
+    expect(await rows(app, "SELECT week_start, goal FROM workout_goals")).toEqual([{ week_start: "2026-12-27", goal: 5 }]);
   });
 
   it("stores what each scheduled workout plans, for the Plan tab", async () => {

@@ -2,7 +2,7 @@
 // from a table. Nothing here talks to LiftTrack.
 
 type FakeOptions = {
-  // A tool answers with a fixed value, or a function of the call's arguments.
+  // A tool answers with a fixed value, or a function of the call's arguments. A function that throws refuses the call.
   tools: Record<string, unknown>;
   // "expired" makes the token endpoint refuse, as LiftTrack does after the owner revokes access.
   tokens?: "ok" | "expired";
@@ -45,8 +45,13 @@ export function fakeLiftTrack({ tools, tokens = "ok" }: FakeOptions): FakeLiftTr
         calls.push({ tool: name, args });
         const tool = tools[name];
         if (tool === undefined) return stream({ jsonrpc: "2.0", id: message.id, result: { isError: true, content: [{ type: "text", text: "unknown tool" }] } });
-        const value: unknown = typeof tool === "function" ? (tool as (a: Record<string, unknown>) => unknown)(args) : tool;
-        return stream({ jsonrpc: "2.0", id: message.id, result: { content: [{ type: "text", text: JSON.stringify(value) }] } });
+        try {
+          const value: unknown = typeof tool === "function" ? (tool as (a: Record<string, unknown>) => unknown)(args) : tool;
+          return stream({ jsonrpc: "2.0", id: message.id, result: { content: [{ type: "text", text: JSON.stringify(value) }] } });
+        } catch (error) {
+          const text = error instanceof Error ? error.message : String(error);
+          return stream({ jsonrpc: "2.0", id: message.id, result: { isError: true, content: [{ type: "text", text }] } });
+        }
       }
       default:
         return json({ error: "not found" }, 404);

@@ -49,7 +49,6 @@ const templateSchema = z.object({
 });
 
 const weekStatusSchema = z.object({
-  week: z.object({ start: dateKey }),
   workouts: z.object({ goal: z.number().int().min(0) }),
 });
 
@@ -127,7 +126,7 @@ export function readWorkoutTemplate(answer: unknown, unit: WeightUnit): { workou
   };
 }
 
-export function readWeekGoal(answer: unknown): { weekStart: DateKey; goal: number } {
-  const status = weekStatusSchema.parse(answer);
-  return { weekStart: status.week.start, goal: status.workouts.goal };
+/** How many workouts a week the owner aims for in LiftTrack. */
+export function readWeekGoal(answer: unknown): number {
+  return weekStatusSchema.parse(answer).workouts.goal;
 }
