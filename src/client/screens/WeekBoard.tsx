@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { clashingEvents, describeSlot, zonedTimeToUtc, type Suggestion } from "../../core/calendar";
 import { addDays } from "../../core/dates";
-import type { BoardDay, BoardEvent, PlannedExercise, WeekBoardView } from "../../core/week-board";
+import { trainingEvents, type BoardDay, type BoardEvent, type PlannedExercise, type WeekBoardView } from "../../core/week-board";
 import { addCalendarEvent, fetchWeekBoard, removeCalendarEvent } from "../api";
 import { Card } from "../components/Card";
 import { AutoCalendar } from "./AutoCalendar";
@@ -26,7 +26,7 @@ function setsText(sets: PlannedExercise["sets"]): string {
 
 const time = (iso: string, timeZone: string) => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
-/** The 7 days of a week, Sunday first: the training plan, what was done, and the calendar, one day open at a time. */
+/** The 7 days of a week, Sunday first: the training plan, what was done and when it is in the calendar, one day open at a time. */
 export function WeekBoard() {
   const [weekStart, setWeekStart] = useState<string | null>(null);
   const load = useCallback(() => fetchWeekBoard(weekStart), [weekStart]);
@@ -92,7 +92,8 @@ function DayButton({ day, open, onOpen }: { day: BoardDay; open: boolean; onOpen
 
 function DayDetail({ day, view, onChanged }: { day: BoardDay; view: WeekBoardView; onChanged: () => void }) {
   const id = `day-${day.date}`;
-  const nothing = day.planned.length + day.unplannedLifts.length + day.cardio.length + day.events.length === 0;
+  const training = trainingEvents(day);
+  const nothing = day.planned.length + day.unplannedLifts.length + day.cardio.length + training.length === 0;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 rounded-md border border-line p-3 text-sm">
       <h3 id={id} className="font-semibold">
@@ -121,9 +122,9 @@ function DayDetail({ day, view, onChanged }: { day: BoardDay; view: WeekBoardVie
           {day.cardio.map((c, i) => <li key={`${c.sport}-${String(i)}`}>✓ {SPORT_NAMES[c.sport] ?? c.sport}, {c.durationMin} min</li>)}
         </ul>
       )}
-      {day.events.length > 0 && (
+      {training.length > 0 && (
         <ul aria-label="Calendar" className="flex flex-col gap-2 border-t border-line pt-2">
-          {day.events.map((event) => <EventRow key={event.id || event.startUtc} event={event} timeZone={view.timeZone} onRemoved={onChanged} />)}
+          {training.map((event) => <EventRow key={event.id || event.startUtc} event={event} timeZone={view.timeZone} onRemoved={onChanged} />)}
         </ul>
       )}
       {day.slots.map((slot) => <AddSlot key={slot.startUtc} suggested={slot} events={day.events} timeZone={view.timeZone} onAdded={onChanged} />)}
@@ -234,10 +235,10 @@ function Confirm({ question, yes, busy, onYes, onNo }: { question: string; yes: 
 }
 
 function CalendarNote({ status }: { status: Exclude<WeekBoardView["calendar"], "connected"> }) {
-  if (status === "failed") return <p className="text-sm text-muted">Google Calendar didn't answer, so its events are missing here.</p>;
+  if (status === "failed") return <p className="text-sm text-muted">Google Calendar didn't answer, so workout times are missing here.</p>;
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <p className="text-muted">{status === "expired" ? "Calendar access expired." : "Connect Google Calendar to see your events here and add workouts to it."}</p>
+      <p className="text-muted">{status === "expired" ? "Calendar access expired." : "Connect Google Calendar to add workouts to it at free times."}</p>
       <a href={CONNECT_URL} className={`self-start ${PRIMARY_BUTTON}`}>
         Connect Google Calendar
       </a>
