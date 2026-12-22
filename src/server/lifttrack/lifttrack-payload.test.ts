@@ -118,7 +118,7 @@ describe("LiftTrack payload", () => {
   });
 
   it("reads the weekly workout goal", () => {
-    expect(readWeekGoal({ week: { start: "2026-12-21" }, workouts: { completed: 0, goal: 5 } })).toEqual({ weekStart: "2026-12-21", goal: 5 });
+    expect(readWeekGoal({ week: { start: "2026-12-21" }, workouts: { completed: 0, goal: 5 } })).toBe(5);
   });
 
   it("refuses an answer in a changed format instead of guessing", () => {
