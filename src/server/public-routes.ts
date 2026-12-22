@@ -12,6 +12,8 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "POST /api/v1/sync/garmin",
   // Same: the Garmin job asks whether it is due, with SYNC_TOKEN.
   "GET /api/v1/sync/garmin/due",
+  // Same: run from the terminal after a deploy, with SYNC_TOKEN.
+  "POST /api/v1/sync/check",
 ]);
 
 export function isPublicRoute(method: string, path: string): boolean {

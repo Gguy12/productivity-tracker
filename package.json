@@ -12,6 +12,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
     "e2e": "playwright test",
+    "check:live": "curl --silent --show-error --fail-with-body --request POST --header \"Authorization: Bearer $SYNC_TOKEN\" \"$APP_URL/api/v1/sync/check\"",
     "deploy": "npm run build && cf deploy --prebuilt"
   },
   "dependencies": {

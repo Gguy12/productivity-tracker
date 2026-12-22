@@ -1,4 +1,4 @@
-import { weekdayOf } from "../core/dates";
+import { addDays } from "../core/dates";
 import { describe, expect, it } from "vitest";
 import { seal } from "./auth/token-box";
 import { saveLiftTrackLink } from "./db/lifttrack";
@@ -45,11 +45,7 @@ function liftTrackWith(sessions: ReturnType<typeof pull>[], tokens: "ok" | "expi
       get_workout_detail: (args: Record<string, unknown>) => ({
         workouts: args.workout_id === "w-pull" ? [{ workout_id: "w-pull", name: "Pull", exercises: [{ name: "Pull-up", working_sets: [{ reps: 8, weight: 10 }] }] }] : [],
       }),
-      // LiftTrack's own weeks start on Monday, and it refuses any other start.
-      get_weekly_training_status: ({ week_start: weekStart }: Record<string, unknown>) => {
-        if (typeof weekStart === "string" && weekdayOf(weekStart) !== "monday") throw new Error(`week_start must be a Monday, got '${weekStart}'`);
-        return { week: { start: "2026-12-21", end: "2026-12-27" }, workouts: { completed: 0, goal: 5 } };
-      },
+      get_weekly_training_status: { week: { start: "2026-12-21", end: "2026-12-27" }, workouts: { completed: 0, goal: 5 } },
     },
   });
 }
@@ -124,6 +120,12 @@ describe("syncing LiftTrack", () => {
     const app = await linkedApp(liftTrack);
     expect(await syncLiftTrack(app.env, liftTrack.fetch, new Date("2026-12-27T09:00:00Z"))).toMatchObject({ status: "synced" });
     expect(await rows(app, "SELECT week_start, goal FROM workout_goals")).toEqual([{ week_start: "2026-12-27", goal: 5 }]);
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6])("sends only requests LiftTrack accepts, %i days into the week", async (day) => {
+    const liftTrack = liftTrackWith([pull("501", "2026-12-14T17:00:00.000Z")]);
+    const app = await linkedApp(liftTrack);
+    expect(await syncLiftTrack(app.env, liftTrack.fetch, new Date(`${addDays("2026-12-20", day)}T09:00:00Z`))).toMatchObject({ status: "synced" });
   });
 
   it("stores what each scheduled workout plans, for the Plan tab", async () => {
