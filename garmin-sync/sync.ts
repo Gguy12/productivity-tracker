@@ -11,8 +11,8 @@
 // anything it could not read.
 
 import { lapsFromActivityFile } from "./activity-file.ts";
+import { garminToken, request } from "./request.ts";
 
-const TOKEN_URL = "https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token";
 const API = "https://personal.connectapi.garmin.com";
 
 function required(name: string): string {
@@ -25,25 +25,8 @@ function dateKey(daysAgo: number): string {
   return new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function getJson(url: string, init: RequestInit): Promise<unknown> {
-  const response = await fetch(url, init);
-  if (!response.ok) throw new Error(`${init.method ?? "GET"} ${url} answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
-  return response.json();
-}
-
-async function getBytes(url: string, init: RequestInit): Promise<Uint8Array> {
-  const response = await fetch(url, init);
-  if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
-}
-
-// Garmin answers with the bare token as plain text. It is never printed: it gives read access to the owner's data.
-async function accessToken(apiKey: string): Promise<string> {
-  const response = await fetch(TOKEN_URL, { method: "POST", headers: { Authorization: `ApiKey ${apiKey}` } });
-  if (!response.ok) throw new Error(`Garmin refused the API key with status ${response.status}`);
-  const token = (await response.text()).trim();
-  if (token === "") throw new Error("Garmin's token answer was empty");
-  return token;
+async function getJson(service: string, url: string, init: RequestInit): Promise<unknown> {
+  return (await request(service, url, init)).json();
 }
 
 function asList(body: unknown, key?: string): unknown[] {
@@ -53,9 +36,11 @@ function asList(body: unknown, key?: string): unknown[] {
 }
 
 // One activity's laps. A file that can't be read costs only that activity's drift and drill tags, so the sync goes on.
+// Tried once: waiting out an outage for every activity could take hours, and the next sync reads the same days again.
 async function lapsOf(activityId: string, headers: Record<string, string>): Promise<unknown[]> {
   try {
-    return lapsFromActivityFile(await getBytes(`${API}/download-service/files/activity/${activityId}`, { headers }));
+    const file = await request("Garmin", `${API}/download-service/files/activity/${activityId}`, { headers }, undefined, []);
+    return lapsFromActivityFile(new Uint8Array(await file.arrayBuffer()));
   } catch (error) {
     console.error(`Laps of activity ${activityId} skipped:`, error instanceof Error ? error.message : error);
     return [];
@@ -64,7 +49,7 @@ async function lapsOf(activityId: string, headers: Record<string, string>): Prom
 
 /** Whether the app wants a Garmin sync now, per the owner's chosen gap. */
 async function syncIsDue(): Promise<boolean> {
-  const answer = await getJson(`${required("APP_URL")}/api/v1/sync/garmin/due`, { headers: { Authorization: `Bearer ${required("SYNC_TOKEN")}` } });
+  const answer = await getJson("The app", `${required("APP_URL")}/api/v1/sync/garmin/due`, { headers: { Authorization: `Bearer ${required("SYNC_TOKEN")}` } });
   return (answer as { due?: unknown }).due === true;
 }
 
@@ -76,9 +61,9 @@ async function main() {
   const days = Number(process.env.SYNC_DAYS ?? "7");
   const from = dateKey(days);
   const to = dateKey(0);
-  const token = await accessToken(required("GARMIN_API_KEY"));
+  const token = await garminToken(required("GARMIN_API_KEY"));
   const headers = { Authorization: `Bearer ${token}` };
-  const get = (path: string) => getJson(`${API}${path}`, { headers });
+  const get = (path: string) => getJson("Garmin", `${API}${path}`, { headers });
 
   const activityList = asList(await get(`/activitylist-service/activities/search/activities?startDate=${from}&endDate=${to}&limit=100`));
   const activities = [];
@@ -94,7 +79,7 @@ async function main() {
     activities,
   };
 
-  const result = await getJson(`${required("APP_URL")}/api/v1/sync/garmin`, {
+  const result = await getJson("The app", `${required("APP_URL")}/api/v1/sync/garmin`, {
     method: "POST",
     headers: { Authorization: `Bearer ${required("SYNC_TOKEN")}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -102,5 +87,10 @@ async function main() {
   console.log("Synced:", JSON.stringify(result));
 }
 
-export {};
-await main();
+try {
+  await main();
+} catch (error) {
+  // One line for the cron log; the reason is in the message.
+  console.error("Garmin sync failed:", error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}
